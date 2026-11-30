@@ -354,6 +354,7 @@ func _test_tool_look_and_armed_npcs() -> void:
 	_check(client_prop_net != null and client_prop_net.net_rope_b.distance_to(crate_body.global_position + Vector3(3, 4, 0)) < 0.5,
 		"leaving the other", str(client_prop_net.net_rope_b) if client_prop_net != null else "")
 	_server_game.constraints.remove(second.value)
+	await _rope_to_a_late_peer(crate_body, client_prop_net)
 
 	# An armed NPC's mirror holds its weapon: the client is told which, and draws it.
 	_tlaan_soldier = _server_game.props.spawn(&"npc_soldier", &"u%d" % SESSION, Vector3(-18.0, 2.0, -18.0))
@@ -361,6 +362,44 @@ func _test_tool_look_and_armed_npcs() -> void:
 	_exchange()
 	_tlaan_armed_mirror = null
 	await _test_tool_look_and_armed_npcs_2()
+
+## A rope to another prop whose mirror the client has not built yet is drawn once it is, with
+## nothing about the rope changing in between. gs-net skips `_net_state_applied` while a snapshot
+## changes none of a prop's values, so a drawer that looked the peer up only there never drew
+## it. The client misses the peer's arrival by having its mirror hidden from the rope
+## and the bridge's arrival step run again. Armed: without `_mirror_arrived` the last check fails.
+func _rope_to_a_late_peer(crate_body: RigidBody3D, client_prop_net: PlaylotPropNet) -> void:
+	if client_prop_net == null or crate_body == null:
+		_check(false, "a crate is mirrored for the late-peer rope")
+		return
+	var anchor := _server_game.props.spawn(&"crate", &"u%d" % SESSION, crate_body.global_position + Vector3(0, 0, 3))
+	_exchange()
+	await _steps(8)
+	var anchor_body := anchor.node as RigidBody3D if anchor != null else null
+	var real := client_prop_net.mirror_of
+	client_prop_net.mirror_of = func(_net_id: int) -> Node3D: return null
+	var tied: GSResult = _server_game.constraints.rope(&"u%d" % SESSION, crate_body,
+		crate_body.global_position, anchor_body, anchor_body.global_position if anchor_body != null else Vector3.ZERO, 0.0, false)
+	for i in 128:
+		await _steps(1)
+		if client_prop_net.net_rope_peer > 0:
+			break
+	await _steps(4)
+	_check(tied.ok and client_prop_net.net_rope_peer > 0 and client_prop_net.ropes_drawn() == 0,
+		"a rope to a prop the client has not built yet is replicated and not drawn",
+		"peer %d, %d drawn" % [client_prop_net.net_rope_peer, client_prop_net.ropes_drawn()])
+	client_prop_net.mirror_of = real
+	_client_bridge.call("_mirror_arrived", client_prop_net.net_rope_peer, null)
+	await _steps(2)
+	_check(client_prop_net.ropes_drawn() == 1, "and is drawn once the peer arrives, with no new snapshot for it",
+		"%d drawn" % client_prop_net.ropes_drawn())
+	if tied.ok:
+		_server_game.constraints.remove(tied.value)
+	if anchor != null:
+		var _gone := _server_game.props.remove(anchor.instance_id)
+	_exchange()
+	await _steps(4)
+
 
 func _test_tool_look_and_armed_npcs_2() -> void:
 	for i in 128:

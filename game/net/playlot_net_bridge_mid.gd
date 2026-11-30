@@ -489,6 +489,9 @@ func _apply_weapon(reader: GSNetReader) -> void:
 		game.players.get(_player_key(int(held["player_id"]))),
 		game.weapon_def(held["weapon_id"] as StringName)
 	)
+	var behaviour := behaviour_for(int(held["player_id"]))
+	if behaviour != null:
+		behaviour.held_changed()
 	weapon_changed.emit(int(held["player_id"]), held["weapon_id"] as StringName)
 
 

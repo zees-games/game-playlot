@@ -2,7 +2,7 @@ extends "res://examples/headless_net_downed_ammo_flashlight.gd"
 
 const PlaylotHullView := preload("../game/net/playlot_hull_view.gd")
 
-const CHECKS := 468
+const CHECKS := 471
 
 ## Sections entered against sections that ran to their last line, and against this. A
 ## runtime error inside a section aborts that function and nothing says so; a section that

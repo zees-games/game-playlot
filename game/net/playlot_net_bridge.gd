@@ -699,7 +699,7 @@ func _apply_prop(reader: GSNetReader) -> void:
 		return
 
 	_prop_nets[net_id] = behaviour
-	behaviour.mirror_of = _mirror_node
+	_mirror_arrived(net_id, behaviour)
 	behaviour.tick_seconds_fn = func() -> float: return net.clock.tick_duration()
 	props_changed.emit()
 	prop_arrived.emit(body.global_position, int(info["owner_id"]))
@@ -709,3 +709,14 @@ func _apply_prop(reader: GSNetReader) -> void:
 func _exit_tree() -> void:
 	if game != null and is_instance_valid(game) and game.hull_view != null:
 		game.hull_view = null
+
+
+## Client: [param net_id]'s mirror ([param behaviour]) now exists. It is given the way to find
+## other mirrors, and every rope already tied to it can be drawn. Not left to the next
+## snapshot: gs-net skips `_net_state_applied` on a prop whose values did not change, which for
+## a rope to a prop that spawned later is every snapshot after.
+func _mirror_arrived(net_id: int, behaviour: PlaylotPropNet) -> void:
+	if behaviour != null:
+		behaviour.mirror_of = _mirror_node
+	for other: PlaylotPropNet in _prop_nets.values():
+		other.peer_arrived(net_id)

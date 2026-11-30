@@ -17,9 +17,8 @@ game/client/playlot_client_prewarm.gd::_finish::alloc	1
 game/client/playlot_client_prewarm.gd::_hand::alloc	1
 game/client/playlot_client_prewarm.gd::_hand::untyped_array	2
 game/client/playlot_client_prewarm.gd::_item_name::string_build	2
-game/client/playlot_client_prewarm.gd::_items_for::alloc	7
-game/client/playlot_client_prewarm.gd::_items_for::dynamic_call	1
-game/client/playlot_client_prewarm.gd::_items_for::untyped_array	4
+game/client/playlot_client_prewarm.gd::_items_for::alloc	5
+game/client/playlot_client_prewarm.gd::_items_for::untyped_array	3
 game/client/playlot_client_prewarm.gd::_keep_on_camera::dynamic_call	1
 game/client/playlot_client_prewarm.gd::_print_profile::string_build	2
 game/client/playlot_client_prewarm.gd::_prop_defs::alloc	3
@@ -35,7 +34,6 @@ game/client/playlot_client_prewarm.gd::_warm_one_inner::dynamic_call	1
 game/client/playlot_client_prewarm.gd::_warm_one_inner::string_build	1
 game/client/playlot_client_prewarm.gd::_warm_prop::dynamic_call	3
 game/client/playlot_client_prewarm.gd::_warm_prop::node_lookup	1
-game/client/playlot_client_prewarm.gd::_warm_weapon::dynamic_call	3
 game/client/playlot_client_prewarm.gd::is_software_renderer::string_build	1
 game/client/playlot_client_prewarm.gd::prefetch::alloc	1
 game/client/playlot_client_prewarm.gd::web_adapter_name::dynamic_call	1
@@ -299,7 +297,6 @@ game/net/playlot_player_net.gd::_net_simulate::dynamic_call	1
 game/net/playlot_prop_net.gd::<members>::untyped_array	1
 game/net/playlot_prop_net.gd::_draw_look::dynamic_call	4
 game/net/playlot_prop_net.gd::_draw_rope_slot::dynamic_call	1
-game/net/playlot_prop_net.gd::_draw_rope_slot::string_build	3
 game/net/playlot_prop_net.gd::_note_velocity::dynamic_call	2
 game/net/playlot_prop_net.gd::pull::dynamic_call	4
 game/net/playlot_prop_net.gd::pull::string_build	5

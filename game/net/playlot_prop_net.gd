@@ -61,6 +61,10 @@ var net_rope2_length: float = 0.0
 
 ## The field-name prefix of each slot.
 const ROPE_FIELDS := ["net_rope", "net_rope1", "net_rope2"]
+const ROPE_PEER: Array[StringName] = [&"net_rope_peer", &"net_rope1_peer", &"net_rope2_peer"]
+const ROPE_A: Array[StringName] = [&"net_rope_a", &"net_rope1_a", &"net_rope2_a"]
+const ROPE_B: Array[StringName] = [&"net_rope_b", &"net_rope1_b", &"net_rope2_b"]
+const ROPE_LENGTH: Array[StringName] = [&"net_rope_length", &"net_rope1_length", &"net_rope2_length"]
 
 ## `func(node: Node) -> int`: a body's net id. Set by the server's bridge, which knows them.
 var net_id_of: Callable = Callable()
@@ -224,9 +228,8 @@ func _draw_rope() -> void:
 
 
 func _draw_rope_slot(i: int) -> void:
-	var slot: String = ROPE_FIELDS[i]
-	var peer := int(get(slot + "_peer"))
-	var view: MeshInstance3D = _rope_views[i]
+	var peer := int(get(ROPE_PEER[i]))
+	var view: RopeView = _rope_views[i]
 
 	if peer < 0:
 		if view != null:
@@ -234,28 +237,39 @@ func _draw_rope_slot(i: int) -> void:
 			_rope_views[i] = null
 		return
 
-	var end: Vector3 = get(slot + "_b")
-
-	if peer > 0:
-		var other: Variant = mirror_of.call(peer) if mirror_of.is_valid() else null
-
-		if not (other is Node3D) or not is_instance_valid(other):
-			return
-
-		end = (other as Node3D).to_global(end)
-
 	if view == null:
 		view = RopeView.new()
 		prop.add_child(view)
 		_rope_views[i] = view
 
-	view.draw_between(prop.to_global(get(slot + "_a")), end, float(get(slot + "_length")))
+	var a: Vector3 = get(ROPE_A[i])
+	var b: Vector3 = get(ROPE_B[i])
+	var length := float(get(ROPE_LENGTH[i]))
+
+	if peer > 0:
+		# Null while the peer's mirror is not built yet: [method peer_arrived] hands it over then.
+		var other: Variant = mirror_of.call(peer) if mirror_of.is_valid() else null
+		var node: Node3D = other as Node3D if other is Node3D and is_instance_valid(other) else null
+		view.follow(prop, a, node, b, length)
+		return
+
+	view.set_process(false)
+	view.draw_between(prop.to_global(a), b, length)
+
+
+## A client built the mirror for [param net_id]: draw every rope of this prop's that ties to it.
+## Told by the bridge, because gs-net skips [method _net_state_applied] while a snapshot changes
+## none of this prop's values, so a rope replicated before its peer arrived was never drawn.
+func peer_arrived(net_id: int) -> void:
+	for i in ROPE_PEER.size():
+		if int(get(ROPE_PEER[i])) == net_id:
+			_draw_rope_slot(i)
 
 
 ## How many ropes this mirror draws. For a check.
 func ropes_drawn() -> int:
 	var drawn := 0
-	for view in _rope_views:
-		if view != null:
+	for view: RopeView in _rope_views:
+		if view != null and view.drawn:
 			drawn += 1
 	return drawn

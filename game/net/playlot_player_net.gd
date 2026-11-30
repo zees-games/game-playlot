@@ -246,6 +246,16 @@ func _correct_drawn() -> void:
 		net_reloading or net_switching, player.zee_quiet)
 
 
+## The held weapon's world model was just (re)built (the WEAPON event, which can land after the
+## snapshot it belongs to). Put the replicated switch/reload/charge/fitted state on it now:
+## gs-net skips [method _net_state_applied] while no replicated value changes, so the next
+## snapshot may never come back to do it. The fire counter is not replayed.
+func held_changed() -> void:
+	if player == null:
+		return
+	_apply_weapon()
+
+
 ## Somebody's zee weapon, as a watcher sees it: the world model kicks once per snapshot the
 ## fire counter moved in, however many shots that was. A counter, not an event per shot,
 ## for the reasons `ZeeWeaponNet.apply` gives.
