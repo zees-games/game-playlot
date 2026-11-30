@@ -106,7 +106,6 @@ game/playlot_module_handlers.gd::banner	2
 game/playlot_module_handlers.gd::long_block	2
 game/playlot_npc_world.gd::long_block	1
 game/playlot_party.gd::long_block	2
-game/playlot_paths.gd::long_block	4
 game/playlot_pickup.gd::long_block	2
 game/playlot_platform.gd::long_block	8
 game/playlot_player.gd::banner	1

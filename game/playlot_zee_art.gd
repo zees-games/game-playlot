@@ -55,11 +55,9 @@ static func new_view_model() -> Node3D:
 	return PlaylotZee.make("view/zee_view_model.gd") as Node3D
 
 
-## Starts zee's weapon-view warm (`ZeeWeaponViewWarm.start_for`, zee API 8) under [param camera], for one zee
-## weapon per slot (the first the menu lists; one slot's weapons share their materials): each view is built
-## on a hidden spare under [param gate]'s cover, holding its `weapons` reason, and what it draws goes to the
-## gate's `warm_up`, so its shaders compile there and not on the first draw. False without zee, with a zee
-## older than the helper, headless, or with no cover to hide it.
+## Starts zee's weapon-view warm (`ZeeWeaponViewWarm.start_for`, zee API 8) under [param camera] for one weapon per
+## slot, so shaders compile under [param gate]'s cover and not on the first draw (docs/comment-notes.md).
+## False without zee, with a zee older than the helper, headless, or with no cover to hide it.
 static func warm_views(gate: Object, camera: Camera3D) -> bool:
 	var warm := PlaylotZee.zee_script("view/zee_weapon_view_warm.gd")
 	if warm == null or camera == null:

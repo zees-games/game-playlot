@@ -1,8 +1,7 @@
 extends Node
 
-## Builds, under the loading cover, what the first spawn, shot and menu would build in play (web
-## WebGL compiles a shader, loads a scene and compiles a script on the frame that first needs it),
-## then frees it and hands the gate what it draws. Presentation only: nothing reaches the sim.
+## Builds, under the loading cover, what the first spawn, shot and menu would build in play, then frees it and
+## hands the gate what it draws (why: docs/comment-notes.md). Presentation only: nothing reaches the sim.
 ## Zee's weapon views are not here: zee's own warm does them once the camera exists (`PlaylotZee.Art.warm_views`).
 
 const PlaylotConfig := preload("../playlot_config.gd")

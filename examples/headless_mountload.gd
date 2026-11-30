@@ -3,13 +3,9 @@ extends GSGameCheckSuite
 const PlaylotPaths := preload("../game/playlot_paths.gd")
 const PlaylotWorldMaps := preload("../game/playlot_world_maps.gd")
 
-## A maps pack mounted at runtime (through gs-cloud's mounter, with the config a client uses: replaced files allowed) is
-## listed by [method PlaylotWorldMaps.add_map_docs] and its map loads through [GSMapLoader]: the data scene
-## `maps/pg_data.tscn` is a PackedScene before and after the mount, from the game's own root.
-##
-## [codeblock]
-## godot --headless --path . res://examples/headless_mountload.tscn
-## [/codeblock]
+## A maps pack mounted at runtime (gs-cloud's mounter, client config) is listed by [method PlaylotWorldMaps.add_map_docs]
+## and its map loads through [GSMapLoader]; `maps/pg_data.tscn` stays a PackedScene across the mount.
+## [codeblock] godot --headless --path . res://examples/headless_mountload.tscn [/codeblock]
 
 const CHECKS := 7
 const FIXTURE := "res://examples/fixtures/maps/pg_brushes.json"
