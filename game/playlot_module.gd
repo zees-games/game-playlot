@@ -51,6 +51,8 @@ func _module_load() -> GSResult:
 		)
 
 	game.noclip_policy = _session_may_noclip
+	# GameSpice Game's switches for the addons' native fast paths (bot_native*, motor_native*, ragdoll_native, net_pack_native).
+	var _native := GSGameNativeCvars.register(add_cvar)
 	_add_delivered_maps()
 	var netted := _build_netcode()
 
