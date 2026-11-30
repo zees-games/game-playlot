@@ -59,6 +59,8 @@ var _mode: OptionButton = null
 var _rows: Array[GSBrowserEntry] = []
 var _selected: int = -1
 var _since_refresh: float = 0.0
+## Whether this runs in a web page. A suite sets it to see the web first run.
+var on_web: bool = GSPlatform.is_web()
 
 
 ## Which screen this is on a [GSScreenStack].
@@ -205,9 +207,9 @@ func _start() -> void:
 		_redraw()
 	)
 
-	if browser.count() == 0:
-		# A first run. The address the launcher defaults to, so somebody who has just
-		# started a server on this machine sees it rather than an empty list.
+	if browser.count() == 0 and not on_web:
+		# A first run off the web: the launcher's default address, so a server just started here shows.
+		# A web page does not: its refused loopback socket is a console error (the release smoke fails on it).
 		add_address("127.0.0.1:%d" % DEFAULT_PORT)
 
 	browser.refresh()

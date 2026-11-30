@@ -87,6 +87,14 @@ func _test_spawn_menu() -> void:
 		"%d" % (_sm_servers.browser.count() if _sm_servers.browser != null else -1)
 	)
 
+	var web_servers := PlaylotBrowser.new()
+	web_servers.on_web = true
+	add_child(web_servers)
+	web_servers._ensure_started()
+	var loopback := web_servers.browser.entries().filter(func(e: GSBrowserEntry) -> bool: return e.target.address.begins_with("127."))
+	_check(loopback.is_empty(), "a web first run seeds no loopback address, whose refused socket is a console error")
+	web_servers.queue_free()
+
 	# Filtering is local and always will be: a server that chose which properties to report would
 	# report whatever gets it listed, and a screen filtering its own rows would be a second filter.
 	_check(

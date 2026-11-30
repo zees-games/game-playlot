@@ -1,6 +1,6 @@
 extends "res://examples/headless_playlot_grenades_and_tools.gd"
 
-const CHECKS := 788 + 22 + 9 + 10 + 8 + 1 + 4 + 15 + 2 + 1 + 26 + 3 + 2 + 2 + 1 + 8 + 1 + 5 + 10 + 25 + 1 + 1 + 30 + 18 + 1 + 6 + 3 + 1 + 2 + 1 + 8 + 4 + 5 + 3 + 1 + 3 + 6 + 5 + 1 + 1 + 1
+const CHECKS := 788 + 22 + 9 + 10 + 8 + 1 + 4 + 15 + 2 + 1 + 26 + 3 + 2 + 2 + 1 + 8 + 1 + 5 + 10 + 25 + 1 + 1 + 30 + 18 + 1 + 6 + 3 + 1 + 2 + 1 + 8 + 4 + 5 + 3 + 1 + 3 + 6 + 5 + 1 + 1 + 1 + 1 + 1
 const PlaylotClientPrewarm := preload("res://game/client/playlot_client_prewarm.gd")
 
 ## Sections entered against sections that ran to their last line, and against this. A
@@ -260,6 +260,7 @@ func _test_the_client_boots() -> void:
 	_check(_tcb_client.gate != null and _tcb_client.gate.is_open(), "the load gate opens once the level, player and camera are in",
 		"state %s held %s" % [_tcb_client.gate.state(), _tcb_client.gate.reasons()] if _tcb_client.gate != null else "no gate")
 	await _the_warmup_ran_under_the_cover()
+	_check(_tcb_client.browser != null and _tcb_client.browser.browser == null, "a booted client starts no server browser")
 	_check(_tcb_client.playlot != null, "the client builds a playlot")
 	_check(
 		_tcb_client.playlot != null and _tcb_client.playlot.booted,
