@@ -363,11 +363,9 @@ func _test_tool_look_and_armed_npcs() -> void:
 	_tlaan_armed_mirror = null
 	await _test_tool_look_and_armed_npcs_2()
 
-## A rope to another prop whose mirror the client has not built yet is drawn once it is, with
-## nothing about the rope changing in between. gs-net skips `_net_state_applied` while a snapshot
-## changes none of a prop's values, so a drawer that looked the peer up only there never drew
-## it. The client misses the peer's arrival by having its mirror hidden from the rope
-## and the bridge's arrival step run again. Armed: without `_mirror_arrived` the last check fails.
+## A rope to a prop whose mirror the client has not built yet is drawn once it is, though gs-net
+## skips `_net_state_applied` on unchanged snapshots. The peer's arrival is replayed by hiding its
+## mirror and rerunning the bridge's arrival step. Armed: without `_mirror_arrived` it fails.
 func _rope_to_a_late_peer(crate_body: RigidBody3D, client_prop_net: PlaylotPropNet) -> void:
 	if client_prop_net == null or crate_body == null:
 		_check(false, "a crate is mirrored for the late-peer rope")

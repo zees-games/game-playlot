@@ -1,8 +1,6 @@
 {
   "format": 1,
   "addons": {
-    "gs_cloud": 42,
-    "gs_core": 56,
     "gs_game": 64,
     "gs_map": 34,
     "gs_net": 26,

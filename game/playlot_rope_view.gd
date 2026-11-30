@@ -65,14 +65,9 @@ func draw_between(a: Vector3, b: Vector3, length: float = 0.0) -> void:
 	_drawn.surface_end()
 
 
-## A client's rope to another mirror: drawn from [param from]'s [param from_local] to
-## [param peer]'s [param peer_local], every frame either end moved, until called again.
-## A null [param peer] (its mirror not built yet) draws nothing until it is given.
-##
-## [b]Followed here, not redrawn by the snapshot hook.[/b] gs-net skips
-## [code]_net_state_applied[/code] when a snapshot changes none of a prop's values
-## (GSNetConfig.skip_unchanged_state_applied), so a rope drawn only from the hook froze where it
-## was when its peer swung and this end hung still.
+## A client's rope from [param from]'s [param from_local] to [param peer]'s [param peer_local],
+## redrawn each frame either end moved; a null [param peer] (mirror not built) draws nothing.
+## Not from the snapshot hook: gs-net skips unchanged snapshots, so a hook-drawn rope froze.
 func follow(from: Node3D, from_local: Vector3, peer: Node3D, peer_local: Vector3, length: float) -> void:
 	_from = from
 	_from_local = from_local

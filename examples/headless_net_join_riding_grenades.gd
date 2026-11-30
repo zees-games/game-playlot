@@ -339,10 +339,9 @@ func _test_zee_over_the_wire_2() -> void:
 		"a client that says READY again is told what everybody is holding"
 	)
 
-	# The WEAPON event lands after the snapshot that set this player's reload flag, and gs-net
-	# skips `_net_state_applied` while no replicated value changes, so no later snapshot puts the
-	# flag on the model the event builds. The event itself must. Armed: without
-	# `PlaylotPlayerNet.held_changed` the late model never shows the reload.
+	# The WEAPON event lands after the snapshot with the reload flag, and gs-net skips unchanged
+	# snapshots, so the event must put the flag on the model it builds.
+	# Armed: without `PlaylotPlayerNet.held_changed` the late model never shows the reload.
 	PlaylotZee.Art.show_held(_zotw_mirror, null)
 	if _zotw_mirror_net != null:
 		_zotw_mirror_net.net_reloading = true

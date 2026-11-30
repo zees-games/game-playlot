@@ -246,10 +246,9 @@ func _correct_drawn() -> void:
 		net_reloading or net_switching, player.zee_quiet)
 
 
-## The held weapon's world model was just (re)built (the WEAPON event, which can land after the
-## snapshot it belongs to). Put the replicated switch/reload/charge/fitted state on it now:
-## gs-net skips [method _net_state_applied] while no replicated value changes, so the next
-## snapshot may never come back to do it. The fire counter is not replayed.
+## The WEAPON event just (re)built the held world model, maybe after its snapshot. Put the
+## replicated switch/reload/charge/fitted state on it now (not the fire counter): gs-net skips
+## [method _net_state_applied] on unchanged snapshots, so none may come back to do it.
 func held_changed() -> void:
 	if player == null:
 		return

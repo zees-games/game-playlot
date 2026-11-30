@@ -711,10 +711,9 @@ func _exit_tree() -> void:
 		game.hull_view = null
 
 
-## Client: [param net_id]'s mirror ([param behaviour]) now exists. It is given the way to find
-## other mirrors, and every rope already tied to it can be drawn. Not left to the next
-## snapshot: gs-net skips `_net_state_applied` on a prop whose values did not change, which for
-## a rope to a prop that spawned later is every snapshot after.
+## Client: [param net_id]'s mirror ([param behaviour]) now exists: give it the mirror lookup and
+## draw every rope already tied to it. Not left to the next snapshot: gs-net skips
+## `_net_state_applied` on unchanged props, which for a rope to a later prop is every snapshot.
 func _mirror_arrived(net_id: int, behaviour: PlaylotPropNet) -> void:
 	if behaviour != null:
 		behaviour.mirror_of = _mirror_node
