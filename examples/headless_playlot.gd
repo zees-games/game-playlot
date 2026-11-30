@@ -233,6 +233,24 @@ func _print_pace(
 	return pace
 
 
+## The playlot booted with a map up, and the server browser waits for its first show:
+## a booted client must not dial anything yet.
+func _check_boot_playlot_and_no_browser() -> void:
+	_check(_tcb_client.browser != null and _tcb_client.browser.browser == null, "a booted client starts no server browser")
+	_check(_tcb_client.playlot != null, "the client builds a playlot")
+	_check(
+		_tcb_client.playlot != null and _tcb_client.playlot.booted,
+		"which finishes booting"
+	)
+	_check(
+		_tcb_client.playlot != null and _tcb_client.playlot.maps.current != null,
+		"with a map up",
+		String(_tcb_client.playlot.maps.current.id)
+			if _tcb_client.playlot != null and _tcb_client.playlot.maps.current != null
+			else "none"
+	)
+
+
 func _test_the_client_boots() -> void:
 	_section("the client boots")
 
@@ -260,19 +278,7 @@ func _test_the_client_boots() -> void:
 	_check(_tcb_client.gate != null and _tcb_client.gate.is_open(), "the load gate opens once the level, player and camera are in",
 		"state %s held %s" % [_tcb_client.gate.state(), _tcb_client.gate.reasons()] if _tcb_client.gate != null else "no gate")
 	await _the_warmup_ran_under_the_cover()
-	_check(_tcb_client.browser != null and _tcb_client.browser.browser == null, "a booted client starts no server browser")
-	_check(_tcb_client.playlot != null, "the client builds a playlot")
-	_check(
-		_tcb_client.playlot != null and _tcb_client.playlot.booted,
-		"which finishes booting"
-	)
-	_check(
-		_tcb_client.playlot != null and _tcb_client.playlot.maps.current != null,
-		"with a map up",
-		String(_tcb_client.playlot.maps.current.id)
-			if _tcb_client.playlot != null and _tcb_client.playlot.maps.current != null
-			else "none"
-	)
+	_check_boot_playlot_and_no_browser()
 
 	# The four things that are all missing together when `_ready` stops halfway.
 	_check(_tcb_client.player != null, "the client has a player")
