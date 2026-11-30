@@ -8,7 +8,7 @@ const PlaylotHud := preload("../game/playlot_hud.gd")
 ## zee-gs-weapons is optional: Playlot's own tools are the default and Zee is a Workshop extra. Both halves run in one. Absent ([member PlaylotZee.force_absent], which every Zee use in game/ passes through): no Zee weapons, rigs or views, the HUD and the shot sound quiet, the same net schema. Present (the linked addon): the pack's weapons arm and fire.
 ## The pack's derived requirements must not name zee_weapons, or the solo shell refuses to start the game ("This game needs zee-weapons") for everybody who has not subscribed to it. Run: ./game.sh test headless_zee_optional
 
-const CHECKS := 24
+const CHECKS := 26
 const SECTIONS := 3
 
 
@@ -66,6 +66,12 @@ func _present() -> Array:
 	if view != null:
 		view.free()
 	body.free()
+	var ids := PlaylotZee.Art.slot_ids()
+	var cam := Camera3D.new()
+	add_child(cam)
+	_check(ids.size() >= 4 and PlaylotZee.Art.art_for(ids[0]) != null and not PlaylotZee.Art.warm_views(null, cam) and cam.get_child_count() == 0,
+		"zee's view warm gets one weapon per slot (%d) and leaves nothing under the camera where it does not start" % ids.size())
+	cam.free()
 
 	var specs: Variant = PlaylotZee.call_static("net/zee_weapon_net.gd", &"all_specs", [], [])
 	return specs if specs is Array else []
@@ -99,6 +105,7 @@ func _absent(present_specs: Array) -> void:
 	_check(PlaylotZee.Art.new_scope_overlay() == null and PlaylotZee.Art.load_ads_rules() == null, "no scope and no ads rules")
 	_check(PlaylotZee.Art.weapon_table().is_empty() and PlaylotZee.Art.art_for(&"smg") == null, "no art")
 	_check(PlaylotZee.Art.shot_fx_warm().is_empty() and PlaylotZee.rig_class() == &"", "nothing to prewarm")
+	_check(PlaylotZee.Art.slot_ids().is_empty() and not PlaylotZee.Art.warm_views(null, null), "and no weapon views to warm")
 
 	var hud := PlaylotHud.new()
 	add_child(hud)

@@ -153,6 +153,10 @@ func _build_view() -> void:
 	camera.fov = 100.0
 	camera.current = true
 	player.add_child(camera)
+	if not _views_warmed:
+		# Zee's weapon views, built under the cover once a client (zee-gs-weapons' own warm).
+		_views_warmed = true
+		var _warming := PlaylotZee.Art.warm_views(gate, camera)
 	_build_view_arms()
 	_arm_toy_view(tool)
 

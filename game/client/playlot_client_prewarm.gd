@@ -3,6 +3,7 @@ extends Node
 ## Builds, under the loading cover, what the first spawn, shot and menu would build in play (web
 ## WebGL compiles a shader, loads a scene and compiles a script on the frame that first needs it),
 ## then frees it and hands the gate what it draws. Presentation only: nothing reaches the sim.
+## Zee's weapon views are not here: zee's own warm does them once the camera exists (`PlaylotZee.Art.warm_views`).
 
 const PlaylotConfig := preload("../playlot_config.gd")
 const PlaylotIcons := preload("../playlot_icons.gd")
@@ -29,7 +30,7 @@ const PROBE_RANGE := 2.0
 ## with nothing armed and what the spawn menu has selected before anybody picks.
 const ALWAYS := [&"ball", &"crate"]
 
-enum Phase { PROPS, SHOT_FX, MUZZLE, BLOOD, WEAPONS, FX, ICONS, DONE }
+enum Phase { PROPS, SHOT_FX, MUZZLE, BLOOD, FX, ICONS, DONE }
 
 ## Fired on the frame after a pause: the run waits on this node, so a freed node is never resumed.
 signal _frame
@@ -69,8 +70,6 @@ var profile: Dictionary = {}
 var _lap_at := 0
 
 var _slice: GSFrameSlice = null
-var _spare_view: Node3D = null
-var _parts_warmed := false
 ## True while [constant HOLD] is held.
 var _covering := false
 ## Shader keys (and mesh keys) handed so far.
@@ -226,11 +225,9 @@ func _settle_figure_clips() -> void:
 		profile["figure_clips_wait"] = int(profile.get("figure_clips_wait", 0)) + Time.get_ticks_usec() - began
 
 
-## The spare view lives outside the tree, so nothing frees it with this node: a game that ends
-## before the warm-up does (a test, a quit on the loading screen) would leak it and its meshes.
+## A game that ends before the warm-up does (a test, a quit on the loading screen) still draws its world again.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
-		_free_spare_view()
 		_show_world()
 
 
@@ -254,16 +251,9 @@ func _show_world() -> void:
 	_hidden_view = null
 
 
-func _free_spare_view() -> void:
-	if _spare_view != null and is_instance_valid(_spare_view):
-		_spare_view.free()
-	_spare_view = null
-
-
 ## Icons are loaded and drawn on the CPU, not compiled for the GPU, so the cover does not wait for
 ## them: on a software WebGL they took 26 s of a 41 s hold. They finish in play, a slice a frame.
 func _release_cover() -> void:
-	_free_spare_view()
 	_covering = false
 	_show_world()
 	_hold_light_probe()
@@ -276,7 +266,6 @@ func _release_cover() -> void:
 func _finish() -> void:
 	finished = true
 	_covering = false
-	_free_spare_view()
 	_show_world()
 	GSLog.info(CHANNEL, "warmed the icons in play", {"ms": phase_ms.get("ICONS", 0)})
 	if profiling:
@@ -302,19 +291,6 @@ func _items_for(phase: Phase) -> Array:
 			return [null]
 		Phase.MUZZLE:
 			return [null] if _shot_effects() else []
-		Phase.WEAPONS:
-			var out: Array = []
-			var slots := {}
-			for def in PlaylotZee.defs():
-				if PlaylotZee.is_zee(def):
-					var slot: Variant = def.meta.get("slot", &"")
-					if slots.has(slot):
-						continue
-					var art := PlaylotZee.Art.art_for(PlaylotZee.zee_id(def))
-					if art != null:
-						slots[slot] = true
-						out.append(art)
-			return out
 		Phase.FX:
 			var out: Array = []
 			if fx_catalogue != null:
@@ -411,8 +387,6 @@ func _warm_one_inner(phase: Phase, item: Variant) -> void:
 			_warm_muzzle_flashes()
 		Phase.BLOOD:
 			_warm_blood()
-		Phase.WEAPONS:
-			_warm_weapon(item as Resource)
 		Phase.FX:
 			_warm_fx_scene(str(item))
 		Phase.ICONS:
@@ -448,29 +422,6 @@ func _warm_prop(def: GSPropDef) -> void:
 	_lap("prop.collect")
 	node.free()
 	_lap("prop.free")
-
-
-## Draws the weapon into a spare view model and drops it again: the model file loads, its
-## materials are made, and the reload parts are built once.
-func _warm_weapon(art: Resource) -> void:
-	if art == null:
-		return
-	if _spare_view == null:
-		_spare_view = PlaylotZee.Art.new_view_model()
-		if _spare_view == null:
-			return
-		_spare_view.name = "PrewarmView"
-	var equipped: Variant = _spare_view.call(&"equip", art)
-	_lap("weapon.equip")
-	if equipped is GSResult and (equipped as GSResult).ok:
-		_hand(GSRenderWarmup.collect(_spare_view))
-	_lap("weapon.collect")
-	_spare_view.call(&"clear")
-	_lap("weapon.clear")
-	if not _parts_warmed:
-		_parts_warmed = true
-		_spare_view.call(&"prewarm", art)
-		_lap("weapon.parts")
 
 
 func _warm_fx_scene(path: String) -> void:

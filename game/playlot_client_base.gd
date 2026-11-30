@@ -103,6 +103,8 @@ var armour: int = 0
 var match_label: String = ""
 var match_seconds: float = 0.0
 var camera: Camera3D = null
+## True once the zee weapon-view warm was asked for (`PlaylotZee.Art.warm_views`), once per client.
+var _views_warmed: bool = false
 ## Keeps the screen covered, and the local body and the input still, until the level, the
 ## player and the camera are all in. See [method _build_gate].
 var gate: GSLoadGate = null
