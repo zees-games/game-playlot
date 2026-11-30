@@ -239,6 +239,9 @@ func _build_gate() -> void:
 	add_child(platform)
 	gate = platform.gate
 	gate.name = "LoadGate"
+	# gs-core 55: the batched boxes' hidden originals (kept for picking, one mesh each) are ~48k of the
+	# level's warm-up items, of which ~2k draw; effects reach the gate through warm_up, not the tree.
+	gate.warm_visible_only = true
 	if gate.has_method(&"watch_content"):
 		gate.watch_content()  # gs-core 44: downloads and quota errors show a bottom-right bar, even with no cover
 	gate.hold(&"map", "Loading the map")

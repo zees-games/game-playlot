@@ -1,6 +1,7 @@
 {
   "format": 1,
   "addons": {
+    "gs_core": 55,
     "gs_map": 32,
     "gs_net": 26,
     "gs_mobile": 1,

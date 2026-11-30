@@ -1,6 +1,6 @@
 extends "res://examples/headless_playlot_grenades_and_tools.gd"
 
-const CHECKS := 788 + 22 + 9 + 10 + 8 + 1 + 4 + 15 + 2 + 1 + 26 + 3 + 2 + 2 + 1 + 8 + 1 + 5 + 10 + 25 + 1 + 1 + 30 + 18 + 1 + 6 + 3 + 1 + 2 + 1 + 8 + 4 + 5 + 3 + 1 + 3 + 6 + 5 + 1 + 1
+const CHECKS := 788 + 22 + 9 + 10 + 8 + 1 + 4 + 15 + 2 + 1 + 26 + 3 + 2 + 2 + 1 + 8 + 1 + 5 + 10 + 25 + 1 + 1 + 30 + 18 + 1 + 6 + 3 + 1 + 2 + 1 + 8 + 4 + 5 + 3 + 1 + 3 + 6 + 5 + 1 + 1 + 1
 const PlaylotClientPrewarm := preload("res://game/client/playlot_client_prewarm.gd")
 
 ## Sections entered against sections that ran to their last line, and against this. A
@@ -341,6 +341,10 @@ func _the_warmup_ran_under_the_cover() -> void:
 		keys[key] = true
 	_check(twice == 0 and warm != null and warm.skipped > 0,
 		"and handed each shader once (%d alike left out)" % [warm.skipped if warm != null else 0], "%d handed twice" % twice)
+	var all_items: int = GSRenderWarmup.collect(_tcb_client.gate.game_root).size() if _tcb_client.gate.game_root != null else 0
+	var tree_items: int = GSRenderWarmup.collect(_tcb_client.gate.game_root, [], true).size() if _tcb_client.gate.game_root != null else 0
+	_check(_tcb_client.gate.warm_visible_only and tree_items <= all_items,
+		"and warms only the tree's shown meshes, not the hidden box originals (%d of %d items)" % [tree_items, all_items])
 	var cam: Camera3D = _tcb_client.get_viewport().get_camera_3d()
 	_check(not _tcb_client.gate.is_open() or cam == null or cam.get_node_or_null(^"PrewarmLightProbe") == null,
 		"and took its light off the camera once the gate opened")
