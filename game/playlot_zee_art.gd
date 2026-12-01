@@ -55,19 +55,31 @@ static func new_view_model() -> Node3D:
 	return PlaylotZee.make("view/zee_view_model.gd") as Node3D
 
 
-## Starts zee's weapon-view warm (`ZeeWeaponViewWarm.start_for`, zee API 8) under [param camera] for one weapon per
-## slot, so shaders compile under [param gate]'s cover and not on the first draw (docs/comment-notes.md).
+## Starts zee's weapon-view warm under [param camera] for one weapon per slot, so shaders compile under
+## [param gate]'s cover and not on the first draw (docs/comment-notes.md). With zee's `start_split` (API 13) only
+## [param held_tool]'s view (when it is a zee weapon) holds the gate; the rest load on threads and are built at
+## their first equip (`--cl_weapon_views_deferred=0` restores the full build). Older zee: `start_for` (API 8).
 ## False without zee, with a zee older than the helper, headless, or with no cover to hide it.
-static func warm_views(gate: Object, camera: Camera3D) -> bool:
+static func warm_views(gate: Object, camera: Camera3D, held_tool: StringName = &"") -> bool:
 	var warm := PlaylotZee.zee_script("view/zee_weapon_view_warm.gd")
 	if warm == null or camera == null:
 		return false
 	var ids := slot_ids()
 	if ids.is_empty():
 		return false
+	var has_start_for := false
 	for method: Dictionary in warm.get_script_method_list():
-		if method.get("name") == "start_for":
-			return bool(warm.call(&"start_for", gate, camera, ids, null))  # perf-lint: allow dynamic_call once per session, zee is path-loaded
+		var method_name: Variant = method.get("name")  # perf-lint: allow dynamic_call once per session
+		if method_name == "start_split":
+			var held: Array[StringName] = []  # perf-lint: allow alloc once per session
+			var def := PlaylotZee.find_def(held_tool)
+			if PlaylotZee.is_zee(def):
+				held.append(PlaylotZee.zee_id(def))
+			return bool(warm.call(&"start_split", gate, camera, held, ids, null))  # perf-lint: allow dynamic_call once per session, zee is path-loaded
+		if method_name == "start_for":
+			has_start_for = true
+	if has_start_for:
+		return bool(warm.call(&"start_for", gate, camera, ids, null))  # perf-lint: allow dynamic_call once per session, zee is path-loaded
 	return false
 
 
