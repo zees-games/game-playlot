@@ -92,6 +92,17 @@ static var max_boxes: int = 0
 ## the bench can A/B the same build (`--batch-props 0|1`). On since pgc_deadcity draws 4110 -> 2567 calls with it.
 static var batch_props: bool = true
 
+## Whether same-look liquid and foliage volumes are folded into one mesh per 64 m cell (`cl_liquid_merge`, default on; read
+## at each map build). Off draws one MeshInstance3D per volume, the old path. pgc_balkans 4390 volume meshes -> a few dozen.
+static var liquid_merge: bool = _cmdline_liquid_merge()
+
+
+static func _cmdline_liquid_merge() -> bool:
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--cl_liquid_merge="):
+			return a.get_slice("=", 1).strip_edges() != "0"
+	return true
+
 ## How far from the origin anything may be, in metres. The wire's own extent is larger.
 const MAX_EXTENT := 2000.0
 
@@ -456,6 +467,11 @@ static func build_into(parent: Node3D, d: Dictionary) -> Array:
 				var axis := Vector3(float(t[0]), float(t[1]), float(t[2]))
 				if axis.length() > 0.0:
 					vbasis = Basis(axis.normalized(), deg_to_rad(float(t[3])))
+			if not liquid_merge:
+				parent.add_child(_liquid_mesh(Transform3D(vbasis, at), size, colour, i))
+				if PlaylotMaterials.is_liquid(material):
+					liquids.append({"box": AABB(at - size * 0.5, size), "material": StringName(material), "index": i})
+				continue
 			var cell := Vector2i(floori(at.x / VOLUME_CELL), floori(at.z / VOLUME_CELL))
 			var key := [colour, cell]
 			if not volume_groups.has(key):
@@ -493,39 +509,34 @@ const VOLUME_CELL := 64.0
 
 ## The volumes of one look in one cell, drawn as ONE mesh and nothing else: no body, so nothing
 ## stands on it and the survey (which reads static bodies) sees the bed under it. Named for the
-## group's first box (`Liquid<index>`); the `liquid_volumes` records still list every box.
+## group's first box (`Liquid<index>`); the `liquid_volumes` records still list every box. The
+## faces are gs-map's `GSMapBoxWorld.add_box` (no UVs: the look is world-triplanar).
 static func _volume_batch(group: Dictionary) -> MeshInstance3D:
-	var verts := PackedVector3Array()
-	var normals := PackedVector3Array()
-	var uvs := PackedVector2Array()
-	var indices := PackedInt32Array()
-	var unit := BoxMesh.new()
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var xforms: Array = group["xforms"]
 	var sizes: Array = group["sizes"]
 	for n in xforms.size():
-		unit.size = sizes[n]
-		var arrays := unit.get_mesh_arrays()
-		var xf: Transform3D = xforms[n]
-		var base := verts.size()
-		for v: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
-			verts.append(xf * v)
-		for nv: Vector3 in arrays[Mesh.ARRAY_NORMAL]:
-			normals.append(xf.basis * nv)
-		uvs.append_array(arrays[Mesh.ARRAY_TEX_UV])
-		for ix: int in arrays[Mesh.ARRAY_INDEX]:
-			indices.append(base + ix)
-	var data := []
-	data.resize(Mesh.ARRAY_MAX)
-	data[Mesh.ARRAY_VERTEX] = verts
-	data[Mesh.ARRAY_NORMAL] = normals
-	data[Mesh.ARRAY_TEX_UV] = uvs
-	data[Mesh.ARRAY_INDEX] = indices
-	var array_mesh := ArrayMesh.new()
-	array_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data)
+		GSMapBoxWorld.add_box(tool, xforms[n], sizes[n])
 	var mesh := MeshInstance3D.new()
 	mesh.name = "Liquid%d" % int(group["first"])
-	mesh.mesh = array_mesh
-	mesh.material_override = PlaylotGeometry._material(group["colour"])
+	mesh.mesh = tool.commit()
+	return _volume_look(mesh, group["colour"])
+
+
+## One volume as its own mesh: the `cl_liquid_merge 0` path, one draw per box.
+static func _liquid_mesh(xf: Transform3D, size: Vector3, colour: Color, index: int) -> MeshInstance3D:
+	var mesh := MeshInstance3D.new()
+	mesh.name = "Liquid%d" % index
+	var box_mesh := BoxMesh.new()
+	box_mesh.size = size
+	mesh.mesh = box_mesh
+	mesh.transform = xf
+	return _volume_look(mesh, colour)
+
+
+static func _volume_look(mesh: MeshInstance3D, colour: Color) -> MeshInstance3D:
+	mesh.material_override = PlaylotGeometry._material(colour)
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Water, lava and foliage have no collider by design: a body is swum or pushed through,
 	# not stood on, and the bed under it is solid. The audit's lenient pass would pass it on

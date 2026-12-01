@@ -2,7 +2,7 @@
   "format": 1,
   "addons": {
     "gs_game": 64,
-    "gs_map": 34,
+    "gs_map": 42,
     "gs_net": 26,
     "gs_mobile": 1,
     "natural_disasters": 1,

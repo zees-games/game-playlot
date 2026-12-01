@@ -1,6 +1,7 @@
 extends "playlot_module_build.gd"
 
 const PlaylotAvatarLibrary := preload("playlot_avatar_library.gd")
+const PgData := preload("../maps/pg_data.gd")
 ## Binds a [Playlot] to a [GSServer]: the console commands an operator and an admin type.
 ##
 ## The only file in the project that names gs-server; a game wanting a dedicated server writes
@@ -185,6 +186,15 @@ func _register_addon_cvars() -> void:
 		"pg_map_seconds",
 		str(int(game.maps.time_limit.duration)),
 		"Seconds a map runs before the next one is chosen. 0 disables it."
+	)
+	# Read at each map build, so a change shows from the next map (offline and listen servers build here).
+	add_cvar(
+		"cl_liquid_merge", "1" if PgData.liquid_merge else "0",
+		"1 folds a map's water, lava and foliage volumes into one mesh per look per 64 m cell; 0 draws one per box",
+		GSConVar.FLAG_ARCHIVE
+	).changed.connect(
+		func(_old: String, new_value: String) -> void:
+			PgData.liquid_merge = new_value.strip_edges() != "0"
 	)
 
 	# Every NPC's reaction time and how good it is, over the character its kind was given.
