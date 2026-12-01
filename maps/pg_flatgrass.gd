@@ -2,6 +2,8 @@ extends "../game/playlot_map.gd"
 
 const PlaylotGeometry := preload("../game/playlot_geometry.gd")
 const PlaylotMaterials := preload("../game/playlot_materials.gd")
+const PlaylotBoxBodies := preload("../game/playlot_box_bodies.gd")
+const PgData := preload("pg_data.gd")
 
 ## `pg_flatgrass` — the default map: a big flat field of grass under an open sky.
 ##
@@ -16,6 +18,8 @@ const PlaylotMaterials := preload("../game/playlot_materials.gd")
 ## Grass rather than the grey grid, because a sandbox's default is the map people see first
 ## and a field reads as somewhere to play: the grass is gs-physics' `grass`, so it also
 ## sounds and grips like grass.
+##
+## The plate, walls and stairs share static bodies (PlaylotBoxBodies) unless `pl_box_batch 0`.
 
 ## The floor plate, and the walls round it.
 const SIZE := 200.0
@@ -27,30 +31,33 @@ func _build() -> void:
 
 	fallback_spawn = Vector3(0.0, 1.0, 0.0)
 
-	var ground := PlaylotGeometry.box(
-		self,
+	var batch := PgData.box_batch
+	var groups: Dictionary[String, Array] = {}
+	PlaylotBoxBodies.box(
+		self, groups, batch,
 		Vector3(0.0, -0.5, 0.0),
 		Vector3(SIZE, 1.0, SIZE),
-		PlaylotMaterials.look("grass", PlaylotGeometry.COLOUR_FLOOR)
+		PlaylotMaterials.look("grass", PlaylotGeometry.COLOUR_FLOOR),
+		"grass"
 	)
-	PlaylotMaterials.apply(ground, "grass")
 
 	# Walls, so props stay in and players do not walk off into nothing.
-	for side in [-1.0, 1.0]:
-		PlaylotGeometry.box(
-			self,
+	for side: float in [-1.0, 1.0]:
+		PlaylotBoxBodies.box(
+			self, groups, batch,
 			Vector3(side * SIZE * 0.5, WALL_HEIGHT * 0.4, 0.0),
 			Vector3(1.0, WALL_HEIGHT, SIZE),
 			PlaylotGeometry.COLOUR_PLATFORM
 		)
-		PlaylotGeometry.box(
-			self,
+		PlaylotBoxBodies.box(
+			self, groups, batch,
 			Vector3(0.0, WALL_HEIGHT * 0.4, side * SIZE * 0.5),
 			Vector3(SIZE, WALL_HEIGHT, 1.0),
 			PlaylotGeometry.COLOUR_PLATFORM
 		)
 
-	_build_movement_corner()
+	_build_movement_corner(groups, batch)
+	PlaylotBoxBodies.build(self, groups, DisplayServer.get_name() != "headless")
 
 
 ## The movement corner's steep ramp: past `max_slope_angle`, so it is only ever surfed.
@@ -99,10 +106,10 @@ func survey_declared() -> Array:
 ## stepping visible, the shallow ramp is one a player walks up, and the steep one is
 ## past `max_slope_angle` and can only be surfed — which is somewhere to learn it
 ## without loading a surf map.
-func _build_movement_corner() -> void:
+func _build_movement_corner(groups: Dictionary[String, Array], batch: bool) -> void:
 	for i in range(6):
-		PlaylotGeometry.box(
-			self,
+		PlaylotBoxBodies.box(
+			self, groups, batch,
 			Vector3(-24.0 + float(i) * 2.0, float(i) * 0.35 - 0.175, -24.0),
 			Vector3(2.0, 0.35 + float(i) * 0.7, 8.0),
 			PlaylotGeometry.COLOUR_PLATFORM

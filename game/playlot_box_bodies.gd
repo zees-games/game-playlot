@@ -20,6 +20,14 @@ const PlaylotMaterials := preload("playlot_materials.gd")
 ## PackedInt32Array from shape index to box index, on the root and on each part.
 ## [method box_index] answers both kinds from a ray's `collider` and `shape`.
 ##
+## [b]Who uses it.[/b] PgData (a document's boxes), and through [method box] the built-in maps'
+## own boxes: pg_flatgrass and pg_generated (PlaylotWorldGen), whose boxes have no document index
+## (-1 in the table).
+##
+## [b]Drawn meshes.[/b] A colour with one box in its body is not drawn alone: those boxes fold into
+## one mesh per colour per [constant COARSE] cell, under the first root of that cell (the 256 m
+## singleton fold PlaylotBoxBatch does for unbatched boxes).
+##
 ## `pl_box_batch 0` (PgData.box_batch) builds the old body per box.
 
 ## Side of a cell, in metres, whose boxes of one material share a body (PlaylotBoxBatch's mesh cell).
@@ -30,6 +38,36 @@ const SHAPES_PER_BODY := 256
 const META_BOXES := &"pg_boxes"
 ## True on a shared root body, whose meshes hide_box_meshes hides.
 const META_BATCH := &"pg_box_batch"
+## True on a shared root body whose boxes were drawn: the map's contact shade reads its box shapes.
+const META_DRAWN := &"pg_box_drawn"
+## Whether [method build] folds a body's single-box colours into the coarse cell's mesh by default
+## (pg_data's maps); off draws each body's colours under it.
+static var coarse_fold := true
+## Side of a cell, in metres, whose lone-colour boxes fold into one drawn mesh per colour.
+const COARSE := CELL * 4.0
+
+
+## Queues a box in [param groups] for [method build] (by its 64 m cell and [param material]);
+## [param index] is its document box, -1 for none.
+static func build_queue(groups: Dictionary[String, Array], index: int, frame: Transform3D, size: Vector3,
+		colour: Color, material: String) -> void:
+	var key := "%d|%d|%s" % [floori(frame.origin.x / CELL), floori(frame.origin.z / CELL), material]
+	if not groups.has(key):
+		groups[key] = []
+	groups[key].append([index, frame, size, colour, material])
+
+
+## A map script's static box: queued in [param groups] when [param batch] and it [method batches],
+## returning null; otherwise its own body (PlaylotGeometry.box, [param material] applied).
+static func box(parent: Node3D, groups: Dictionary[String, Array], batch: bool, at: Vector3,
+		size: Vector3, colour: Color, material: String = "") -> StaticBody3D:
+	if batch and batches(false, material, colour):
+		build_queue(groups, -1, Transform3D(Basis.IDENTITY, at), size, colour, material)
+		return null
+	var body := PlaylotGeometry.box(parent, at, size, colour)
+	if material != "":
+		PlaylotMaterials.apply(body, material)
+	return body
 
 
 ## Whether a box of [param material] and [param colour] may share a body ([param brush]: it is a brush).
@@ -46,22 +84,32 @@ static func batches(brush: bool, material: String, colour: Color) -> bool:
 
 ## Builds [param groups] (cell and material key -> `[[index, frame, size, colour, material], ...]`,
 ## never empty) under [param parent], one shared body per group, and returns how many bodies
-## (roots and parts) it made. Draws a merged mesh per colour under each root when [param draw].
-static func build(parent: Node3D, groups: Dictionary[String, Array], draw: bool) -> int:
+## (roots and parts) it made. Draws a merged mesh per colour under each root when [param draw];
+## [param fold] folds a body's single-box colours into the [constant COARSE] cell's mesh.
+static func build(parent: Node3D, groups: Dictionary[String, Array], draw: bool, fold: bool = coarse_fold) -> int:
 	var made := 0
 	var n := 0
+	# Keyed by coarse cell and colour: the lone-box mesh, the root it goes under, its colour.
+	var coarse_tools: Dictionary[String, SurfaceTool] = {}
+	var coarse_roots: Dictionary[String, StaticBody3D] = {}
+	var coarse_colours: Dictionary[String, Color] = {}
 	for key: String in groups:
 		var material: String = (groups[key][0] as Array)[4]
 		var root := StaticBody3D.new()
 		root.name = "BoxCell%d" % n
 		n += 1
 		root.set_meta(META_BATCH, true)
+		if draw:
+			root.set_meta(META_DRAWN, true)
 		if material != "":
 			PlaylotMaterials.apply(root, material)
 		parent.add_child(root)
 		var chunks := GSMapShapeChunks.new(root, SHAPES_PER_BODY)
 		var tables: Dictionary[int, PackedInt32Array] = {}
 		var tools: Dictionary[Color, SurfaceTool] = {}
+		var lone: Dictionary[Color, int] = {}
+		var lone_frame: Dictionary[Color, Transform3D] = {}
+		var lone_size: Dictionary[Color, Vector3] = {}
 		for item: Array in groups[key]:
 			var frame: Transform3D = item[1]
 			var size: Vector3 = item[2]
@@ -85,6 +133,9 @@ static func build(parent: Node3D, groups: Dictionary[String, Array], draw: bool)
 					var tool := SurfaceTool.new()
 					tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 					tools[colour] = tool
+					lone_frame[colour] = frame
+					lone_size[colour] = size
+				lone[colour] = lone.get(colour, 0) + 1
 				GSMapBoxWorld.add_box(tools[colour], frame, size)
 		# After building: a part copies the root's metadata when it is made.
 		for body: StaticBody3D in GSMapShapeChunks.bodies_of(root):
@@ -92,13 +143,33 @@ static func build(parent: Node3D, groups: Dictionary[String, Array], draw: bool)
 			made += 1
 		var look := 0
 		for colour: Color in tools:
-			var mesh := MeshInstance3D.new()
-			mesh.name = "Boxes%d" % look
+			if fold and lone[colour] == 1:
+				# Drawn with the other lone boxes of its colour in its coarse cell.
+				var at := lone_frame[colour].origin
+				var coarse := "%d|%d|%s" % [floori(at.x / COARSE), floori(at.z / COARSE), colour.to_html()]
+				if not coarse_tools.has(coarse):
+					var tool := SurfaceTool.new()
+					tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+					coarse_tools[coarse] = tool
+					coarse_roots[coarse] = root
+					coarse_colours[coarse] = colour
+				GSMapBoxWorld.add_box(coarse_tools[coarse], lone_frame[colour], lone_size[colour])
+				continue
+			_add_mesh(root, tools[colour], colour, "Boxes%d" % look)
 			look += 1
-			mesh.mesh = tools[colour].commit()
-			mesh.material_override = PlaylotGeometry._material(colour)
-			root.add_child(mesh)
+	var lone_n := 0
+	for coarse: String in coarse_tools:
+		_add_mesh(coarse_roots[coarse], coarse_tools[coarse], coarse_colours[coarse], "Lone%d" % lone_n)
+		lone_n += 1
 	return made
+
+
+static func _add_mesh(root: StaticBody3D, tool: SurfaceTool, colour: Color, mesh_name: String) -> void:
+	var mesh := MeshInstance3D.new()
+	mesh.name = mesh_name
+	mesh.mesh = tool.commit()
+	mesh.material_override = PlaylotGeometry._material(colour)
+	root.add_child(mesh, true)
 
 
 ## The document box a physics hit was, from its `collider` and `shape`; -1 for none.

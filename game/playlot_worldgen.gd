@@ -1,6 +1,7 @@
 extends RefCounted
 
 const PlaylotGeometry := preload("playlot_geometry.gd")
+const PlaylotBoxBodies := preload("playlot_box_bodies.gd")
 
 ## A generated sandbox: a pipeline, a document, and boxes extruded out of it.
 ##
@@ -130,15 +131,18 @@ static func generate(seed_value: int, seed_source: Object = null) -> GSResult:
 ## map is 1,600 cells and about 900 of them are solid; a box each is 900 static bodies,
 ## 900 meshes and a physics broad phase that has to sort them every tick — on a game whose
 ## whole point is throwing rigid bodies around. Run-length merging takes it to a few
-## dozen, and the geometry is identical.
-static func build(parent: Node3D, doc: GSProcGenDoc) -> Dictionary:
+## dozen, and the geometry is identical. With [param batch] (`pl_box_batch`) the floor and walls
+## also share static bodies (PlaylotBoxBodies), drawn when [param draw].
+static func build(parent: Node3D, doc: GSProcGenDoc, batch: bool = false,
+		draw: bool = DisplayServer.get_name() != "headless") -> Dictionary:
 	var built := {"walls": 0, "floor": 0, "props": [], "spawn": Vector3.ZERO}
+	var groups: Dictionary[String, Array] = {}
 
 	# The floor is one box. A sandbox has no holes in it -- the walls are what shape it --
 	# so the floor is a single slab and every unwalkable cell is a wall standing on it.
 	var extent := Vector3(float(doc.width) * CELL, 1.0, float(doc.height) * CELL)
-	PlaylotGeometry.box(
-		parent,
+	PlaylotBoxBodies.box(
+		parent, groups, batch,
 		Vector3(extent.x * 0.5, FLOOR_Y - 0.5, extent.z * 0.5),
 		extent,
 		PlaylotGeometry.COLOUR_FLOOR
@@ -162,7 +166,7 @@ static func build(parent: Node3D, doc: GSProcGenDoc) -> Dictionary:
 					and merged[y * doc.width + x + run] == 0:
 				merged[y * doc.width + x + run] = 1
 				run += 1
-			_wall(parent, x, y, run, 1)
+			_wall(parent, groups, batch, x, y, run, 1)
 			built["walls"] = int(built["walls"]) + 1
 			x += run
 
@@ -180,17 +184,19 @@ static func build(parent: Node3D, doc: GSProcGenDoc) -> Dictionary:
 				built["spawn"] = at + Vector3(0.0, 1.5, 0.0)
 			"prop":
 				(built["props"] as Array).append(at + Vector3(0.0, 1.0, 0.0))
+	PlaylotBoxBodies.build(parent, groups, draw)
 	return built
 
 
-static func _wall(parent: Node3D, x: int, y: int, w: int, h: int) -> void:
+static func _wall(parent: Node3D, groups: Dictionary[String, Array], batch: bool, x: int, y: int,
+		w: int, h: int) -> void:
 	var size := Vector3(float(w) * CELL, WALL_HEIGHT, float(h) * CELL)
 	var centre := Vector3(
 		(float(x) + float(w) * 0.5) * CELL,
 		FLOOR_Y + WALL_HEIGHT * 0.5,
 		(float(y) + float(h) * 0.5) * CELL
 	)
-	PlaylotGeometry.box(parent, centre, size, PlaylotGeometry.COLOUR_PLATFORM)
+	PlaylotBoxBodies.box(parent, groups, batch, centre, size, PlaylotGeometry.COLOUR_PLATFORM)
 
 
 ## A one-line description for a console command and for the map's own notice.

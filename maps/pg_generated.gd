@@ -2,6 +2,7 @@ extends "../game/playlot_map.gd"
 
 const PlaylotGeometry := preload("../game/playlot_geometry.gd")
 const PlaylotWorldGen := preload("../game/playlot_worldgen.gd")
+const PgData := preload("pg_data.gd")
 
 ## `pg_generated` — the sandbox nobody wrote down.
 ##
@@ -90,7 +91,7 @@ func _build() -> void:
 		return
 
 	document = res.value as GSProcGenDoc
-	var built := PlaylotWorldGen.build(self, document)
+	var built := PlaylotWorldGen.build(self, document, PgData.box_batch)
 
 	fallback_spawn = built["spawn"]
 	prop_points.assign(built["props"])

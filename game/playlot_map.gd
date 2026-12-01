@@ -144,12 +144,16 @@ func add_contact_shade() -> void:
 
 ## Every solid, opaque, upright box under [param node], in this map's frame ([param frame] is
 ## [param node]'s), into [param into]. By transform chain, not `global_transform`: a map built by
-## `configure_doc` may not be in the tree yet.
+## `configure_doc` may not be in the tree yet. A shared box body (PlaylotBoxBodies) that was drawn
+## gives its box shapes, which are all opaque.
 func _gather_shade_boxes(node: Node, frame: Transform3D, into: Array) -> void:
 	for child in node.get_children():
 		if not (child is Node3D):
 			continue
 		var at := frame * (child as Node3D).transform
+		if child is StaticBody3D and child.has_meta(&"pg_box_drawn"):
+			into.append_array(_build_shade_from_shapes(child as StaticBody3D, at))
+			continue
 		if child is MeshInstance3D and node is StaticBody3D and (child as MeshInstance3D).mesh is BoxMesh:
 			var mesh := child as MeshInstance3D
 			var material := mesh.material_override as BaseMaterial3D
@@ -157,6 +161,21 @@ func _gather_shade_boxes(node: Node, frame: Transform3D, into: Array) -> void:
 			if upright and mesh.visible and (material == null or material.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED):
 				into.append({"transform": at.orthonormalized(), "size": (mesh.mesh as BoxMesh).size * at.basis.get_scale()})
 		_gather_shade_boxes(child, at, into)
+
+
+## The upright box shapes of a drawn shared box body and its parts, as [method _gather_shade_boxes].
+func _build_shade_from_shapes(root: StaticBody3D, at: Transform3D) -> Array[Dictionary]:
+	var into: Array[Dictionary] = []
+	for holder: StaticBody3D in GSMapShapeChunks.bodies_of(root):
+		var held := at if holder == root else at * holder.transform
+		for part in holder.get_children():
+			var cs := part as CollisionShape3D
+			if cs == null or not (cs.shape is BoxShape3D):
+				continue
+			var box := held * cs.transform
+			if absf(box.basis.y.normalized().dot(Vector3.UP)) > 0.999:
+				into.append({"transform": box.orthonormalized(), "size": (cs.shape as BoxShape3D).size * box.basis.get_scale()})
+	return into
 
 
 ## Builds the geometry. Called once, from [method Node._ready].

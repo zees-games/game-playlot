@@ -329,6 +329,7 @@ func hide_box_meshes() -> int:
 			continue
 		if child is StaticBody3D and child.has_meta(PlaylotBoxBodies.META_BATCH):
 			# A shared body's boxes are all opaque; its meshes are the merged ones per colour.
+			child.remove_meta(PlaylotBoxBodies.META_DRAWN)
 			for part in child.get_children():
 				if part is GeometryInstance3D and (part as GeometryInstance3D).visible:
 					(part as GeometryInstance3D).visible = false
@@ -521,10 +522,7 @@ static func build_into(parent: Node3D, d: Dictionary, batch: bool = box_batch,
 			if axis.length() > 0.0:
 				basis = Basis(axis.normalized(), deg_to_rad(float(t[3])))
 		if batch and PlaylotBoxBodies.batches(b.has("brush"), material, colour):
-			var key := "%d|%d|%s" % [floori(at.x / PlaylotBoxBodies.CELL), floori(at.z / PlaylotBoxBodies.CELL), material]
-			if not body_groups.has(key):
-				body_groups[key] = []
-			body_groups[key].append([i, Transform3D(basis, at), size, colour, material])
+			PlaylotBoxBodies.build_queue(body_groups, i, Transform3D(basis, at), size, colour, material)
 			continue
 		var body: StaticBody3D
 		if b.has("brush"):

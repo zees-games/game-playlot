@@ -4,16 +4,20 @@ const PlaylotBoxBatch := preload("../game/playlot_box_batch.gd")
 const PgData := preload("../maps/pg_data.gd")
 const PlaylotBoxBodies := preload("../game/playlot_box_bodies.gd")
 const PlaylotMapSurvey := preload("../game/playlot_map_survey.gd")
+const PlaylotMap := preload("../game/playlot_map.gd")
+const PlaylotWorldGen := preload("../game/playlot_worldgen.gd")
 
 ## A box map is drawn as one mesh per material per cell, not one per box, and nothing a player collides with or breaks changes. This is the draw budget for the web renderer.
 ## Liquid and foliage volumes fold into one mesh per look per 64 m cell (`cl_liquid_merge 1`), one per box with it off,
 ## counted on a synthetic set and on pgc_balkans (pgc_bigisland and pgc_valley are printed too).
 ## The plain boxes share a body per material per 64 m cell (`pl_box_batch 1`, PlaylotBoxBodies), at most 256 shapes a body,
 ## and a hit, the survey and the drawn meshes still find every box; the first two sections build the old body per box.
+## The last section: a body's lone-colour box is drawn with the others of its 256 m cell, the contact shade still
+## finds the drawn shared boxes, and pg_flatgrass and pg_generated share bodies too with the same survey.
 ## Run: godot --headless --path . res://examples/headless_box_batch.tscn
 
-const CHECKS := 17 + 9
-const SECTIONS := 3
+const CHECKS := 17 + 9 + 6
+const SECTIONS := 4
 const LIQUID_MAP := "res://maps/custom/pgc_balkans.json"
 const LIQUID_EXTRA_MAPS: Array[String] = ["res://maps/custom/pgc_bigisland.json", "res://maps/custom/pgc_valley.json"]
 
@@ -69,7 +73,8 @@ func _run() -> void:
 	root.queue_free()
 	_run_liquids()
 	await _run_bodies()
-	_report_sections(3, 3, SECTIONS, CHECKS)
+	await _run_maps()
+	_report_sections(4, 4, SECTIONS, CHECKS)
 
 
 ## Visible meshes and liquid records of a document built with the volume merge [param merge], after the box batch.
@@ -224,3 +229,89 @@ func _run_bodies() -> void:
 		"a server builds the shared bodies with no meshes (%d meshes, %d bodies)" % [_visible_meshes(server), _bodies(server).size()])
 	server.free()
 	old.free()
+
+
+## The survey's solids under [param root]: their count and the sum of their origins.
+func _solid_sum(root: Node3D) -> Array:
+	var sum := Vector3.ZERO
+	var solids := _surveyed(root)
+	for s: RefCounted in solids:
+		sum += (s.get(&"xform") as Transform3D).origin
+	return [solids.size(), sum]
+
+
+func _same_solids(a: Array, b: Array) -> bool:
+	return int(a[0]) == int(b[0]) and int(a[0]) > 0 and (a[1] as Vector3).is_equal_approx(b[1])
+
+
+## Shade boxes PlaylotMap.add_contact_shade would read under [param root].
+func _shade_boxes(root: Node3D) -> int:
+	var map: Node3D = PlaylotMap.new()
+	var boxes: Array = []
+	map.call(&"_gather_shade_boxes", root, Transform3D.IDENTITY, boxes)
+	map.free()
+	return boxes.size()
+
+
+func _run_maps() -> void:
+	print("game-playlot: shared box bodies on the built-in maps")
+	var keep := PgData.box_batch
+	# Lone red boxes: three in three 64 m cells of one 256 m cell, one in the next.
+	var lone: Array[Vector3] = [Vector3(10, 1, 10), Vector3(70, 1, 10), Vector3(130, 1, 10), Vector3(300, 1, 10)]
+	var meshes: Dictionary[bool, int] = {}
+	var made: Dictionary[bool, int] = {}
+	for fold: bool in [true, false]:
+		var groups: Dictionary[String, Array] = {}
+		for i in lone.size():
+			PlaylotBoxBodies.build_queue(groups, i, Transform3D(Basis.IDENTITY, lone[i]), Vector3(1, 2, 1), Color.RED, "")
+		var at := Node3D.new()
+		add_child(at)
+		made[fold] = PlaylotBoxBodies.build(at, groups, true, fold)
+		meshes[fold] = _visible_meshes(at)
+		at.free()
+	_check(meshes[true] == 2 and meshes[false] == 4 and made[true] == 4 and made[false] == 4,
+		"lone boxes draw one mesh per 256 m cell (%d, %d unfolded), bodies unchanged (%d)" % [meshes[true], meshes[false], made[true]])
+
+	var boxes: Array = []
+	for i in 20:
+		boxes.append({"at": [float(i) * 2.0, 1, 0], "size": [1, 2, 1], "colour": "floor"})
+	for p: Vector3 in lone:
+		boxes.append({"at": [p.x, p.y, p.z], "size": [1, 2, 1], "colour": "#ff0000"})
+	var shade: Dictionary[bool, int] = {}
+	for batch: bool in [false, true]:
+		var at := Node3D.new()
+		add_child(at)
+		PgData.build_into(at, {"boxes": boxes}, batch, true)
+		shade[batch] = _shade_boxes(at)
+		at.free()
+	_check(shade[true] == shade[false] and shade[true] == 24, "the contact shade finds the same %d boxes on shared bodies (%d)" % [shade[false], shade[true]])
+
+	var flat_bodies: Dictionary[bool, int] = {}
+	var flat_solids: Dictionary[bool, Array] = {}
+	for batch: bool in [false, true]:
+		PgData.box_batch = batch
+		var flat := (load("res://maps/pg_flatgrass.tscn") as PackedScene).instantiate() as Node3D
+		add_child(flat)
+		flat_bodies[batch] = _bodies(flat).size()
+		flat_solids[batch] = _solid_sum(flat)
+		flat.free()
+	print("  pg_flatgrass: %d bodies -> %d" % [flat_bodies[false], flat_bodies[true]])
+	_check(flat_bodies[true] < flat_bodies[false], "pg_flatgrass shares bodies (%d -> %d)" % [flat_bodies[false], flat_bodies[true]])
+	_check(_same_solids(flat_solids[false], flat_solids[true]), "and the survey reads the same solids (%s, %s)" % [flat_solids[false], flat_solids[true]])
+
+	var gen := PlaylotWorldGen.generate(7)
+	var gen_bodies: Dictionary[bool, int] = {}
+	var gen_solids: Dictionary[bool, Array] = {}
+	for batch: bool in [false, true]:
+		var at := Node3D.new()
+		add_child(at)
+		if gen.ok:
+			PlaylotWorldGen.build(at, gen.value, batch)
+		gen_bodies[batch] = _bodies(at).size()
+		gen_solids[batch] = _solid_sum(at)
+		at.free()
+	print("  pg_generated seed 7: %d bodies -> %d" % [gen_bodies[false], gen_bodies[true]])
+	_check(gen.ok and gen_bodies[true] < gen_bodies[false], "pg_generated shares bodies (%d -> %d)" % [gen_bodies[false], gen_bodies[true]])
+	_check(_same_solids(gen_solids[false], gen_solids[true]), "and the survey reads the same solids (%s, %s)" % [gen_solids[false], gen_solids[true]])
+	PgData.box_batch = keep
+	await get_tree().process_frame
