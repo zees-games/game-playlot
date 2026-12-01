@@ -7,10 +7,16 @@ const SOLO_SERVICE := &"gs_solo"
 ## A converted map's Garry's Mod name (`meta.source_map`), its alias for `pg_map` and for a dropped .bsp.
 const PlaylotMapSources := preload("client/playlot_map_sources.gd")
 
+## Whether [method add_map_docs] reads a folder's documents on the worker pool (cvar `map_docs_threaded`, set from
+## [member PlaylotConfig.map_docs_threaded] before the catalogue is built). With the converted maps linked the serial read
+## was about 3 s of the client's first frame. Off reads them one by one on the calling thread, as before.
+static var docs_threaded: bool = true
+
 
 ## The maps this build ships; a server with delivered maps loads a JSON catalogue. An instance method that forwards, and a static
 ## one beside it because the server browser needs the list without a game: a copy written into the menu went stale four times.
 func _map_catalogue() -> GSMapCatalogue:
+	docs_threaded = config == null or config.map_docs_threaded
 	return map_catalogue()
 
 
@@ -75,10 +81,47 @@ static func add_map_docs(catalogue: GSMapCatalogue, dir: String) -> int:
 	var added := 0
 	var files := DirAccess.get_files_at(dir)
 	files.sort()
+	var paths := PackedStringArray()
 	for file in files:
-		if not file.ends_with(".json"):
+		if file.ends_with(".json"):
+			paths.append(dir.path_join(file))
+	if docs_threaded and paths.size() > 1 and not OS.has_feature("web"):
+		return _add_listings(catalogue, paths, _read_listings(paths))
+	for path in paths:
+		var made := doc_map(path)
+		if made == null or catalogue.get_map(made.id) != null:
 			continue
-		var made := doc_map(dir.path_join(file))
+		catalogue.add(made)
+		added += 1
+	return added
+
+
+## The listings of [param paths] ([method _doc_listing]), in order, read on the worker pool. What the readers share is
+## built here first (the data map script, the materials table, the attribution pattern), so the workers only read it.
+static func _read_listings(paths: PackedStringArray) -> Array[Dictionary]:
+	var script := _data_map_script()
+	var _warm_known := PlaylotMaterials.is_known("concrete")
+	var _warm_volume := PlaylotMaterials.is_volume("concrete")
+	var _warm_source := PlaylotMapSources.source_of({"attribution": ""})
+	var listings: Array[Dictionary] = []
+	listings.resize(paths.size())
+	var lock := Mutex.new()
+	var task := WorkerThreadPool.add_group_task(func(i: int) -> void:
+		var listing := _doc_listing(script, paths[i])
+		lock.lock()
+		listings[i] = listing
+		lock.unlock()
+	, paths.size(), -1, true, "playlot map docs")
+	WorkerThreadPool.wait_for_group_task_completion(task)
+	return listings
+
+
+## Adds the maps of [param listings] (one per path of [param paths], in order) the way the serial read in
+## [method add_map_docs] does: a refused document WARNs here, on the calling thread, and an existing id is kept.
+static func _add_listings(catalogue: GSMapCatalogue, paths: PackedStringArray, listings: Array[Dictionary]) -> int:
+	var added := 0
+	for i in paths.size():
+		var made := _listed_map(paths[i], listings[i])
 		if made == null or catalogue.get_map(made.id) != null:
 			continue
 		catalogue.add(made)
@@ -89,20 +132,42 @@ static func add_map_docs(catalogue: GSMapCatalogue, dir: String) -> int:
 ## The map built by [constant DATA_MAP_SCENE] from the document at [param path] (its path in `meta.doc`, the Source map it was
 ## converted from in `meta.source_map`), or null with a WARN when the document cannot be read.
 static func doc_map(path: String) -> GSMapDef:
-	var read: GSResult = _data_map_script().read_doc(path)
+	return _listed_map(path, _doc_listing(_data_map_script(), path))
+
+
+## What the catalogue keeps of the document at [param path], read by [param script]'s `read_doc`: `id`, `name`, `kind`,
+## `tier`, `author`, `source` (the Source map), or only `why` when it cannot be read. Small, so a folder of large documents
+## read at once is not all held; safe on a worker thread once [method _read_listings] has built what it shares.
+static func _doc_listing(script: GDScript, path: String) -> Dictionary:
+	var read: GSResult = script.read_doc(path)
 	if not read.ok:
-		GSLog.warn(CHANNEL, "a map document was left out", {"path": path, "why": read.error.message})
-		return null
+		return {"why": read.error.message}
 	var doc: Dictionary = read.value
+	var id := str(doc["id"])
+	return {
+		"id": id,
+		"name": str(doc.get("name", id)),
+		"kind": str(doc.get("map_kind", GSMapDef.KIND_SANDBOX)),
+		"tier": int(doc.get("tier", 1)),
+		"author": str(doc.get("author", "")),
+		"source": PlaylotMapSources.source_of(doc),
+	}
+
+
+## The map of [param listing] ([method _doc_listing]) for the document at [param path], or null with a WARN.
+static func _listed_map(path: String, listing: Dictionary) -> GSMapDef:
+	if listing.has("why"):
+		GSLog.warn(CHANNEL, "a map document was left out", {"path": path, "why": listing["why"]})
+		return null
 	var map := GSMapDef.new()
-	map.id = StringName(str(doc["id"]))
-	map.display_name = str(doc.get("name", String(map.id)))
-	map.kind = StringName(str(doc.get("map_kind", GSMapDef.KIND_SANDBOX)))
-	map.tier = int(doc.get("tier", 1))
-	map.author = str(doc.get("author", ""))
+	map.id = StringName(str(listing["id"]))
+	map.display_name = str(listing["name"])
+	map.kind = StringName(str(listing["kind"]))
+	map.tier = int(listing["tier"])
+	map.author = str(listing["author"])
 	map.scene_path = PlaylotPaths.rebase(DATA_MAP_SCENE)
 	map.meta["doc"] = path
-	var source := PlaylotMapSources.source_of(doc)
+	var source := str(listing["source"])
 	if source != "":
 		map.meta["source_map"] = source
 	return map
