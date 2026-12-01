@@ -313,7 +313,7 @@ func _liquid_tick(step: float) -> void:
 	# bounced clear in between: a timer reset by every bounce let a light crate ride a lava lake.
 	var still := _melting_next
 	still.clear()
-	for prop: GSPropInstance in props.all_props():
+	for prop: GSPropInstance in PlaylotProp.live(props):
 		var node := prop.node as Node3D
 		if node == null or not prop.is_alive():
 			continue
@@ -343,7 +343,7 @@ func _float_props(step: float) -> void:
 		return
 	var gravity := float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
 	var surface := func(material: Variant) -> Variant: return PlaylotMaterials.surface(String(material))
-	for prop: GSPropInstance in props.all_props():
+	for prop: GSPropInstance in PlaylotProp.live(props):
 		var body := prop.node as RigidBody3D
 		if body == null or body.freeze or not body.is_inside_tree() or prop.held_by != &"":
 			continue

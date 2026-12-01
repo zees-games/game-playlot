@@ -760,7 +760,9 @@ func key_for(action: StringName) -> String:
 
 ## Puts a refusal on the HUD, and says nothing about a success. An empty message is a refusal
 ## already told through `GSPropSpawner.refused`; printing it again would show the line twice.
-var _wet: Dictionary = {}
+var _wet: Dictionary[int, bool] = {}
+## Last frame's [member _wet], cleared and refilled as the next one (no dictionary per frame).
+var _wet_next: Dictionary[int, bool] = {}
 
 
 ## What B says outside the arena (the server's `closed_fn` says the same).

@@ -296,35 +296,45 @@ func _present_splashes() -> void:
 	if presentation == null or playlot == null or playlot.liquids.is_empty():
 		_wet.clear()
 		return
-	var now: Dictionary = {}
-	var bodies: Array[Node3D] = []
-	for id in playlot.players:
-		bodies.append(playlot.players[id] as Node3D)
-	for prop: GSPropInstance in playlot.props.all_props():
-		if prop.node is Node3D:
-			bodies.append(prop.node as Node3D)
+	# Two dictionaries swapped each frame and no list of bodies: this ran every frame and its allocations were half its cost.
+	var now := _wet_next
+	now.clear()
+	for id: Variant in playlot.players:
+		_splash_check(playlot.players[id] as Node3D, now)
+	for prop: GSPropInstance in PlaylotProp.live(playlot.props):
+		_splash_check(prop.node as Node3D, now)
 	if bridge != null:
-		for behaviour: Variant in bridge.get("_prop_nets").values():
-			var mirror: Variant = (behaviour as Object).get("prop")
-			if mirror is Node3D and is_instance_valid(mirror):
-				bodies.append(mirror as Node3D)
-	for body in bodies:
-		if body == null or not is_instance_valid(body) or not body.is_inside_tree():
-			continue
-		var at := body.global_position
-		var surface := NAN
-		for liquid: Dictionary in playlot.liquids:
-			# Half a metre over the surface counts: a crate floats with its centre above the
-			# water, and asked of the box itself it never went in, so nothing ever splashed.
-			var box: AABB = liquid["box"]
-			if AABB(box.position, box.size + Vector3(0.0, 0.5, 0.0)).has_point(at):
-				surface = box.end.y
-				break
-		var key := body.get_instance_id()
-		now[key] = not is_nan(surface)
-		if not is_nan(surface) and _wet.has(key) and not bool(_wet[key]):
-			presentation.on_splash(Vector3(at.x, surface, at.z))
+		var nets: Variant = bridge.get("_prop_nets")
+		if nets is Dictionary:
+			for key: Variant in nets:
+				var mirror: Variant = (nets[key] as Object).get("prop")
+				if mirror is Node3D and is_instance_valid(mirror):
+					_splash_check(mirror as Node3D, now)
+	_wet_next = _wet
 	_wet = now
+
+
+## Whether [param body] is in a liquid now, into [param now]; a splash where it was dry last frame.
+func _splash_check(body: Node3D, now: Dictionary[int, bool]) -> void:
+	if body == null or not is_instance_valid(body) or not body.is_inside_tree():
+		return
+	var key := body.get_instance_id()
+	# A sleeping body the physics moves (not a frozen mirror placed by the net) has not moved since it was last asked: its answer stands.
+	if body is RigidBody3D and (body as RigidBody3D).sleeping and not (body as RigidBody3D).freeze and _wet.has(key):
+		now[key] = _wet[key]
+		return
+	var at := body.global_position
+	var surface := NAN
+	for liquid: Dictionary in playlot.liquids:
+		# Half a metre over the surface counts: a crate floats with its centre above the
+		# water, and asked of the box itself it never went in, so nothing ever splashed.
+		var box: AABB = liquid["box"]
+		if AABB(box.position, box.size + Vector3(0.0, 0.5, 0.0)).has_point(at):
+			surface = box.end.y
+			break
+	now[key] = not is_nan(surface)
+	if not is_nan(surface) and _wet.has(key) and not bool(_wet[key]):
+		presentation.on_splash(Vector3(at.x, surface, at.z))
 
 
 ## The tool gun's edit mode picked [param node] (null: nothing), and these are its properties.

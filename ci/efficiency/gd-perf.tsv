@@ -477,7 +477,7 @@ game/playlot_client.gd::_map_converted_from::untyped_array	1
 game/playlot_client.gd::_map_id_taken::dynamic_call	1
 game/playlot_client.gd::_map_id_taken::string_build	2
 game/playlot_client.gd::_on_maps_dropped::untyped_array	3
-game/playlot_client_base.gd::<members>::untyped_array	4
+game/playlot_client_base.gd::<members>::untyped_array	3
 game/playlot_client_base.gd::_add_noblock_and_workbench::dynamic_call	1
 game/playlot_client_base.gd::_draw_body_hit::dynamic_call	4
 game/playlot_client_base.gd::_dress_view_arms::dynamic_call	1
@@ -489,7 +489,6 @@ game/playlot_client_base.gd::_on_progress::untyped_array	1
 game/playlot_client_base.gd::_prepare_board::alloc	6
 game/playlot_client_base.gd::_start_remote_workbench::alloc	1
 game/playlot_client_base.gd::_wire_gate_to_maps::alloc	1
-game/playlot_client_base.gd::_wire_gate_to_maps::dynamic_call	1
 game/playlot_client_base.gd::_wire_gate_to_maps::string_build	1
 game/playlot_client_base.gd::add_general_rows::alloc	3
 game/playlot_client_base.gd::add_general_rows::string_build	2
@@ -556,9 +555,7 @@ game/playlot_client_ui.gd::_guard_rig::alloc	1
 game/playlot_client_ui.gd::_other_players::alloc	1
 game/playlot_client_ui.gd::_other_players::untyped_array	2
 game/playlot_client_ui.gd::_present_own_held::node_lookup	1
-game/playlot_client_ui.gd::_present_splashes::alloc	2
 game/playlot_client_ui.gd::_present_splashes::dynamic_call	2
-game/playlot_client_ui.gd::_present_splashes::untyped_array	1
 game/playlot_client_ui.gd::_present_tool_beam::dynamic_call	2
 game/playlot_client_ui.gd::_present_view_arms::dynamic_call	4
 game/playlot_client_ui.gd::_report::untyped_array	1
@@ -812,8 +809,6 @@ game/playlot_npc_world.gd::candidate_position::dynamic_call	1
 game/playlot_npc_world.gd::npcs_near::alloc	1
 game/playlot_npc_world.gd::npcs_near::dynamic_call	2
 game/playlot_npc_world.gd::npcs_near::untyped_array	2
-game/playlot_panes.gd::_pane_impacts::alloc	4
-game/playlot_panes.gd::_pane_impacts::untyped_array	2
 game/playlot_panes.gd::break_pane::untyped_array	1
 game/playlot_party.gd::host::alloc	1
 game/playlot_party.gd::host::string_build	3
@@ -984,7 +979,7 @@ game/playlot_services.gd::_send_chat::untyped_array	1
 game/playlot_services.gd::_subject_for_peer::string_build	1
 game/playlot_services.gd::chat_channels::alloc	1
 game/playlot_services.gd::chat_rules::alloc	1
-game/playlot_setup.gd::<members>::untyped_array	17
+game/playlot_setup.gd::<members>::untyped_array	16
 game/playlot_setup.gd::map_seed::dynamic_call	2
 game/playlot_setup_props.gd::_prop_catalogue::alloc	3
 game/playlot_shop.gd::catalogue::alloc	3
