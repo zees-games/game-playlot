@@ -45,11 +45,18 @@ const DAYLIGHT := {
 ## cost is better spent near the player.
 const SHADOW_DISTANCE := 140.0
 
+## Props shorter than this on their longest side cast no sun shadow (gs-game GSGameShadowRules;
+## `cl_prop_shadow_min` overrides). Bottles, cans and signs, not the cars, crates and walls.
+const PROP_SHADOW_MIN := 1.0
+## Sun cascades (`cl_shadow_splits` overrides); each one draws every caster in it again.
+const SUN_SHADOW_SPLITS := 2
+
 
 ## Adds [param lighting] (a gs-lighting document; empty means [constant DAYLIGHT]) under
 ## [param parent] and returns the sun.
 static func build(parent: Node3D, lighting: Dictionary = {}) -> DirectionalLight3D:
 	var doc := lighting if not lighting.is_empty() else DAYLIGHT
+	GSGameShadowRules.set_game_defaults(PROP_SHADOW_MIN, SUN_SHADOW_SPLITS)
 	var sun := GSLightRig.apply(parent, GSLightDocument.from_dictionary(doc), profile())
 	_paint_sky_top(parent, doc)
 	if sun != null and sun.shadow_enabled:
@@ -57,6 +64,7 @@ static func build(parent: Node3D, lighting: Dictionary = {}) -> DirectionalLight
 		# Softer than the default edge, which is what makes the shadow read as a sunny day
 		# rather than a stage light.
 		sun.shadow_blur = 1.5
+		GSGameShadowRules.apply_splits(sun)
 	return sun
 
 

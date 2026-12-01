@@ -290,8 +290,13 @@ func attach_world(world: GSMapBspMesh, offset: Vector3, original: bool = false) 
 		shade.queue_free()
 	drawn_world = drawn
 	world_credits = drawn.credits
+	# The pack's small props cast no sun shadow (PlaylotLighting.PROP_SHADOW_MIN); its structure keeps its.
+	var trimmed := GSGameShadowRules.trim_props(drawn.root)
+	# The pack brings its own sun: it gets the game's cascades as PlaylotLighting's does.
+	GSGameShadowRules.reapply(self)
 	GSLog.info(CHANNEL, "the map is drawn from its world pack",
-		{"map": str(doc.get("id", "")), "hidden": hidden, "lit": drawn.lit != null, "credits": world_credits})
+		{"map": str(doc.get("id", "")), "hidden": hidden, "lit": drawn.lit != null, "credits": world_credits,
+			"shadowless_props": trimmed})
 	return drawn
 
 
