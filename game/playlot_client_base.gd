@@ -247,8 +247,7 @@ func _build_gate() -> void:
 	# gs-core 55: the batched boxes' hidden originals (kept for picking, one mesh each) are ~48k of the
 	# level's warm-up items, of which ~2k draw; effects reach the gate through warm_up, not the tree.
 	gate.warm_visible_only = true
-	if gate.has_method(&"watch_content"):
-		gate.watch_content()  # gs-core 44: downloads and quota errors show a bottom-right bar, even with no cover
+	gate.watch_content()  # downloads and quota errors show a bottom-right bar, even with no cover
 	gate.hold(&"map", "Loading the map")
 	platform.input_blocked_changed.connect(_suspend_input)
 
@@ -260,22 +259,19 @@ func _wire_gate_to_maps() -> void:
 	_build_prewarm()
 	gate.release(&"map")
 	playlot.maps.changing.connect(
+		# GSMapSession waits a frame after `changing`, so the cover is drawn before the heavy unload.
 		func(_from: GSMapDef, _to: GSMapDef) -> void:
-			# hold_shown (gs-core 44) waits a frame so the cover is drawn before the heavy unload.
-			if gate.has_method(&"hold_shown"):
-				await gate.hold_shown(&"map", "Loading the map")
-			else:
-				gate.hold(&"map", "Loading the map")
+			await platform.begin_map_change("Loading the map")
 	)
 	playlot.maps.changed.connect(
-		func(_map: GSMapDef, _loaded: Node) -> void: gate.release(&"map")
+		func(_map: GSMapDef, _loaded: Node) -> void: platform.end_map_change()
 	)
 	# A change that failed lets go too, loudly. Unhandled, the cover stayed up for the gate's
 	# whole timeout ("a load step did not finish ... Loading the map") and the player was left
 	# on the old map with no word of why.
 	playlot.maps.change_failed.connect(
 		func(map: GSMapDef, reason: String) -> void:
-			gate.release(&"map")
+			platform.end_map_change()
 			var map_name := String(map.id) if map != null else "?"
 			GSLog.error(CHANNEL, "the map change failed", {"map": map_name, "why": reason})
 			if hud != null:
