@@ -40,7 +40,7 @@ func _select(_game: Object) -> void:
 		say("no playlot or player")
 		return
 	if map != "" and map != "pg_flatgrass":
-		var changed: GSResult = pg.call("change_map", StringName(map))
+		var changed: GSResult = await pg.call("change_map", StringName(map))
 		say("change_map %s: %s" % [map, "ok" if changed.ok else changed.error.message])
 		await wait(3.0)
 		player = client.get("player")
