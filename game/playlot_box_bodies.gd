@@ -82,10 +82,9 @@ static func batches(brush: bool, material: String, colour: Color) -> bool:
 	return surface == null or surface.break_health <= 0.0
 
 
-## Builds [param groups] (cell and material key -> `[[index, frame, size, colour, material], ...]`,
-## never empty) under [param parent], one shared body per group, and returns how many bodies
-## (roots and parts) it made. Draws a merged mesh per colour under each root when [param draw];
-## [param fold] folds a body's single-box colours into the [constant COARSE] cell's mesh.
+## Builds [param groups] (from [method build_queue]) under [param parent], a shared body per group;
+## returns the bodies (roots and parts) made. [param draw]: a merged mesh per colour per root, and
+## with [param fold] a body's single-box colours go in the [constant COARSE] cell's mesh.
 static func build(parent: Node3D, groups: Dictionary[String, Array], draw: bool, fold: bool = coarse_fold) -> int:
 	var made := 0
 	var n := 0

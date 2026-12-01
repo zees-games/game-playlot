@@ -142,10 +142,9 @@ func add_contact_shade() -> void:
 		(shade as Node).free()
 
 
-## Every solid, opaque, upright box under [param node], in this map's frame ([param frame] is
-## [param node]'s), into [param into]. By transform chain, not `global_transform`: a map built by
-## `configure_doc` may not be in the tree yet. A shared box body (PlaylotBoxBodies) that was drawn
-## gives its box shapes, which are all opaque.
+## Every solid, opaque, upright box (a drawn shared body's box shapes too) under [param node], in
+## this map's frame ([param frame] is [param node]'s), into [param into]. By transform chain, not
+## `global_transform`: a map built by `configure_doc` may not be in the tree yet.
 func _gather_shade_boxes(node: Node, frame: Transform3D, into: Array) -> void:
 	for child in node.get_children():
 		if not (child is Node3D):
