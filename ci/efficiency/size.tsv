@@ -14,13 +14,12 @@ examples/headless_presentation.gd::_test_escape_menu	94
 examples/headless_presentation.gd::_test_glance_pieces	87
 examples/headless_presentation.gd::_test_party_over_http	93
 game/net/playlot_net_bridge.gd::_apply_prop	95
-game/net/playlot_net_bridge.gd::_drive_tools	87
 game/net/playlot_net_bridge.gd::_on_event	98
 game/net/playlot_net_bridge.gd::attach	90
 game/playlot.gd::add_player	98
 game/playlot_client.gd::_build_netcode	97
 game/playlot_client.gd::_ready	127
-game/playlot_client.gd::_unhandled_input	121
+game/playlot_client.gd::_unhandled_input	89
 game/playlot_map_survey_base.gd::_link_regions	86
 game/playlot_map_survey_base.gd::_rasterise	120
 game/playlot_mod_tools.gd::handlers	109

@@ -152,8 +152,7 @@ var _skipped: PackedStringArray = PackedStringArray()
 var _providers: Dictionary = {}
 ## Set by the game before the scan: reshapes a provider's weapon rows by its profiles.
 var profiles: Object = null
-## Set by the game (cvar `addons_defs_once`): build a provider's weapon definitions once per
-## registration instead of once per weapon row. Off rebuilds them for every row, as before.
+## cvar `addons_defs_once`: build a provider's weapon defs once per registration, not per row.
 var defs_once: bool = true
 var _scene_spawns: Dictionary = {}
 
@@ -332,7 +331,6 @@ func register_provider(pack: String, provider: Variant, host: Node = null) -> GS
 		return GSResult.fail(GSError.CODE_INVALID, "%s.%s() did not return an Array" % [pack, PROVIDER_ENTRIES])
 
 	var added := 0
-	# The provider's definitions, built at most once for this registration (see [member defs_once]).
 	var defs_memo: Dictionary[StringName, Array] = {}
 
 	if profiles != null:
@@ -581,9 +579,7 @@ static func pack_weapon_id(pack: String, weapon: String) -> StringName:
 ## provider's static `weapon_defs()`. Adds it to the host's weapon list as a rig-held weapon
 ## (`meta.zee` + `meta.pack_def`, the shape the Workshop's weapons have), so the pickup path, the
 ## bridge and the rigs find it the way they find any other. Both ends scan, so both know it.
-## [param defs_memo] holds the provider's definitions across one registration's rows when
-## [member defs_once] is on: building them reads and tunes every weapon of the pack, so building
-## them per row was quadratic (about 1.7 s per weapon pack at boot).
+## [param defs_memo] keeps the defs across a registration's rows (per row was ~1.7 s per pack).
 func _teach_weapon(pack: String, provider: Variant, entry: Dictionary, host: Node, defs_memo: Dictionary[StringName, Array] = {}) -> void:
 	var spawn: Variant = entry.get("spawn")
 	if str(entry.get("kind", "")) != "weapon" or not spawn is Dictionary or host == null:
@@ -598,15 +594,9 @@ func _teach_weapon(pack: String, provider: Variant, entry: Dictionary, host: Nod
 	if weapons.any(func(d: Variant) -> bool: return d.id == game_id):
 		return
 
-	var defs: Array[Variant]
-	if defs_once and defs_memo.has(&"defs"):
-		defs = defs_memo[&"defs"]
-	else:
-		defs = _defs_of(provider as Object)
-		if defs_once:
-			defs_memo[&"defs"] = defs
-
-	for each: Variant in defs:
+	if not defs_once or not defs_memo.has(&"defs"):
+		defs_memo[&"defs"] = _defs_of(provider as Object)
+	for each: Variant in defs_memo[&"defs"]:
 		if not each is GSWeaponDef or String((each as GSWeaponDef).id) != want:
 			continue
 		var pack_def := each as GSWeaponDef
