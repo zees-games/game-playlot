@@ -3,6 +3,7 @@ extends "../game/playlot_map.gd"
 const PlaylotGeometry := preload("../game/playlot_geometry.gd")
 const PlaylotMaterials := preload("../game/playlot_materials.gd")
 const PlaylotBoxBatch := preload("../game/playlot_box_batch.gd")
+const PlaylotBoxBodies := preload("../game/playlot_box_bodies.gd")
 
 ## A map that is a document: the one scene every custom sandbox map is built by.
 ##
@@ -97,6 +98,18 @@ static var batch_props: bool = true
 static var liquid_merge: bool = _cmdline_liquid_merge()
 
 
+## Whether a document's plain boxes share a few bodies per 64 m cell (PlaylotBoxBodies) instead of one StaticBody3D
+## each (`pl_box_batch`, default on; read at each map build). Off is the old body per box.
+static var box_batch: bool = _cmdline_box_batch()
+
+
+static func _cmdline_box_batch() -> bool:
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--pl_box_batch="):
+			return a.get_slice("=", 1).strip_edges() != "0"
+	return true
+
+
 static func _cmdline_liquid_merge() -> bool:
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--cl_liquid_merge="):
@@ -169,7 +182,7 @@ func configure_doc(path: String) -> GSResult:
 
 	doc = read.value
 	_doc_path = path
-	_liquids = build_into(self, doc)
+	_liquids = build_into(self, doc, box_batch, draw_world or DisplayServer.get_name() != "headless")
 	PlaylotBoxBatch.build(self)
 	if _shades_boxes():
 		add_contact_shade()
@@ -310,6 +323,13 @@ func hide_box_meshes() -> int:
 				(child as Node3D).visible = false
 				hidden += child.get_child_count()
 			continue
+		if child is StaticBody3D and child.has_meta(PlaylotBoxBodies.META_BATCH):
+			# A shared body's boxes are all opaque; its meshes are the merged ones per colour.
+			for part in child.get_children():
+				if part is GeometryInstance3D and (part as GeometryInstance3D).visible:
+					(part as GeometryInstance3D).visible = false
+					hidden += 1
+			continue
 		if not (child is StaticBody3D and child.has_meta(&"pg_box")):
 			continue
 		if PlaylotMaterials.look(String(PlaylotMaterials.material_of(child)), Color.WHITE).a < 0.999:
@@ -449,11 +469,15 @@ static func validate(d: Dictionary) -> GSResult:
 
 
 ## Builds a checked document's boxes under [param parent], and returns its liquid volumes:
-## `[{box: AABB, material: StringName, index: int}]`.
-static func build_into(parent: Node3D, d: Dictionary) -> Array:
+## `[{box: AABB, material: StringName, index: int}]`. [param batch] puts the plain boxes on shared
+## bodies (PlaylotBoxBodies), drawn as merged meshes when [param draw]; off, every box is a body
+## with its own mesh.
+static func build_into(parent: Node3D, d: Dictionary, batch: bool = box_batch,
+		draw: bool = DisplayServer.get_name() != "headless") -> Array:
 	PlaylotGeometry.light(parent, d.get("lighting", {}))
 	var liquids: Array = []
 	var volume_groups := {}
+	var body_groups := {}
 	var boxes: Array = d.get("boxes", [])
 	for i in boxes.size():
 		var b: Dictionary = boxes[i]
@@ -492,6 +516,12 @@ static func build_into(parent: Node3D, d: Dictionary) -> Array:
 			var axis := Vector3(float(t[0]), float(t[1]), float(t[2]))
 			if axis.length() > 0.0:
 				basis = Basis(axis.normalized(), deg_to_rad(float(t[3])))
+		if batch and PlaylotBoxBodies.batches(b, material, colour):
+			var key := PlaylotBoxBodies.key_of(at, material)
+			if not body_groups.has(key):
+				body_groups[key] = {"material": material, "items": []}
+			(body_groups[key]["items"] as Array).append([i, Transform3D(basis, at), size, colour])
+			continue
 		var body: StaticBody3D
 		if b.has("brush"):
 			body = GSMapBrush.build_body({"kind": str(b["brush"]), "size": b["size"],
@@ -503,6 +533,7 @@ static func build_into(parent: Node3D, d: Dictionary) -> Array:
 		body.set_meta(&"pg_box", i)
 		if material != "":
 			PlaylotMaterials.apply(body, material)
+	PlaylotBoxBodies.build(parent, body_groups, draw)
 	for group: Dictionary in volume_groups.values():
 		parent.add_child(_volume_batch(group))
 	return liquids

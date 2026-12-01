@@ -196,6 +196,15 @@ func _register_addon_cvars() -> void:
 		func(_old: String, new_value: String) -> void:
 			PgData.liquid_merge = new_value.strip_edges() != "0"
 	)
+	# Read at each map build too. The same shapes either way, so a server and its clients may differ.
+	add_cvar(
+		"pl_box_batch", "1" if PgData.box_batch else "0",
+		"1 puts a map's plain boxes on a few shared bodies per 64 m cell (256 shapes each); 0 builds one body per box",
+		GSConVar.FLAG_ARCHIVE
+	).changed.connect(
+		func(_old: String, new_value: String) -> void:
+			PgData.box_batch = new_value.strip_edges() != "0"
+	)
 
 	# Every NPC's reaction time and how good it is, over the character its kind was given.
 	# NOTIFY, because players should know the NPCs just got harder.

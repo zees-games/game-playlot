@@ -120,7 +120,7 @@ func _test_drawn_worlds() -> void:
 	var bodies := 0
 	var shapes := 0
 	for child in map.get_children():
-		if child is StaticBody3D and child.has_meta(&"pg_box"):
+		if child is StaticBody3D and (child.has_meta(&"pg_box") or child.has_meta(&"pg_box_batch")):
 			bodies += 1
 			for part in child.get_children():
 				if part is CollisionShape3D and not (part as CollisionShape3D).disabled:
@@ -207,7 +207,7 @@ func _check_world_specs(text: String) -> void:
 func _hidden_box_meshes(map: Node3D) -> int:
 	var hidden := 0
 	for child in map.get_children():
-		if child is StaticBody3D and child.has_meta(&"pg_box"):
+		if child is StaticBody3D and (child.has_meta(&"pg_box") or child.has_meta(&"pg_box_batch")):
 			for part in child.get_children():
 				if part is GeometryInstance3D and not (part as GeometryInstance3D).visible:
 					hidden += 1

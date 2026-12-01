@@ -172,14 +172,18 @@ func _collect(map: Node3D) -> void:
 		if body == null:
 			continue
 
-		for part in body.get_children():
-			var shape := part as CollisionShape3D
+		# A shared box body (PlaylotBoxBodies) keeps most of its boxes on part bodies under it.
+		for holder: StaticBody3D in GSMapShapeChunks.bodies_of(body):
+			var frame := body.transform if holder == body else body.transform * holder.transform
 
-			if shape == null or not (shape.shape is BoxShape3D):
-				continue
+			for part in holder.get_children():
+				var shape := part as CollisionShape3D
 
-			var xform := body.transform * shape.transform
-			solids.append(solid(xform.origin, (shape.shape as BoxShape3D).size, xform.basis))
+				if shape == null or not (shape.shape is BoxShape3D):
+					continue
+
+				var xform := frame * shape.transform
+				solids.append(solid(xform.origin, (shape.shape as BoxShape3D).size, xform.basis))
 
 
 func _run(ways_out: Array, spawns: Array[Vector3], declared: Array) -> Dictionary:

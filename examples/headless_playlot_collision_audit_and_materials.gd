@@ -1,5 +1,7 @@
 extends "res://examples/headless_playlot_drawn_worlds.gd"
 
+const PlaylotBoxBodies := preload("../game/playlot_box_bodies.gd")
+
 ## gs-core's [GSCollisionAudit] over every map as built: visible geometry with no shape under it, which a player walks through.
 ## The strict pass: each mesh sits on its own body. What is passable on purpose carries `gs_no_collision` with the reason where the map builds it.
 ## Props and map toys are not in a map node. The audit is structural and needs no tree.
@@ -515,7 +517,7 @@ func _test_glass() -> void:
 func _test_glass_2() -> void:
 	var through := playlot.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
 		Vector3(-14.0, 1.7, 50.0), Vector3(-2.0, 1.7, 50.0)))
-	_check(through.is_empty() or not ((through["collider"] as Node).get_meta(&"pg_box", -1) == _g_west),
+	_check(through.is_empty() or PlaylotBoxBodies.box_index(through["collider"], int(through["shape"])) != _g_west,
 		"and nothing is left where it stood")
 
 	# A blast
