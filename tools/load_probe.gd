@@ -87,13 +87,14 @@ func _initialize() -> void:
 				_weapons.append(StringName(w))
 	if _trace:
 		RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
-		RenderingServer.frame_pre_draw.connect(func() -> void: _pre_draw_us = Time.get_ticks_usec())
-		RenderingServer.frame_post_draw.connect(func() -> void: _post_draw_us = Time.get_ticks_usec())
-		process_frame.connect(func() -> void: _nodes_us = Time.get_ticks_usec())
-		physics_frame.connect(func() -> void: _physics_us = Time.get_ticks_usec())
+		# Method Callables, undone in _finalize: a lambda left connected to the RenderingServer (or in GSLog's static
+		# sinks) outlives this script and aborted the exit on the RTX box with rc=134, "corrupted size vs. prev_size".
+		RenderingServer.frame_pre_draw.connect(_on_pre_draw)
+		RenderingServer.frame_post_draw.connect(_on_post_draw)
+		process_frame.connect(_on_process_frame)
+		physics_frame.connect(_on_physics_frame)
 		# Each log line with its time and frame, so a long boot frame can be split by what logged inside it.
-		GSLog.add_sink(func(r: Dictionary) -> void:
-			print("load_probe log: t=%d frame=%d %s %s" % [int(r.get("ticks_ms", 0)), _frame, r.get("channel", ""), r.get("message", "")]))
+		GSLog.add_sink(_log_sink)
 	if _beating:
 		_beat = Thread.new()
 		_beat.start(_beat_loop)
@@ -148,6 +149,32 @@ func _finalize() -> void:
 	_beating = false
 	if _beat != null:
 		_beat.wait_to_finish()
+	if _trace:
+		RenderingServer.frame_pre_draw.disconnect(_on_pre_draw)
+		RenderingServer.frame_post_draw.disconnect(_on_post_draw)
+		process_frame.disconnect(_on_process_frame)
+		physics_frame.disconnect(_on_physics_frame)
+		GSLog.remove_sink(_log_sink)
+
+
+func _on_pre_draw() -> void:
+	_pre_draw_us = Time.get_ticks_usec()
+
+
+func _on_post_draw() -> void:
+	_post_draw_us = Time.get_ticks_usec()
+
+
+func _on_process_frame() -> void:
+	_nodes_us = Time.get_ticks_usec()
+
+
+func _on_physics_frame() -> void:
+	_physics_us = Time.get_ticks_usec()
+
+
+func _log_sink(r: Dictionary) -> void:
+	print("load_probe log: t=%d frame=%d %s %s" % [int(r.get("ticks_ms", 0)), _frame, r.get("channel", ""), r.get("message", "")])
 
 
 func _time_cover(gate: Object, covered: bool, map_up: bool) -> void:
