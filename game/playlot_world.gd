@@ -75,7 +75,8 @@ func water_boxes() -> Array[AABB]:
 
 func _index_panes(map: Node) -> void:
 	broken_panes.clear()
-	_last_speed.clear()
+	_pane_hits.forget()
+	_pane_hits.invalidate()
 	panes = GSPropPanes.index_map(map, &"pg_box",
 		func(n: Node) -> StringName: return PlaylotMaterials.material_of(n),
 		func(material: StringName) -> float:

@@ -11,6 +11,9 @@ const PgData := preload("../maps/pg_data.gd")
 ## server.modules.load_module("res://game/playlot_module.gd")
 ## [/codeblock]
 
+## The switch back to the script for gs-props' pane impact sweep, in GSGameNativeCvars' row shape (it is not in that list yet).
+const PANES_NATIVE := ["props_native_panes", "res://addons/gs_props/runtime/gs_prop_pane_impacts.gd", "native_enabled",
+	"1: fast props and players are swept against a map's glass in gs-sim when its library is installed (the same hits to the bit); 0: in script. Without the library it is script either way"]
 
 
 func _module_version() -> String:
@@ -54,6 +57,7 @@ func _module_load() -> GSResult:
 	game.noclip_policy = _session_may_noclip
 	# GameSpice Game's switches for the addons' native fast paths (bot_native*, motor_native*, ragdoll_native, net_pack_native).
 	var _native := GSGameNativeCvars.register(add_cvar)
+	var _panes_native := GSGameNativeCvars.register_one(add_cvar, PANES_NATIVE, GSConVar.FLAG_ARCHIVE)
 	_add_delivered_maps()
 	var netted := _build_netcode()
 

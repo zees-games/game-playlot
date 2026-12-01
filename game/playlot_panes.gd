@@ -72,20 +72,16 @@ func _throw_shards(bounds: AABB, material: StringName) -> void:
 ## tick, because the contact has already stopped them, and only its part along the pane's normal: running ALONG a wall is not into it.
 func _pane_impacts() -> void:
 	if not authoritative or not panes_break or panes.is_empty():
-		_last_speed.clear()
+		_pane_hits.forget()
 		return
-	var bodies: Array = []
-	for prop: GSPropInstance in props.all_props():
-		bodies.append([prop.instance_id, prop.node])
-	var walkers: Array = []
-	for id: StringName in players.keys():
-		walkers.append([id, (players[id] as PlaylotPlayer).controller.state.position])
-	var hits := GSPropPanes.impact_hits(panes, bodies, walkers, _last_speed)
-	for hit: Array in hits:
-		var _broke := hurt_pane(hit[0], float(hit[1]), &"")
-	_last_speed.clear()
+	if _pane_hits.any_fast():
+		for id: StringName in players.keys():
+			_pane_hits.place_walker(id, (players[id] as PlaylotPlayer).controller.state.position)
+	for i in _pane_hits.sweep(panes):
+		var _broke := hurt_pane(_pane_hits.hit_nodes[i], _pane_hits.hit_damage[i], &"")
+	_pane_hits.begin()
 	for prop: GSPropInstance in props.all_props():
 		if prop.node is RigidBody3D:
-			_last_speed[prop.instance_id] = (prop.node as RigidBody3D).linear_velocity
+			_pane_hits.note_body(prop.node as RigidBody3D)
 	for id: StringName in players.keys():
-		_last_speed[id] = (players[id] as PlaylotPlayer).controller.state.velocity
+		_pane_hits.note_walker(id, (players[id] as PlaylotPlayer).controller.state.velocity)

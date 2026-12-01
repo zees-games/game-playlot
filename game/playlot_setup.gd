@@ -373,9 +373,10 @@ var broken_panes: Array[int] = []
 ## `destruction`, which is about props: glass in a map is there to be broken.
 var panes_break: bool = true
 
-## Speeds as the last tick left them, by player id and prop instance id: what a body was
-## doing BEFORE the contact that stopped it, which is the speed it hit the pane at.
-var _last_speed: Dictionary = {}
+## The movers that were fast as the last tick left them: what a body was doing BEFORE the
+## contact that stopped it, which is the speed it hit the pane at. Swept against the panes by
+## gs-props (natively through gs-sim when loaded; `props_native_panes`).
+var _pane_hits := GSPropPaneImpacts.new()
 
 
 ## Who a map's own props belong to. Not a player id (one is `u<n>`), so no player's limits,

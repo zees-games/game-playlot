@@ -651,10 +651,14 @@ func _test_ice_slime_foliage() -> void:
 	_check(playlot.panes.has(ice) and player.controller.state.position.y > 1.8, "a walker stands on it, and it holds",
 		"y %.2f" % player.controller.state.position.y)
 
-	# Off the end of the diving board: 3 m onto the ice.
+	# Off the end of the diving board: 3 m onto the ice. The script sweep runs beside gs-sim's (when loaded) and must agree.
+	playlot._pane_hits.native_verify = true
 	player.teleport(Vector3(18.0, 5.1, -80.0), 0.0)
 	await _drive(&"bot", still, 200)
 	_check(not playlot.panes.has(ice), "a drop off the diving board goes through it")
+	_check(playlot._pane_hits.native_mismatches == 0, "the native pane sweep gives the script's hits",
+		"%d mismatches" % playlot._pane_hits.native_mismatches)
+	playlot._pane_hits.native_verify = false
 	await _drive(&"bot", still, 200)
 	_check(player.controller.state.mode == player.swim.mode_id, "into the water under it, swimming",
 		"mode %d at y %.2f" % [player.controller.state.mode, player.controller.state.position.y])
