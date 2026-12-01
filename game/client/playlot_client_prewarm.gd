@@ -83,6 +83,9 @@ var _held_icons: Array[Texture2D] = []
 ## The entity scripts taken in from [method prefetch_scripts], held while this node lives so the PROPS phase's load (and a
 ## first spawn's) finds them compiled in the cache.
 var _held_scripts: Array[Resource] = []
+## The PROPS and FX phases' scene files, read on the loader's threads while earlier items build
+## ([member PlaylotConfig.prewarm_scenes_threaded]); each item takes its own.
+var _reads := GSThreadedReads.new()
 ## The viewport whose 3D drawing is off under the cover ([member PlaylotConfig.prewarm_hide_world]), else null.
 var _hidden_view: Viewport = null
 ## True once the 3D world was left undrawn under the cover: what a test reads.
@@ -146,20 +149,29 @@ static func prefetch_scripts(p_config: PlaylotConfig) -> PackedStringArray:
 	return requested
 
 
-## Takes in the entity script [method prefetch_scripts] started for [param def], a frame at a time while the loader's
-## worker is still on it, so the PROPS phase's own load finds it compiled. Returns at once for one never requested.
-func _settle_script(def: GSPropDef) -> void:
-	var path := PlaylotSpawnables.script_of(def)
-	var at := _script_requests.find(path)
-	if at < 0:
+## Waits, a frame at a time, while the loader's workers are still on what [param item] loads: the entity script
+## [method prefetch_scripts] started for a prop (taken in here, so the PROPS phase's own load finds it compiled) and the
+## scene file [method _request_scenes] asked for ([method GSThreadedReads.take] then does not block the frame on it).
+func _settle_script(item: Variant) -> void:
+	var path := ""
+	if item is GSPropDef and not _script_requests.is_empty():
+		path = PlaylotSpawnables.script_of(item as GSPropDef)
+	var at := _script_requests.find(path) if path != "" else -1
+	var scene := _scene_path_of(item)
+	if at < 0 and not _reads.reading(scene):
 		return
 	var began := Time.get_ticks_usec() if profiling else 0
-	while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+	while _reads.reading(scene) or (at >= 0
+			and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS):
 		if _covering:
 			cover_frames += 1
 		_slice = null
 		get_tree().process_frame.connect(_frame.emit, CONNECT_ONE_SHOT)
 		await _frame
+	if at < 0:
+		if profiling:
+			profile["scene_reads_wait"] = int(profile.get("scene_reads_wait", 0)) + Time.get_ticks_usec() - began
+		return
 	_script_requests.remove_at(at)
 	# Ends the request; a failed one returns null and the phase's own load reports it, loudly, as before.
 	var script := ResourceLoader.load_threaded_get(path)
@@ -172,6 +184,7 @@ func _settle_script(def: GSPropDef) -> void:
 ## Every phase in turn, pausing a frame whenever the gate's budget is spent: at least one item a
 ## frame, so a budget of 0 still finishes.
 func _run() -> void:
+	_request_scenes()
 	for phase in range(Phase.DONE):
 		if phase == Phase.ICONS:
 			_release_cover()
@@ -184,8 +197,8 @@ func _run() -> void:
 		for item in items:
 			if phase == Phase.PROPS and _is_figure(item):
 				await _settle_figure_clips()
-			if phase == Phase.PROPS and not _script_requests.is_empty() and item is GSPropDef:
-				await _settle_script(item as GSPropDef)
+			if _reads.pending() > 0 or (phase == Phase.PROPS and not _script_requests.is_empty()):
+				await _settle_script(item)
 			if _slice == null:
 				_slice = GSFrameSlice.new(gate.slice_msec(SLICE_MS) if gate != null else SLICE_MS)
 			_warm_one(phase as Phase, item)
@@ -202,6 +215,30 @@ func _run() -> void:
 		phase_ms[Phase.keys()[phase]] = (Time.get_ticks_usec() - began) / 1000
 	phase_name = "DONE"
 	_finish()
+
+
+## Asks the loader's threads for every PROPS and FX scene at once, so each item's file is read while the items before
+## it build, not on the main thread in its own frame. Nothing is asked where reads are not threaded (the web) or with
+## [member PlaylotConfig.prewarm_scenes_threaded] off; the items then load as before.
+func _request_scenes() -> void:
+	var paths := PackedStringArray()
+	for phase: int in [Phase.PROPS, Phase.FX]:
+		for item: Variant in _items_for(phase as Phase):
+			var path := _scene_path_of(item)
+			if path != "" and not paths.has(path):
+				paths.append(path)
+	var began := Time.get_ticks_usec() if profiling else 0
+	var started := _reads.request(paths, "PackedScene", config == null or config.prewarm_scenes_threaded)
+	if profiling:
+		profile["scene_reads_request"] = Time.get_ticks_usec() - began
+		profile["scene_reads_asked"] = started * 1000
+
+
+## The scene file a PROPS or FX item loads, "" for any other.
+static func _scene_path_of(item: Variant) -> String:
+	if item is GSPropDef:
+		return (item as GSPropDef).scene_path
+	return String(item) if item is String or item is StringName else ""
 
 
 ## True for a prop that is dressed as a person ([method PlaylotFigure.dress_body]).
@@ -224,10 +261,12 @@ func _settle_figure_clips() -> void:
 		profile["figure_clips_wait"] = int(profile.get("figure_clips_wait", 0)) + Time.get_ticks_usec() - began
 
 
-## A game that ends before the warm-up does (a test, a quit on the loading screen) still draws its world again.
+## A game that ends before the warm-up does (a test, a quit on the loading screen) still draws its world again, and
+## the loader lets go of the scene reads it never took.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
 		_show_world()
+		_reads.drop()
 
 
 ## Turns off 3D drawing while the hold covers the screen: nothing here needs it (the gate draws the warmed items
@@ -264,6 +303,7 @@ func _release_cover() -> void:
 
 func _finish() -> void:
 	finished = true
+	_reads.drop()
 	_covering = false
 	_show_world()
 	GSLog.info(CHANNEL, "warmed the icons in play", {"ms": phase_ms.get("ICONS", 0)})
@@ -397,7 +437,7 @@ func _warm_one_inner(phase: Phase, item: Variant) -> void:
 func _warm_prop(def: GSPropDef) -> void:
 	if def == null:
 		return
-	var scene: Variant = load(def.scene_path) if def.scene_path != "" and ResourceLoader.exists(def.scene_path) else null
+	var scene: Variant = _reads.take(def.scene_path)
 	_lap("prop.load")
 	if not scene is PackedScene:
 		return
@@ -424,9 +464,7 @@ func _warm_prop(def: GSPropDef) -> void:
 
 
 func _warm_fx_scene(path: String) -> void:
-	if path == "" or not ResourceLoader.exists(path):
-		return
-	var scene: Variant = load(path)
+	var scene: Variant = _reads.take(path)
 	if not scene is PackedScene:
 		return
 	var node := (scene as PackedScene).instantiate()

@@ -213,6 +213,11 @@ extends GSConfig
 ## brain). Where there are no threads they load as before. Off loads them there.
 @export var prewarm_entity_scripts_early: bool = true
 
+## Whether that warm-up reads its prop and effect scene files on the loader's worker threads ([GSThreadedReads]), all
+## asked at its start and each taken when its item comes up, rather than one `load()` per item on the main thread under
+## the cover. Where reads are not threaded (the web engine) they load as before. Off loads them there.
+@export var prewarm_scenes_threaded: bool = true
+
 @export_group("Arena")
 
 ## Seconds one arena round lasts.
