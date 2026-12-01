@@ -318,3 +318,51 @@ func _look_position(row: Dictionary) -> Variant:
 		if who != player and who.display_name == row["name"]:
 			return who.global_position + Vector3.UP * 1.5
 	return null
+
+
+## A splash where a player or a prop crosses into a liquid, from this end's own copy of the
+## map's liquids (both ends build them from the document): nothing on the wire, and a mirror's
+## drawn position is what is checked, so a connected client hears what it sees.
+func _present_splashes() -> void:
+	if presentation == null or playlot == null or playlot.liquids.is_empty():
+		_wet.clear()
+		return
+	# Two dictionaries swapped each frame and no list of bodies: this ran every frame and its allocations were half its cost.
+	var now := _wet_next
+	now.clear()
+	for id: Variant in playlot.players:
+		_splash_check(playlot.players[id] as Node3D, now)
+	for prop: GSPropInstance in PlaylotProp.live(playlot.props):
+		_splash_check(prop.node as Node3D, now)
+	if bridge != null:
+		var nets: Variant = bridge.get("_prop_nets")
+		if nets is Dictionary:
+			for key: Variant in nets:
+				var mirror: Variant = (nets[key] as Object).get("prop")
+				if mirror is Node3D and is_instance_valid(mirror):
+					_splash_check(mirror as Node3D, now)
+	_wet_next = _wet
+	_wet = now
+
+
+## Whether [param body] is in a liquid now, into [param now]; a splash where it was dry last frame.
+func _splash_check(body: Node3D, now: Dictionary[int, bool]) -> void:
+	if body == null or not is_instance_valid(body) or not body.is_inside_tree():
+		return
+	var key := body.get_instance_id()
+	# A sleeping body the physics moves (not a frozen mirror placed by the net) has not moved since it was last asked: its answer stands.
+	if body is RigidBody3D and (body as RigidBody3D).sleeping and not (body as RigidBody3D).freeze and _wet.has(key):
+		now[key] = _wet[key]
+		return
+	var at := body.global_position
+	var surface := NAN
+	for liquid: Dictionary in playlot.liquids:
+		# Half a metre over the surface counts: a crate floats with its centre above the
+		# water, and asked of the box itself it never went in, so nothing ever splashed.
+		var box: AABB = liquid["box"]
+		if AABB(box.position, box.size + Vector3(0.0, 0.5, 0.0)).has_point(at):
+			surface = box.end.y
+			break
+	now[key] = not is_nan(surface)
+	if not is_nan(surface) and _wet.has(key) and not bool(_wet[key]):
+		presentation.on_splash(Vector3(at.x, surface, at.z))

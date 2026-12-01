@@ -555,7 +555,7 @@ game/playlot_client_ui.gd::_guard_rig::alloc	1
 game/playlot_client_ui.gd::_other_players::alloc	1
 game/playlot_client_ui.gd::_other_players::untyped_array	2
 game/playlot_client_ui.gd::_present_own_held::node_lookup	1
-game/playlot_client_ui.gd::_present_splashes::dynamic_call	2
+game/playlot_client_fx.gd::_present_splashes::dynamic_call	2
 game/playlot_client_ui.gd::_present_tool_beam::dynamic_call	2
 game/playlot_client_ui.gd::_present_view_arms::dynamic_call	4
 game/playlot_client_ui.gd::_report::untyped_array	1
