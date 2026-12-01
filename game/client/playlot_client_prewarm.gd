@@ -70,6 +70,8 @@ var _lap_at := 0
 ## Longest frame gap per phase name, in usec, and its profile key (profiling only).
 var _worst_gap := {}
 var _worst_gap_key := {}
+## Each phase's [code]frame_gap:<phase>[/code] profile key, built once.
+var _gap_key := {}
 
 var _slice: GSFrameSlice = null
 ## True while [constant HOLD] is held.
@@ -155,12 +157,15 @@ static func prefetch_scripts(p_config: PlaylotConfig) -> PackedStringArray:
 ## Adds a frame gap to the profile and keeps the longest per phase with the item warmed just before it
 ## ("worst_gap:PROPS:<item>"): one long frame is a compile or a load the item set off.
 func _note_gap(phase: String, item: Variant, usec: int) -> void:
-	var gap := "frame_gap:%s" % phase
+	var gap: String = _gap_key.get(phase, "")
+	if gap.is_empty():
+		gap = "frame_gap:%s" % phase  # perf-lint: allow string_build once per phase, profile only
+		_gap_key[phase] = gap
 	profile[gap] = int(profile.get(gap, 0)) + usec
 	if usec > int(_worst_gap.get(phase, 0)):
 		_worst_gap[phase] = usec
 		profile.erase(_worst_gap_key.get(phase, ""))
-		_worst_gap_key[phase] = "worst_gap:%s:%s" % [phase, _item_name(item)]
+		_worst_gap_key[phase] = "worst_gap:%s:%s" % [phase, _item_name(item)]  # perf-lint: allow string_build on a new worst only, profile only
 		profile[_worst_gap_key[phase]] = usec
 
 
