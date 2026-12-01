@@ -143,6 +143,10 @@ var doc: Dictionary = {}
 ## server or test draws nothing, so it never reads one; a test that wants one sets this.
 var draw_world: bool = DisplayServer.get_name() != "headless"
 
+## Whether batched boxes get their merged meshes. A headless server sees nothing, so it builds
+## only their bodies; a test that audits what a client sees sets this.
+var draw_boxes: bool = DisplayServer.get_name() != "headless"
+
 ## Milliseconds of world build between frames ([GSFrameSlice]), so a map that loads during
 ## play does not freeze a frame on the web. 0 builds it in one call.
 var world_slice_ms: int = 40
@@ -182,7 +186,7 @@ func configure_doc(path: String) -> GSResult:
 
 	doc = read.value
 	_doc_path = path
-	_liquids = build_into(self, doc, box_batch, draw_world or DisplayServer.get_name() != "headless")
+	_liquids = build_into(self, doc, box_batch, draw_world or draw_boxes)
 	PlaylotBoxBatch.build(self)
 	if _shades_boxes():
 		add_contact_shade()

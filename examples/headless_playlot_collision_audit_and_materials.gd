@@ -21,6 +21,7 @@ func _test_nothing_drawn_is_walked_through() -> void:
 		if case[2] == "generated":
 			map.configure(1)
 		elif case[2] != "":
+			map.draw_boxes = true
 			map.configure_doc(case[2])
 		else:
 			map._build()
