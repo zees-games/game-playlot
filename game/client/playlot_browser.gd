@@ -61,6 +61,13 @@ var _selected: int = -1
 var _since_refresh: float = 0.0
 ## Whether this runs in a web page. A suite sets it to see the web first run.
 var on_web: bool = GSPlatform.is_web()
+## Whether the map filter is filled the first time the screen is shown, from [member catalogue_fn], rather than in
+## [method _ready] from a fresh [method Playlot.map_catalogue] (a scan of every map document: about 2.6 s on one frame
+## with the converted maps linked). Set before the screen enters the tree ([member PlaylotConfig.browser_maps_lazy]).
+var lazy_maps: bool = false
+## The running game's catalogue for the map filter, or null; a fresh [method Playlot.map_catalogue] stands in.
+var catalogue_fn: Callable = Callable()
+var _maps_filled: bool = false
 
 
 ## Which screen this is on a [GSScreenStack].
@@ -92,6 +99,7 @@ func _ready() -> void:
 ## Starts the browser the first time the screen is shown.
 func _on_push() -> void:
 	super._on_push()
+	_fill_maps()
 	_ensure_started()
 
 
@@ -139,15 +147,8 @@ func _build() -> void:
 
 	_mode = OptionButton.new()
 	_mode.add_item("Any map", 0)
-	var index := 1
-
-	# [b]From the game's own catalogue, not a written list.[/b] A second list of map ids is
-	# a second thing that goes stale, and in this tree it always does.
-	for map in Playlot.map_catalogue().maps:
-		_mode.add_item(map.name_or_id(), index)
-		_mode.set_item_metadata(index, String(map.id))
-		index += 1
-
+	if not lazy_maps:
+		_fill_maps()
 	_mode.item_selected.connect(func(_at: int) -> void: _apply_filter())
 	row.add_child(_mode)
 
@@ -180,6 +181,22 @@ func _build() -> void:
 	_status = Label.new()
 	_status.add_theme_color_override("font_color", Color(0.66, 0.71, 0.78))
 	box.add_child(_status)
+
+
+## The map filter's rows, once. [b]From the game's own catalogue, not a written list.[/b] A second list of map ids is a
+## second thing that goes stale, and in this tree it always does.
+func _fill_maps() -> void:
+	if _maps_filled or _mode == null:
+		return
+	_maps_filled = true
+	var catalogue: GSMapCatalogue = catalogue_fn.call() as GSMapCatalogue if catalogue_fn.is_valid() else null  # perf-lint: allow dynamic_call once per client
+	if catalogue == null:
+		catalogue = Playlot.map_catalogue()
+	var index := 1
+	for map in catalogue.maps:
+		_mode.add_item(map.name_or_id(), index)
+		_mode.set_item_metadata(index, String(map.id))
+		index += 1
 
 
 func _start() -> void:

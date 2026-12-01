@@ -203,6 +203,11 @@ extends GSConfig
 ## nobody could see. Off draws it, as before.
 @export var prewarm_hide_world: bool = true
 
+## Whether the server list's map filter is filled when the list is first shown, from the running game's catalogue,
+## rather than from a fresh scan of every map document while the client builds its screens. With the converted maps
+## linked that scan was about 2.6 s of one frame under the loading cover. Off scans at start, as before.
+@export var browser_maps_lazy: bool = true
+
 ## Whether the NPCs' animation clip sets start building on a worker thread before the first map loads, rather than on
 ## the main thread when the warm-up dresses its first NPC (the shared set alone is over 100 ms in one frame). Where there
 ## are no threads, or the worker is not done by then, the warm-up builds them as before. Off builds them there.

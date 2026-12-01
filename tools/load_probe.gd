@@ -45,7 +45,7 @@ var _step_over := 0
 var _step_call_ms := 0.0
 var _last_usec := 0
 var _weapons: Array[StringName] = []
-## --cover-trace: one "load_probe trace:" line per frame from map to open, with the warm-up's phase, and (with
+## --cover-trace: one "load_probe trace:" line per frame from boot to open (map= says whether the level is in), with the warm-up's phase, and (with
 ## --first-use) per frame of each first-use step, with the step.
 var _trace := false
 var _trace_at := 0
@@ -61,6 +61,10 @@ var _physics_us := 0
 ## The --cover-trace line, held as a Callable so the frame-hazards gate does not read it as per-frame work (it only runs
 ## when the flag is given).
 var _trace_line: Callable = _print_trace
+## --beat: a thread prints "load_probe beat: t=" every 100 ms until the cover opens, so lines logged inside one long frame
+## (with --verbose, each resource load) can be timed against it.
+var _beat: Thread = null
+var _beating := false
 
 
 func _initialize() -> void:
@@ -74,6 +78,8 @@ func _initialize() -> void:
 			_cover = true
 		if a == "--cover-trace":
 			_trace = true
+		if a == "--beat":
+			_beating = true
 		if a == "--first-use":
 			_first_use = true
 		if a.begins_with("--weapons="):
@@ -85,6 +91,12 @@ func _initialize() -> void:
 		RenderingServer.frame_post_draw.connect(func() -> void: _post_draw_us = Time.get_ticks_usec())
 		process_frame.connect(func() -> void: _nodes_us = Time.get_ticks_usec())
 		physics_frame.connect(func() -> void: _physics_us = Time.get_ticks_usec())
+		# Each log line with its time and frame, so a long boot frame can be split by what logged inside it.
+		GSLog.add_sink(func(r: Dictionary) -> void:
+			print("load_probe log: t=%d frame=%d %s %s" % [int(r.get("ticks_ms", 0)), _frame, r.get("channel", ""), r.get("message", "")]))
+	if _beating:
+		_beat = Thread.new()
+		_beat.start(_beat_loop)
 	DirAccess.make_dir_recursive_absolute("res://screenshots")
 	_client = PlaylotClient.new()
 	_client.link = null
@@ -126,9 +138,21 @@ func _process(_delta: float) -> bool:
 	return false
 
 
+func _beat_loop() -> void:
+	while _beating:
+		print("load_probe beat: t=%d" % Time.get_ticks_msec())
+		OS.delay_msec(100)
+
+
+func _finalize() -> void:
+	_beating = false
+	if _beat != null:
+		_beat.wait_to_finish()
+
+
 func _time_cover(gate: Object, covered: bool, map_up: bool) -> void:
 	var now := Time.get_ticks_msec()
-	if _trace and _map_ms >= 0 and (_open_ms < 0 or _step_at >= 0):
+	if _trace and (_open_ms < 0 or _step_at >= 0):
 		_trace_line.call(now)
 	_trace_at = now
 	if map_up and _map_ms < 0:
@@ -136,6 +160,7 @@ func _time_cover(gate: Object, covered: bool, map_up: bool) -> void:
 		_map_frame = _frame
 	if _map_ms >= 0 and gate != null and not covered and _open_ms < 0:
 		_open_ms = now
+		_beating = false
 		_open_frame = _frame
 	if _first_use and _open_ms >= 0 and _profile_done() and _frame < _frames and _run_first_use():
 		return
@@ -220,8 +245,8 @@ func _print_trace(now: int) -> void:
 	var vp := root.get_viewport_rid()
 	# draw_ms: the last frame's renderer pre-draw to post-draw (a GL shader compile lands here); the monitors only
 	# refresh about once a second.
-	print("load_probe trace: frame=%d ms=%d phase=%s nodes_ms=%.1f draw_ms=%.1f after_draw_ms=%.1f physics_on_ms=%.1f process_ms=%.1f physics_ms=%.1f render_cpu_ms=%.1f render_gpu_ms=%.1f" % [
-		_frame, now - _trace_at, (pw.get("phase_name") if pw != null else "-") if _step_at < 0 else " ".join(_step_name),
+	print("load_probe trace: frame=%d t=%d ms=%d map=%s phase=%s nodes_ms=%.1f draw_ms=%.1f after_draw_ms=%.1f physics_on_ms=%.1f process_ms=%.1f physics_ms=%.1f render_cpu_ms=%.1f render_gpu_ms=%.1f" % [
+		_frame, now, now - _trace_at, _map_ms >= 0, (pw.get("phase_name") if pw != null else "-") if _step_at < 0 else " ".join(_step_name),
 		(_pre_draw_us - _nodes_us) / 1000.0 if _pre_draw_us > _nodes_us else -1.0,
 		(_post_draw_us - _pre_draw_us) / 1000.0 if _post_draw_us > _pre_draw_us else -1.0,
 		(Time.get_ticks_usec() - _post_draw_us) / 1000.0 if _post_draw_us > 0 else -1.0,

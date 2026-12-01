@@ -94,6 +94,8 @@ func _build_screens() -> void:
 	# only existed on a connected client would be one nobody could reach from the menu.
 	browser = PlaylotBrowser.new()
 	browser.name = "Servers"
+	browser.lazy_maps = config == null or config.browser_maps_lazy
+	browser.catalogue_fn = func() -> GSMapCatalogue: return playlot.maps.catalogue if playlot.maps != null else null
 	browser.joined.connect(_on_server_chosen)
 	GSLog.result(
 		CHANNEL, "registering the server browser", screens.register(browser)
