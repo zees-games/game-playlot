@@ -26,6 +26,10 @@ const SIZE := 200.0
 const WALL_HEIGHT := 10.0
 
 
+## Draws the shared bodies' meshes; off on a headless server, on for the collision audit.
+var draw_boxes: bool = DisplayServer.get_name() != "headless"
+
+
 func _build() -> void:
 	PlaylotGeometry.light(self)
 
@@ -57,7 +61,7 @@ func _build() -> void:
 		)
 
 	_build_movement_corner(groups, batch)
-	PlaylotBoxBodies.build(self, groups, DisplayServer.get_name() != "headless")
+	PlaylotBoxBodies.build(self, groups, draw_boxes)
 
 
 ## The movement corner's steep ramp: past `max_slope_angle`, so it is only ever surfed.

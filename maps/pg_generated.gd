@@ -68,6 +68,10 @@ func configure(p_seed: int, p_source: Object = null) -> void:
 	add_contact_shade()
 
 
+## Draws the shared bodies' meshes; off on a headless server, on for the collision audit.
+var draw_boxes: bool = DisplayServer.get_name() != "headless"
+
+
 func _build() -> void:
 	PlaylotGeometry.light(self)
 
@@ -91,7 +95,7 @@ func _build() -> void:
 		return
 
 	document = res.value as GSProcGenDoc
-	var built := PlaylotWorldGen.build(self, document, PgData.box_batch)
+	var built := PlaylotWorldGen.build(self, document, PgData.box_batch, draw_boxes)
 
 	fallback_spawn = built["spawn"]
 	prop_points.assign(built["props"])

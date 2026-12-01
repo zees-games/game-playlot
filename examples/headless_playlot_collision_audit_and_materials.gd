@@ -18,10 +18,11 @@ func _test_nothing_drawn_is_walked_through() -> void:
 
 	for case: Array in cases:
 		var map: Node3D = (load(case[1]) as GDScript).new()
+		if "draw_boxes" in map:
+			map.set(&"draw_boxes", true)
 		if case[2] == "generated":
 			map.configure(1)
 		elif case[2] != "":
-			map.draw_boxes = true
 			map.configure_doc(case[2])
 		else:
 			map._build()
