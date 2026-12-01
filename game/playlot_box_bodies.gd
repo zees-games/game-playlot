@@ -32,9 +32,9 @@ const META_BOXES := &"pg_boxes"
 const META_BATCH := &"pg_box_batch"
 
 
-## Whether box [param b] of [param material] and [param colour] may share a body.
-static func batches(b: Dictionary, material: String, colour: Color) -> bool:
-	if b.has("brush") or colour.a < 0.999:
+## Whether a box of [param material] and [param colour] may share a body ([param brush]: it is a brush).
+static func batches(brush: bool, material: String, colour: Color) -> bool:
+	if brush or colour.a < 0.999:
 		return false
 	if material == "":
 		return true
@@ -44,20 +44,14 @@ static func batches(b: Dictionary, material: String, colour: Color) -> bool:
 	return surface == null or surface.break_health <= 0.0
 
 
-## The key of the body box [param at] of [param material] goes on.
-static func key_of(at: Vector3, material: String) -> String:
-	return "%d|%d|%s" % [floori(at.x / CELL), floori(at.z / CELL), material]
-
-
-## Builds [param groups] (key -> `{material, items: [[index, frame, size, colour], ...]}`) under
-## [param parent], one shared body per group, and returns how many bodies (roots and parts) it
-## made. Draws a merged mesh per colour under each root when [param draw].
-static func build(parent: Node3D, groups: Dictionary, draw: bool) -> int:
+## Builds [param groups] (cell and material key -> `[[index, frame, size, colour, material], ...]`,
+## never empty) under [param parent], one shared body per group, and returns how many bodies
+## (roots and parts) it made. Draws a merged mesh per colour under each root when [param draw].
+static func build(parent: Node3D, groups: Dictionary[String, Array], draw: bool) -> int:
 	var made := 0
 	var n := 0
 	for key: String in groups:
-		var group: Dictionary = groups[key]
-		var material: String = group["material"]
+		var material: String = (groups[key][0] as Array)[4]
 		var root := StaticBody3D.new()
 		root.name = "BoxCell%d" % n
 		n += 1
@@ -66,9 +60,9 @@ static func build(parent: Node3D, groups: Dictionary, draw: bool) -> int:
 			PlaylotMaterials.apply(root, material)
 		parent.add_child(root)
 		var chunks := GSMapShapeChunks.new(root, SHAPES_PER_BODY)
-		var tables := {}
-		var tools := {}
-		for item: Array in group["items"]:
+		var tables: Dictionary[int, PackedInt32Array] = {}
+		var tools: Dictionary[Color, SurfaceTool] = {}
+		for item: Array in groups[key]:
 			var frame: Transform3D = item[1]
 			var size: Vector3 = item[2]
 			var cube := BoxShape3D.new()
@@ -81,7 +75,8 @@ static func build(parent: Node3D, groups: Dictionary, draw: bool) -> int:
 			var id := body.get_instance_id()
 			if not tables.has(id):
 				tables[id] = PackedInt32Array()
-			var table: PackedInt32Array = tables[id]
+			# A PackedInt32Array is a value: append to a copy and store it back.
+			var table := tables[id]
 			table.append(int(item[0]))
 			tables[id] = table
 			if draw:
@@ -90,7 +85,7 @@ static func build(parent: Node3D, groups: Dictionary, draw: bool) -> int:
 					var tool := SurfaceTool.new()
 					tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 					tools[colour] = tool
-				GSMapBoxWorld.add_box(tools[colour] as SurfaceTool, frame, size)
+				GSMapBoxWorld.add_box(tools[colour], frame, size)
 		# After building: a part copies the root's metadata when it is made.
 		for body: StaticBody3D in GSMapShapeChunks.bodies_of(root):
 			body.set_meta(META_BOXES, tables.get(body.get_instance_id(), PackedInt32Array()))
@@ -100,7 +95,7 @@ static func build(parent: Node3D, groups: Dictionary, draw: bool) -> int:
 			var mesh := MeshInstance3D.new()
 			mesh.name = "Boxes%d" % look
 			look += 1
-			mesh.mesh = (tools[colour] as SurfaceTool).commit()
+			mesh.mesh = tools[colour].commit()
 			mesh.material_override = PlaylotGeometry._material(colour)
 			root.add_child(mesh)
 	return made

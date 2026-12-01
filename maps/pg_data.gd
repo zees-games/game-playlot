@@ -481,7 +481,7 @@ static func build_into(parent: Node3D, d: Dictionary, batch: bool = box_batch,
 	PlaylotGeometry.light(parent, d.get("lighting", {}))
 	var liquids: Array = []
 	var volume_groups := {}
-	var body_groups := {}
+	var body_groups: Dictionary[String, Array] = {}
 	var boxes: Array = d.get("boxes", [])
 	for i in boxes.size():
 		var b: Dictionary = boxes[i]
@@ -520,11 +520,11 @@ static func build_into(parent: Node3D, d: Dictionary, batch: bool = box_batch,
 			var axis := Vector3(float(t[0]), float(t[1]), float(t[2]))
 			if axis.length() > 0.0:
 				basis = Basis(axis.normalized(), deg_to_rad(float(t[3])))
-		if batch and PlaylotBoxBodies.batches(b, material, colour):
-			var key := PlaylotBoxBodies.key_of(at, material)
+		if batch and PlaylotBoxBodies.batches(b.has("brush"), material, colour):
+			var key := "%d|%d|%s" % [floori(at.x / PlaylotBoxBodies.CELL), floori(at.z / PlaylotBoxBodies.CELL), material]
 			if not body_groups.has(key):
-				body_groups[key] = {"material": material, "items": []}
-			(body_groups[key]["items"] as Array).append([i, Transform3D(basis, at), size, colour])
+				body_groups[key] = []
+			body_groups[key].append([i, Transform3D(basis, at), size, colour, material])
 			continue
 		var body: StaticBody3D
 		if b.has("brush"):
