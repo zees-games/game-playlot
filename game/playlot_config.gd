@@ -208,6 +208,16 @@ extends GSConfig
 ## linked that scan was about 2.6 s of one frame under the loading cover. Off scans at start, as before.
 @export var browser_maps_lazy: bool = true
 
+## Whether the map catalogue reads a folder's map documents on the worker pool rather than one by one on the main thread.
+## With the converted maps linked the serial read was about 3 s of the client's first frame (staging02). Where there are
+## no threads (the web) it reads them serially anyway. Off reads them serially, as before.
+@export var map_docs_threaded: bool = true
+
+## Whether a weapon pack's definitions are built once per pack at the addons scan rather than once per weapon row. Each
+## build reads and tunes every weapon of the pack, so per row it was quadratic: about 1.7 s per weapon pack, 4 s of the
+## client's first frame (staging02). Off builds them per row, as before.
+@export var addons_defs_once: bool = true
+
 ## Whether the NPCs' animation clip sets start building on a worker thread before the first map loads, rather than on
 ## the main thread when the warm-up dresses its first NPC (the shared set alone is over 100 ms in one frame). Where there
 ## are no threads, or the worker is not done by then, the warm-up builds them as before. Off builds them there.

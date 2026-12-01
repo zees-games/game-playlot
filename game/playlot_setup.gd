@@ -473,6 +473,7 @@ func _build_addons() -> void:
 	profiles.apply_npcs(props.catalogue)
 	profiles.runtime.profile_changed.connect(_on_profile_changed)
 	addons.profiles = profiles
+	addons.defs_once = config == null or config.addons_defs_once
 	var count := 0
 	var providers := 0
 	var roots := PlaylotAddons.addon_roots(PlaylotPaths.root())
