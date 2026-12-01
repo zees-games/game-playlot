@@ -333,7 +333,7 @@ func register_provider(pack: String, provider: Variant, host: Node = null) -> GS
 
 	var added := 0
 	# The provider's definitions, built at most once for this registration (see [member defs_once]).
-	var defs_memo: Dictionary = {}
+	var defs_memo: Dictionary[StringName, Array] = {}
 
 	if profiles != null:
 		entries = profiles.refine_weapon_entries(pack, entries as Array)
@@ -584,7 +584,7 @@ static func pack_weapon_id(pack: String, weapon: String) -> StringName:
 ## [param defs_memo] holds the provider's definitions across one registration's rows when
 ## [member defs_once] is on: building them reads and tunes every weapon of the pack, so building
 ## them per row was quadratic (about 1.7 s per weapon pack at boot).
-func _teach_weapon(pack: String, provider: Variant, entry: Dictionary, host: Node, defs_memo: Dictionary = {}) -> void:
+func _teach_weapon(pack: String, provider: Variant, entry: Dictionary, host: Node, defs_memo: Dictionary[StringName, Array] = {}) -> void:
 	var spawn: Variant = entry.get("spawn")
 	if str(entry.get("kind", "")) != "weapon" or not spawn is Dictionary or host == null:
 		return
@@ -598,7 +598,7 @@ func _teach_weapon(pack: String, provider: Variant, entry: Dictionary, host: Nod
 	if weapons.any(func(d: Variant) -> bool: return d.id == game_id):
 		return
 
-	var defs: Array
+	var defs: Array[Variant]
 	if defs_once and defs_memo.has(&"defs"):
 		defs = defs_memo[&"defs"]
 	else:

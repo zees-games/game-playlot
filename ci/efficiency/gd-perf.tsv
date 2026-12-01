@@ -25,7 +25,7 @@ game/client/playlot_client_prewarm.gd::_prop_defs::alloc	3
 game/client/playlot_client_prewarm.gd::_prop_defs::untyped_array	3
 game/client/playlot_client_prewarm.gd::_release_cover::alloc	2
 game/client/playlot_client_prewarm.gd::_run::singleton_lookup	1
-game/client/playlot_client_prewarm.gd::_run::string_build	2
+game/client/playlot_client_prewarm.gd::_run::string_build	1
 game/client/playlot_client_prewarm.gd::_settle_figure_clips::singleton_lookup	1
 game/client/playlot_client_prewarm.gd::_settle_script::singleton_lookup	1
 game/client/playlot_client_prewarm.gd::_warm_muzzle_flashes::string_build	1
@@ -933,8 +933,7 @@ game/playlot_progress.gd::_record::string_build	1
 game/playlot_progress.gd::begin::alloc	1
 game/playlot_progress.gd::catalogue::alloc	4
 game/playlot_progress.gd::end::alloc	1
-game/playlot_projectiles.gd::<members>::untyped_array	4
-game/playlot_projectiles.gd::_age_flashes::untyped_array	1
+game/playlot_projectiles.gd::<members>::untyped_array	3
 game/playlot_projectiles.gd::_apply::dynamic_call	1
 game/playlot_projectiles.gd::_apply::untyped_array	1
 game/playlot_projectiles.gd::_cast::alloc	3
@@ -942,7 +941,6 @@ game/playlot_projectiles.gd::_cast::untyped_array	1
 game/playlot_projectiles.gd::_detonate::alloc	1
 game/playlot_projectiles.gd::_detonate::dynamic_call	6
 game/playlot_projectiles.gd::_detonate::singleton_lookup	1
-game/playlot_projectiles.gd::_flash::alloc	1
 game/playlot_projectiles.gd::_hear::dynamic_call	1
 game/playlot_projectiles.gd::_hear::emit_in_loop	1
 game/playlot_projectiles.gd::_sticks::dynamic_call	1
@@ -1223,9 +1221,6 @@ game/playlot_world.gd::water_boxes::alloc	1
 game/playlot_world_maps.gd::add_solo_available::alloc	2
 game/playlot_world_maps.gd::add_solo_available::dynamic_call	6
 game/playlot_world_maps.gd::add_solo_available::string_build	4
-game/playlot_world_maps.gd::doc_map::alloc	3
-game/playlot_world_maps.gd::doc_map::string_build	4
-game/playlot_world_maps.gd::doc_map::untyped_array	1
 game/playlot_world_maps.gd::ensure_data_scene::alloc	1
 game/playlot_world_maps.gd::map_catalogue::alloc	3
 game/playlot_world_maps.gd::needs_download::dynamic_call	1

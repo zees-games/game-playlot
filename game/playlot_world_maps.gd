@@ -86,7 +86,7 @@ static func add_map_docs(catalogue: GSMapCatalogue, dir: String) -> int:
 		if file.ends_with(".json"):
 			paths.append(dir.path_join(file))
 	if docs_threaded and paths.size() > 1 and not OS.has_feature("web"):
-		return _add_listings(catalogue, paths, _read_listings(paths))
+		return _add_listings(catalogue, paths, _load_listings(paths))
 	for path in paths:
 		var made := doc_map(path)
 		if made == null or catalogue.get_map(made.id) != null:
@@ -96,9 +96,9 @@ static func add_map_docs(catalogue: GSMapCatalogue, dir: String) -> int:
 	return added
 
 
-## The listings of [param paths] ([method _doc_listing]), in order, read on the worker pool. What the readers share is
+## The listings of [param paths] ([method _load_doc_listing]), in order, read on the worker pool. What the readers share is
 ## built here first (the data map script, the materials table, the attribution pattern), so the workers only read it.
-static func _read_listings(paths: PackedStringArray) -> Array[Dictionary]:
+static func _load_listings(paths: PackedStringArray) -> Array[Dictionary]:
 	var script := _data_map_script()
 	var _warm_known := PlaylotMaterials.is_known("concrete")
 	var _warm_volume := PlaylotMaterials.is_volume("concrete")
@@ -107,7 +107,7 @@ static func _read_listings(paths: PackedStringArray) -> Array[Dictionary]:
 	listings.resize(paths.size())
 	var lock := Mutex.new()
 	var task := WorkerThreadPool.add_group_task(func(i: int) -> void:
-		var listing := _doc_listing(script, paths[i])
+		var listing := _load_doc_listing(script, paths[i])
 		lock.lock()
 		listings[i] = listing
 		lock.unlock()
@@ -121,7 +121,7 @@ static func _read_listings(paths: PackedStringArray) -> Array[Dictionary]:
 static func _add_listings(catalogue: GSMapCatalogue, paths: PackedStringArray, listings: Array[Dictionary]) -> int:
 	var added := 0
 	for i in paths.size():
-		var made := _listed_map(paths[i], listings[i])
+		var made := _load_listed_map(paths[i], listings[i])
 		if made == null or catalogue.get_map(made.id) != null:
 			continue
 		catalogue.add(made)
@@ -132,17 +132,17 @@ static func _add_listings(catalogue: GSMapCatalogue, paths: PackedStringArray, l
 ## The map built by [constant DATA_MAP_SCENE] from the document at [param path] (its path in `meta.doc`, the Source map it was
 ## converted from in `meta.source_map`), or null with a WARN when the document cannot be read.
 static func doc_map(path: String) -> GSMapDef:
-	return _listed_map(path, _doc_listing(_data_map_script(), path))
+	return _load_listed_map(path, _load_doc_listing(_data_map_script(), path))
 
 
 ## What the catalogue keeps of the document at [param path], read by [param script]'s `read_doc`: `id`, `name`, `kind`,
 ## `tier`, `author`, `source` (the Source map), or only `why` when it cannot be read. Small, so a folder of large documents
-## read at once is not all held; safe on a worker thread once [method _read_listings] has built what it shares.
-static func _doc_listing(script: GDScript, path: String) -> Dictionary:
+## read at once is not all held; safe on a worker thread once [method _load_listings] has built what it shares.
+static func _load_doc_listing(script: GDScript, path: String) -> Dictionary:  # perf-lint: allow untyped_array JSON listing, once per map doc at load
 	var read: GSResult = script.read_doc(path)
 	if not read.ok:
 		return {"why": read.error.message}
-	var doc: Dictionary = read.value
+	var doc: Dictionary = read.value  # perf-lint: allow untyped_array parsed JSON document
 	var id := str(doc["id"])
 	return {
 		"id": id,
@@ -154,8 +154,8 @@ static func _doc_listing(script: GDScript, path: String) -> Dictionary:
 	}
 
 
-## The map of [param listing] ([method _doc_listing]) for the document at [param path], or null with a WARN.
-static func _listed_map(path: String, listing: Dictionary) -> GSMapDef:
+## The map of [param listing] ([method _load_doc_listing]) for the document at [param path], or null with a WARN.
+static func _load_listed_map(path: String, listing: Dictionary) -> GSMapDef:  # perf-lint: allow untyped_array JSON listing, once per map doc at load
 	if listing.has("why"):
 		GSLog.warn(CHANNEL, "a map document was left out", {"path": path, "why": listing["why"]})
 		return null
