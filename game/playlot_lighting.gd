@@ -61,9 +61,6 @@ static func build(parent: Node3D, lighting: Dictionary = {}) -> DirectionalLight
 	_paint_sky_top(parent, doc)
 	if sun != null and sun.shadow_enabled:
 		sun.directional_shadow_max_distance = SHADOW_DISTANCE
-		# Softer than the default edge, which is what makes the shadow read as a sunny day
-		# rather than a stage light.
-		sun.shadow_blur = 1.5
 		GSGameShadowRules.apply_splits(sun)
 	return sun
 
@@ -100,4 +97,7 @@ static func _paint_sky_top(parent: Node3D, lighting: Dictionary) -> void:
 static func profile() -> GSLightProfile:
 	var p := GSLightProfile.painted()
 	p.sky_below_horizon = true
+	# Softer than the default edge, which is what makes the shadow read as a sunny day rather
+	# than a stage light (gs-lighting API 11; the rig applies it to the sun).
+	p.sun_shadow_blur = 1.5
 	return p
