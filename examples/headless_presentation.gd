@@ -16,8 +16,8 @@ extends "res://examples/headless_presentation_chat_and_touch.gd"
 ## Exits non-zero on any failure.
 
 
-const CHECKS := 182
-const SECTIONS := 20
+const CHECKS := 191
+const SECTIONS := 21
 
 ## The player's own settings directory as it was before this run: every file's name,
 ## modification time and digest. Checked at the end; see
@@ -49,6 +49,7 @@ func _run() -> void:
 	_test_carrying_is_a_refusal()
 	_test_sounds_and_effects()
 	_test_effects_draw()
+	_test_fx_pool()
 	_test_breaks_throw_pieces()
 	await _test_blood()
 	_test_console()

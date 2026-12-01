@@ -37,6 +37,16 @@ const PlaylotZee := preload("playlot_zee.gd")
 ## grenade, and they hear the bang as a COMBAT sound.
 
 ## One projectile, mid-air, rolling, or stuck to something.
+## One detonation's flash while it grows and fades.
+class Flash extends RefCounted:
+	var node: MeshInstance3D = null
+	var material: StandardMaterial3D = null
+	var age: float = 0.0
+	var radius: float = 1.0
+	## From [member _flash_pool]: given back there, never freed.
+	var pooled: bool = false
+
+
 class Flying extends RefCounted:
 	var serial: int = 0
 	var spawn: GSWeaponSpawn = null
@@ -123,7 +133,16 @@ var _predicted: Array[Flying] = []
 var _next_predicted: int = -1
 var _next_serial: int = 1
 var _gravity: float = 9.8
-var _flashes: Array = []
+var _flashes: Array[Flash] = []
+## The detonation flashes' spheres, reused through gs-fx's mesh pool (`cl_fx_pool`). Built on the first flash.
+var _flash_pool: GSFxMeshPool = null
+## Each pooled sphere's own material: its alpha is that flash's fade.
+var _flash_materials: Dictionary[MeshInstance3D, StandardMaterial3D] = {}
+
+## `cl_fx_pool`: detonation flashes reuse pooled spheres. False is the old path, a mesh,
+## a material and a node built per blast and freed after. Set by [PlaylotPresentation].
+static var fx_pool := true
+static var _flash_mesh: SphereMesh = null
 ## serial -> `{fx, seconds}` of a smoke or fire that went off, until the bridge sends it.
 var _told: Dictionary = {}
 
@@ -649,16 +668,33 @@ func _flash(at: Vector3, radius: float) -> void:
 	if not is_inside_tree():
 		return
 
+	var entry := Flash.new()
+	entry.radius = maxf(radius, 1.0)
+	if fx_pool:
+		if _flash_pool == null:
+			_flash_pool = GSFxMeshPool.new()
+			_flash_pool.name = "FlashPool"
+			_flash_pool.top_level = true
+			add_child(_flash_pool)
+		entry.node = _flash_pool.acquire(_sphere(), Transform3D(Basis.from_scale(Vector3.ONE * 0.1), at))
+		var material: StandardMaterial3D = _flash_materials.get(entry.node, null)
+		if material == null:
+			material = _flash_material()
+			_flash_materials[entry.node] = material
+		material.albedo_color = FLASH_COLOUR
+		entry.node.material_override = material
+		entry.material = material
+		entry.pooled = true
+		_flashes.append(entry)
+		return
+
 	var mesh := SphereMesh.new()
 	mesh.radius = 1.0
 	mesh.height = 2.0
 	mesh.radial_segments = 16
 	mesh.rings = 8
 
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.albedo_color = FLASH_COLOUR
+	var material := _flash_material()
 	mesh.material = material
 
 	var flash := MeshInstance3D.new()
@@ -668,24 +704,58 @@ func _flash(at: Vector3, radius: float) -> void:
 	add_child(flash)
 	flash.global_position = at
 	flash.scale = Vector3.ONE * 0.1
-	_flashes.append({"node": flash, "age": 0.0, "radius": maxf(radius, 1.0), "material": material})
+	entry.node = flash
+	entry.material = material
+	_flashes.append(entry)
 
 
 func _age_flashes(delta: float) -> void:
 	for i in range(_flashes.size() - 1, -1, -1):
-		var entry: Dictionary = _flashes[i]
-		var node: MeshInstance3D = entry["node"]
-		entry["age"] = float(entry["age"]) + delta
-		var t := float(entry["age"]) / FLASH_SECONDS
+		var entry := _flashes[i]
+		var node := entry.node
+		entry.age += delta
+		var t := entry.age / FLASH_SECONDS
 
 		if t >= 1.0 or not is_instance_valid(node):
-			if is_instance_valid(node):
-				node.queue_free()
+			_retire(entry)
 			_flashes.remove_at(i)
 			continue
 
-		node.scale = Vector3.ONE * float(entry["radius"]) * (0.3 + 0.7 * t)
-		(entry["material"] as StandardMaterial3D).albedo_color.a = 1.0 - t
+		node.scale = Vector3.ONE * entry.radius * (0.3 + 0.7 * t)
+		entry.material.albedo_color.a = 1.0 - t
+
+
+func _retire(entry: Flash) -> void:
+	if not is_instance_valid(entry.node):
+		return
+	if entry.pooled and _flash_pool != null:
+		_flash_pool.release(entry.node)
+	else:
+		entry.node.queue_free()
+
+
+static func _flash_material() -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.albedo_color = FLASH_COLOUR
+	return material
+
+
+## The unit sphere every pooled flash draws, scaled per blast.
+static func _sphere() -> SphereMesh:
+	if _flash_mesh == null:
+		_flash_mesh = SphereMesh.new()
+		_flash_mesh.radius = 1.0
+		_flash_mesh.height = 2.0
+		_flash_mesh.radial_segments = 16
+		_flash_mesh.rings = 8
+	return _flash_mesh
+
+
+## Spheres the flash pool has built (in use or idle); 0 before the first pooled flash.
+func flash_pool_built() -> int:
+	return _flash_pool.built() if _flash_pool != null else 0
 
 
 func flashes_live() -> int:

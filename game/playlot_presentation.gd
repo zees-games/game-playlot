@@ -182,6 +182,9 @@ func _apply_decal_config() -> void:
 
 
 func _build_fx() -> GSResult:
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--%s=" % FX_POOL_CVAR):
+			PlaylotProjectiles.fx_pool = a.get_slice("=", 1) not in ["0", "false", "off"]
 	fx = GSFxManager.new()
 	fx.name = "Fx"
 	fx.catalogue = fx_catalogue()
@@ -358,7 +361,28 @@ func _local_commands() -> GSConsoleLocal:
 			else "pack trails are offered in solo play only"
 	)
 	GSConsoleProfileEdit.register(local, profile_submit)
+	_register_fx_pool_var(local)
 	return local
+
+
+func _register_fx_pool_var(local: GSConsoleLocal) -> void:
+	local.add_var(FX_POOL_CVAR, "Reuse effect nodes (spawn puffs, blast flashes) instead of building and freeing each: 1 (default) or 0",
+		func() -> Variant: return 1 if PlaylotProjectiles.fx_pool else 0,
+		func(v: Variant) -> Variant:
+			configure_fx_pool(str(v) not in ["0", "false", "off"])
+			return GSResult.success(1 if PlaylotProjectiles.fx_pool else 0))
+
+
+## `cl_fx_pool`: [param on] reuses the [constant POOLED_FX] scenes and the blast flashes'
+## spheres; off frees each as before and drops what the pool holds.
+func configure_fx_pool(on: bool) -> void:
+	PlaylotProjectiles.fx_pool = on
+	if fx == null or fx.catalogue == null:
+		return
+	for id in POOLED_FX:
+		configure_pooled(fx.catalogue.find(id), on)
+	if not on and fx.has_method(&"clear_pool"):
+		fx.call(&"clear_pool")
 
 
 # --- What the game asks for -------------------------------------------------

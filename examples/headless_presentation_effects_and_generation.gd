@@ -4,6 +4,7 @@ const PlaylotAmbience := preload("../game/playlot_ambience.gd")
 const PlaylotInventory := preload("../game/playlot_inventory.gd")
 const PlaylotParty := preload("../game/playlot_party.gd")
 const PlaylotPresentation := preload("../game/playlot_presentation.gd")
+const PlaylotProjectiles := preload("../game/playlot_projectiles.gd")
 const PlaylotTouch := preload("../game/client/playlot_touch.gd")
 const PlaylotVote := preload("../game/playlot_vote.gd")
 const PlaylotServices := preload("../game/playlot_services.gd")
@@ -347,6 +348,46 @@ func _test_sounds_and_effects() -> void:
 	)
 
 	p.queue_free()
+	_done()
+
+
+## [b]`cl_fx_pool` reuses spawn puffs and blast flashes, and 0 is the old path.[/b]
+## Each puff and each flash sphere was built and freed per event; gs-fx 13 keeps them.
+func _test_fx_pool() -> void:
+	_section("Spawn puffs and blast flashes are reused, and cl_fx_pool 0 builds each again")
+
+	var p := _make()
+	var puff := p.fx.catalogue.find(&"prop_spawn")
+	if &"pooled" in puff:
+		_check(bool(puff.get(&"pooled")), "the spawn puff is pooled by default")
+		p.configure_fx_pool(false)
+		_check(not bool(puff.get(&"pooled")), "cl_fx_pool 0 turns its pooling off")
+		p.configure_fx_pool(true)
+		_check(bool(puff.get(&"pooled")), "and 1 turns it back on")
+	else:
+		_check(true, "this gs-fx has no scene pool; the puff is built per spawn as before")
+	var beam := p.fx.catalogue.find(&"tool_beam")
+	_check(not (&"pooled" in beam and bool(beam.get(&"pooled"))), "the tool beam is never pooled: its node is held")
+	p.queue_free()
+
+	var shots := PlaylotProjectiles.new()
+	add_child(shots)
+	shots.detonate_remote(-1, Vector3(0, 1, 0), 2.0)
+	_check(shots.flashes_live() == 1 and shots.flash_pool_built() == 1, "a blast's flash comes from the pool")
+	shots._age_flashes(1.0)
+	_check(shots.flashes_live() == 0, "and goes back when it fades")
+	shots.detonate_remote(-1, Vector3(4, 1, 0), 3.0)
+	shots.detonate_remote(-1, Vector3(8, 1, 0), 3.0)
+	_check(shots.flash_pool_built() == 2, "the next blast reuses that sphere; only an overlapping one builds another")
+
+	PlaylotProjectiles.fx_pool = false
+	shots._age_flashes(1.0)
+	shots.detonate_remote(-1, Vector3(0, 1, 0), 2.0)
+	_check(shots.flashes_live() == 1 and shots.flash_pool_built() == 2, "cl_fx_pool 0 builds the flash itself, as before")
+	shots._age_flashes(1.0)
+	_check(shots.flashes_live() == 0, "and frees it when it fades")
+	PlaylotProjectiles.fx_pool = true
+	shots.queue_free()
 	_done()
 
 

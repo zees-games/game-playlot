@@ -9,6 +9,7 @@ const PlaylotProfiles := preload("playlot_profiles.gd")
 const PlaylotServices := preload("playlot_services.gd")
 const PlaylotVote := preload("playlot_vote.gd")
 const PlaylotUserFiles := preload("playlot_user_files.gd")
+const PlaylotProjectiles := preload("playlot_projectiles.gd")
 
 ## Settings, randomness, audio, effects and a console. This is the only game that holds gs-randomness as well:
 ## the generated map, props and wave composition come from one seed. The manager is here rather than in
@@ -455,6 +456,17 @@ static func sound_recipes() -> Dictionary:
 
 # --- Effects ----------------------------------------------------------------
 
+## The effects reused instead of built and freed per event, while `cl_fx_pool` is 1.
+const POOLED_FX: Array[StringName] = [&"prop_spawn"]
+const FX_POOL_CVAR := &"cl_fx_pool"
+
+
+## Sets [param def]'s gs-fx scene pooling when the shell's gs-fx has it (level 13); an older one builds each as before.
+static func configure_pooled(def: GSFxDef, on: bool) -> void:
+	if def != null and &"pooled" in def:
+		def.set(&"pooled", on)
+
+
 static func fx_catalogue() -> GSFxCatalogue:
 	var c := GSFxCatalogue.new()
 
@@ -467,6 +479,9 @@ static func fx_catalogue() -> GSFxCatalogue:
 	puff.max_distance = 60.0
 	puff.max_concurrent = 8
 	puff.min_quality = 1
+	# Reused from gs-fx's scene pool (level 13): no script, and nobody keeps the node.
+	# tool_beam is never pooled: the presentation holds its beam and checks it is still valid.
+	configure_pooled(puff, PlaylotProjectiles.fx_pool)
 	c.add(puff)
 
 	var beam := GSFxDef.new()
