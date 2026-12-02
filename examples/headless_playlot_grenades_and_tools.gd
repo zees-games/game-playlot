@@ -279,19 +279,19 @@ func _test_grenades_3() -> void:
 		if not _g_rocket_blasts.is_empty():
 			break
 
-## fc_weapons' thrown set, through the projectile layer: provider ids, AwGrenade flight, zones.
+## fc_weapons' thrown set, through the projectile layer: provider ids, GSGrenade flight, zones.
 func _test_aw_grenades() -> void:
 	_section("fc_weapons grenades")
 	var layer: PlaylotProjectiles = playlot.projectiles
 	for id: StringName in [&"aw_frag", &"aw_sticky", &"aw_flash", &"aw_smoke", &"aw_incendiary"]:
 		_check(PlaylotZee.pack_def(id) != null, "the provider taught the game %s" % id)
-	_check(layer.rules is AwGrenadeRules and layer.rules == playlot.grenade_rules
+	_check(layer.rules is GSGrenadeRules and layer.rules == playlot.grenade_rules
 		and playlot.grenade_rules.prefix() == "sv_grenade" and playlot.grenade_rules.fields().has(&"smoke_seconds"),
 		"sv_grenade_* rules are the layer's")
 
 	var frag := _aw_spawn(&"aw_frag", Vector3(30, 1.0, 30), Vector3(3, 2, 0), 40)
 	var f := layer.launch(frag, &"bot")
-	_check(f != null and f.grenade != null, "a thrown aw_frag flies as an AwGrenade")
+	_check(f != null and f.grenade != null, "a thrown aw_frag flies as an GSGrenade")
 	var blasts := []
 	var on_blast := func(_s: int, at: Vector3, _r: float) -> void: blasts.append(at)
 	layer.detonated.connect(on_blast)

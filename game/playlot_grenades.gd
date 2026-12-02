@@ -2,7 +2,7 @@ extends Node
 
 const PlaylotPlayer := preload("playlot_player.gd")
 
-## What flash, smoke and incendiary grenades leave behind, on the authority: fc_weapons' [AwUtilityZones]
+## What flash, smoke and incendiary grenades leave behind, on the authority: fc_weapons' [GSUtilityZones]
 ## does the zones and the blinds, and this plugs the sandbox's bodies, world trace and hurt path into it.
 ## The projectile layer builds one, hands it each utility blast and ticks it.
 
@@ -16,7 +16,7 @@ signal effect(info: Dictionary)
 signal blinded(player_id: StringName, seconds: float, strength: float)
 
 ## The zones, ticked by [method tick].
-var zones := AwUtilityZones.new()
+var zones := GSUtilityZones.new()
 
 ## The layer whose blasts are turned into zones; set by [method bind].
 var projectiles: Node = null
@@ -36,13 +36,13 @@ var _last: Dictionary = {}
 func bind(layer: Node) -> void:
 	projectiles = layer
 	zones.victims = _victims
-	zones.los = AwUtilityZones.los_from_ray(_blocked)
+	zones.los = GSUtilityZones.los_from_ray(_blocked)
 	zones.damage = _damage
 	zones.effect.connect(_on_effect)
 
 
 ## Sets off a utility grenade [param g] at its position. Returns `{fx, seconds}` for a smoke or a fire, else empty.
-func detonate(g: AwGrenade, def: GSWeaponDef, owner_id: StringName, radius: float) -> Dictionary:
+func detonate(g: GSGrenade, def: GSWeaponDef, owner_id: StringName, radius: float) -> Dictionary:
 	_last = {}
 	zones.rules = projectiles.rules
 	g.owner_entity = _owner_index(owner_id)
@@ -82,17 +82,17 @@ func describe() -> Dictionary:
 
 func _on_effect(info: Dictionary) -> void:
 	match int(info["fx"]):
-		AwUtilityZones.Fx.BLIND:
+		GSUtilityZones.Fx.BLIND:
 			var body: Node3D = _bodies[int(info["victim"])] if int(info["victim"]) < _bodies.size() else null
 			if body != null and body.has_method("blind_npc"):
 				body.call("blind_npc", float(info["seconds"]))
 			if body is PlaylotPlayer:
 				blinded.emit(StringName(str(body.get("player_id"))), float(info["seconds"]), float(info.get("strength", 1.0)))
-		AwUtilityZones.Fx.SMOKE, AwUtilityZones.Fx.FIRE:
+		GSUtilityZones.Fx.SMOKE, GSUtilityZones.Fx.FIRE:
 			_last = {"fx": int(info["fx"]), "seconds": float(info["seconds"])}
-			if int(info["fx"]) == AwUtilityZones.Fx.SMOKE:
+			if int(info["fx"]) == GSUtilityZones.Fx.SMOKE:
 				_block_sight(info["position"], float(info["radius"]), float(info["seconds"]))
-			if int(info["fx"]) == AwUtilityZones.Fx.FIRE:
+			if int(info["fx"]) == GSUtilityZones.Fx.FIRE:
 				_regions.append({"position": info["position"], "radius": float(info["radius"]), "left": float(info["seconds"])})
 			effect.emit(info)
 
@@ -135,7 +135,7 @@ func _victims() -> Array:
 			if _bodies.has(body):
 				continue
 			var eye := body.global_position + (Vector3.UP * 0.9 if body is PlaylotPlayer else Vector3.ZERO)
-			out.append(AwUtilityZones.victim(_bodies.size(), body.global_position, eye, -body.global_basis.z))
+			out.append(GSUtilityZones.victim(_bodies.size(), body.global_position, eye, -body.global_basis.z))
 			_bodies.append(body)
 
 	return out

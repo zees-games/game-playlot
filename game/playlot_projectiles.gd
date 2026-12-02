@@ -15,7 +15,7 @@ const PlaylotZee := preload("playlot_zee.gd")
 ## is Godot physics: crates, welds and whatever somebody built. A grenade has to bounce off
 ## those as well as the floor.
 ##
-## [b]A fused grenade is fc_weapons' [AwGrenade], and every blast is its [AwGrenadeBlast].[/b]
+## [b]A fused grenade is fc_weapons' [GSGrenade], and every blast is its [GSGrenadeBlast].[/b]
 ## This layer only supplies the world: the swept ray, the thrower's grace, what a crate does
 ## to a stuck grenade, and who stands in the splash. Bounce, stick and fuse are the addon's,
 ## tuned by `sv_grenade_*`.
@@ -62,7 +62,7 @@ class Flying extends RefCounted:
 	var stuck_to: Node3D = null
 	var stuck_offset: Vector3 = Vector3.ZERO
 	## Null for a rocket: it flies straight and goes off on the first thing it meets.
-	var grenade: AwGrenade = null
+	var grenade: GSGrenade = null
 	## Bounces so far, the grenade's count (0 for a rocket).
 	var bounces: int:
 		get: return grenade.bounces if grenade != null else 0
@@ -118,7 +118,7 @@ var _boards: Array = []
 var catalogue: GSWeaponCatalogue = null
 
 ## `sv_grenade_*`: bounce, friction and how long smoke, fire and a flash last.
-var rules := AwGrenadeRules.new()
+var rules := GSGrenadeRules.new()
 
 ## What a utility grenade leaves behind: smoke, fire and blindness. Built with this layer.
 var effects: PlaylotGrenades = null
@@ -203,7 +203,7 @@ func launch(spawn: GSWeaponSpawn, owner_id: StringName, owner_rid: RID = RID(), 
 	f.sticks = _sticks(spawn)
 
 	if spawn.fuse_ticks > 0 or spawn.velocity == Vector3.ZERO:
-		f.grenade = AwGrenade.from_spawn(spawn, _def_of(spawn), rules)
+		f.grenade = GSGrenade.from_spawn(spawn, _def_of(spawn), rules)
 		f.grenade.sticks = f.sticks
 
 	_live.append(f)
@@ -359,7 +359,7 @@ func detonate_remote(serial: int, at: Vector3, radius: float, fx: int = 0, secon
 
 	_flash(at, radius)
 
-	# The wire's fx is [enum AwUtilityZones.Fx] plus one, so 0 is a blast that leaves nothing.
+	# The wire's fx is [enum GSUtilityZones.Fx] plus one, so 0 is a blast that leaves nothing.
 	if fx > 0:
 		utility.emit({"fx": fx - 1, "position": at, "radius": radius, "seconds": seconds, "victim": 0})
 
@@ -368,7 +368,7 @@ func detonate_remote(serial: int, at: Vector3, radius: float, fx: int = 0, secon
 
 ## The server said this client was blinded for [param seconds]. Only ever the local player.
 func blind_remote(seconds: float, strength: float = 1.0) -> void:
-	utility.emit({"fx": AwUtilityZones.Fx.BLIND, "position": Vector3.ZERO, "radius": 0.0, "seconds": seconds, "victim": 0, "strength": strength})
+	utility.emit({"fx": GSUtilityZones.Fx.BLIND, "position": Vector3.ZERO, "radius": 0.0, "seconds": seconds, "victim": 0, "strength": strength})
 
 
 ## What serial [param serial]'s smoke or fire told, once: `{fx, seconds}` with fx as on the wire, else empty.
@@ -378,7 +378,7 @@ func take_told(serial: int) -> Dictionary:
 	return told
 
 
-## One step of a fused projectile by [AwGrenade]. True when its fuse has run out. A client's
+## One step of a fused projectile by [GSGrenade]. True when its fuse has run out. A client's
 ## copy goes on past that, because only the server's DETONATE ends it.
 func _fly_grenade(space: PhysicsDirectSpaceState3D, f: Flying, rate: int) -> bool:
 	var g := f.grenade
@@ -442,7 +442,7 @@ func _follow(f: Flying) -> void:
 	f.grenade.position = f.stuck_to.global_position + f.stuck_offset
 
 
-## [AwGrenade]'s world: a ray that remembers what it met, and skips the thrower at first.
+## [GSGrenade]'s world: a ray that remembers what it met, and skips the thrower at first.
 func _tracer(space: PhysicsDirectSpaceState3D, f: Flying) -> Callable:
 	return func(from: Vector3, to: Vector3) -> Dictionary:
 		f.last_hit = _cast(space, f, from, to, THROWER_GRACE_TICKS)
@@ -461,7 +461,7 @@ func _cast(space: PhysicsDirectSpaceState3D, f: Flying, from: Vector3, to: Vecto
 	return space.intersect_ray(query)
 
 
-## What a blast does, on the authority. [AwGrenadeBlast] decides who is hurt, blinded or
+## What a blast does, on the authority. [GSGrenadeBlast] decides who is hurt, blinded or
 ## burned (linear falloff, nothing through cover); this applies it: an armed NPC through
 ## `take_damage`, a player through the arena (unset when the arena is off, so nobody dies in
 ## a sandbox), a loose prop shoved away from the centre. The thrower is not spared.
@@ -472,12 +472,12 @@ func _detonate(f: Flying, at: Vector3) -> void:
 
 	if space != null and radius > 0.0:
 		var colliders := colliders_in(at, radius)
-		var g := f.grenade if f.grenade != null else AwGrenade.from_spawn(f.spawn, def, rules)
+		var g := f.grenade if f.grenade != null else GSGrenade.from_spawn(f.spawn, def, rules)
 		g.position = at
-		var events := AwGrenadeBlast.detonate(g, def, _victims(colliders), _clear_to.bind(space, at))
+		var events := GSGrenadeBlast.detonate(g, def, _victims(colliders), _clear_to.bind(space, at))
 		_apply(events, colliders, f, at)
 
-		if AwUtilityZones.is_utility(def):
+		if GSUtilityZones.is_utility(def):
 			var told := effects.detonate(g, def, f.owner_id, radius)
 			if not told.is_empty():
 				_told[f.serial] = {"fx": int(told["fx"]) + 1, "seconds": float(told["seconds"])}
@@ -496,7 +496,7 @@ func _detonate(f: Flying, at: Vector3) -> void:
 	detonated.emit(f.serial, at, radius)
 
 
-## The definition [AwGrenadeBlast] reads: the weapon's own params (`kind`, `effect_radius`) over
+## The definition [GSGrenadeBlast] reads: the weapon's own params (`kind`, `effect_radius`) over
 ## the splash this spawn carries, which is what the weapon's modifiers left of it.
 func _blast_def(f: Flying) -> GSWeaponDef:
 	var def := GSWeaponDef.new()

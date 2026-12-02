@@ -1,12 +1,12 @@
 # Scripts the web cover compiles before it drops (gs-cloud gs_cloud/warm/list_file): what loading
 # game/playlot.tscn compiled, recorded by res://addons/gs_cloud/warm/gs_cloud_warm_record.tscn.
 # The rest compile at first use (gs-cloud API 41, unlisted = "lazy").
-addons/fc_weapons/aw_blind_ledger.gd
-addons/fc_weapons/aw_grenade_blast.gd
+addons/gs_weapon/grenade/gs_blind_ledger.gd
+addons/gs_weapon/grenade/gs_grenade_blast.gd
 addons/fc_weapons/aw_grenade_fx.gd
-addons/fc_weapons/aw_grenade.gd
-addons/fc_weapons/aw_grenade_rules.gd
-addons/fc_weapons/aw_utility_zones.gd
+addons/gs_weapon/grenade/gs_grenade.gd
+addons/gs_weapon/grenade/gs_grenade_rules.gd
+addons/gs_weapon/grenade/gs_utility_zones.gd
 addons/gs_animation/core/gs_animation_locomotion.gd
 addons/gs_audio/core/gs_ambience_config.gd
 addons/gs_audio/core/gs_ambience_mood.gd

@@ -684,9 +684,9 @@ func _test_utility_over_the_wire() -> void:
 	await _steps(_server_game.tick_rate)
 	_client_game.projectiles.utility.disconnect(on_fx)
 	var kinds: Array = seen.map(func(i: Dictionary) -> int: return int(i["fx"]))
-	_check(kinds.has(AwUtilityZones.Fx.SMOKE), "the client is told a smoke went off", str(kinds))
-	_check(kinds.has(AwUtilityZones.Fx.FIRE), "and a fire", str(kinds))
-	_check(not kinds.has(AwUtilityZones.Fx.BLIND), "and no one is told a blind that was not thrown", str(kinds))
+	_check(kinds.has(GSUtilityZones.Fx.SMOKE), "the client is told a smoke went off", str(kinds))
+	_check(kinds.has(GSUtilityZones.Fx.FIRE), "and a fire", str(kinds))
+	_check(not kinds.has(GSUtilityZones.Fx.BLIND), "and no one is told a blind that was not thrown", str(kinds))
 	_check(seen.all(func(i: Dictionary) -> bool: return float(i["seconds"]) > 0.0), "each with its duration")
 
 	# A flash beside the connected player: that player's client is blinded, and the earlier smoke and fire told no blind.
@@ -706,7 +706,7 @@ func _test_utility_over_the_wire() -> void:
 	_server_game.projectiles.accept(flash, &"u1")
 	await _steps(_server_game.tick_rate)
 	_client_game.projectiles.utility.disconnect(on_fx)
-	var blind_seen := seen.filter(func(i: Dictionary) -> bool: return int(i["fx"]) == AwUtilityZones.Fx.BLIND)
+	var blind_seen := seen.filter(func(i: Dictionary) -> bool: return int(i["fx"]) == GSUtilityZones.Fx.BLIND)
 	_check(blind_seen.size() == 1 and float(blind_seen[0]["seconds"]) > 0.0,
 		"a flash beside the player blinds that player's client, once", str(seen))
 	var got := float(blind_seen[0].get("strength", 1.0)) if not blind_seen.is_empty() else 1.0

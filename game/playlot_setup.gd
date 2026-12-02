@@ -290,7 +290,7 @@ var toy_rules: GSPropBodyRules = GSPropBodyRules.new()
 ## Bound by the module and followed by a client. Null without zee-gs-weapons ([PlaylotZee]).
 var ads_rules: Resource = PlaylotZee.Art.load_ads_rules()
 ## `sv_grenade_*`, kept across maps so a cvar bound once survives the projectile layer's rebuild.
-var grenade_rules := AwGrenadeRules.new()
+var grenade_rules := GSGrenadeRules.new()
 
 ## The map's toys are about to go (a map change), on both ends. What the bridge releases their
 ## entities on, before the nodes are freed.

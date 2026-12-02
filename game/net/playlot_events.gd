@@ -208,7 +208,7 @@ static func read_launch(r: GSNetReader) -> Dictionary:
 	return {"serial": serial, "spawn": spawn, "owner_id": owner_id, "ok": r.ok()}
 
 
-## [param fx] is 0 for a blast that leaves nothing, else AwUtilityZones.Fx plus one (a smoke or a fire),
+## [param fx] is 0 for a blast that leaves nothing, else GSUtilityZones.Fx plus one (a smoke or a fire),
 ## with the seconds it lasts; a client draws the cloud from it.
 static func write_detonate(serial: int, at: Vector3, radius: float, fx: int = 0, seconds: float = 0.0) -> PackedByteArray:
 	var w := _w()
