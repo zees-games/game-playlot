@@ -10,3 +10,18 @@ func _default_maps() -> PackedStringArray:
 
 func _change_map(_map_id: String, _mode: String) -> GSResult:
 	return GSResult.success(null)
+
+
+## Playlot plays offline only on the `--offline` user arg (tools/real_match_shot.sh passes it), builds its own map and has no match node or server bots: it is playing once the client holds its player.
+func _configure_client(c: Node) -> void:
+	super._configure_client(c)
+	c.set("fetch_content", false)
+
+
+func _is_live() -> bool:
+	var p: Variant = client.get("player")
+	return p != null and is_instance_valid(p)
+
+
+func _armed(me: Node, _clip: String) -> bool:
+	return me != null and is_instance_valid(me) and me == client.get("player")
