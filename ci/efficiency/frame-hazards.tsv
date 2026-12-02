@@ -10,8 +10,6 @@ game/playlot_profile_screen.gd::_refresh_chips::string_build	4
 game/playlot_profile_screen.gd::_refresh_readout::string_build	2
 game/playlot_profile_screen.gd::entries::alloc_array	1
 game/playlot_profile_screen.gd::entries::string_build	3
-tools/audio_probe.gd::_build::string_build	3
-tools/audio_probe.gd::_sound::string_build	2
 tools/load_probe.gd::_process::string_build	2
 tools/map_props.gd::_physics_process::alloc_array	1
 tools/map_props.gd::_physics_process::alloc_dict	1
