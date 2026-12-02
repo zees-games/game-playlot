@@ -25,3 +25,12 @@ func _is_live() -> bool:
 
 func _armed(me: Node, _clip: String) -> bool:
 	return me != null and is_instance_valid(me) and me == client.get("player")
+
+
+## Playlot's third person is a different motor, not a moved camera: the behind-right view only needs the body drawn whole, which the selfie view's `detached_view` does without switching motors (the default hook finds no toggle here and leaves the legs-only first-person body).
+func _third_person(on: bool) -> void:
+	var p: Variant = client.get("player")
+	if p == null or not is_instance_valid(p):
+		return
+	p.detached_view = on
+	p.refresh_body()
