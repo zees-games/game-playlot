@@ -52,6 +52,8 @@ var _arsenal: GSWeaponArsenal = null
 
 ## The command handed to the rig, reused every tick. The rig keeps its own copy of the last one, never this object.
 var _command := GSWeaponCommand.new()
+## The weapon context [method _fresh_context] hands out, made on the first armed tick.
+var _ctx: GSWeaponContext = null
 
 
 func _entity_ready() -> void:
@@ -210,7 +212,7 @@ func _drive_weapon() -> void:
 	var origin := muzzle()
 	var direction := (aim - origin).normalized() if fire and aim.distance_to(origin) > 0.01 else -global_basis.z
 
-	var ctx := GSWeaponContext.new()
+	var ctx := _fresh_context()
 	ctx.tick = game.current_tick()
 	ctx.origin = origin
 	ctx.direction = direction
@@ -223,6 +225,35 @@ func _drive_weapon() -> void:
 		game.npc_shots_fired(self, outcome)
 
 	_top_up(arsenal, def)
+
+
+## This soldier's one weapon context, set back to a new one's values: a context per armed tick was an allocation per soldier per
+## tick, and no weapon keeps the context past the tick it is handed in (a rig that bends [member GSWeaponContext.direction] for
+## spread does so within the call).
+func _fresh_context() -> GSWeaponContext:
+	var ctx := _ctx
+	if ctx == null:
+		ctx = GSWeaponContext.new()
+		_ctx = ctx
+		return ctx
+	ctx.index = 0
+	ctx.charge = 1.0
+	ctx.held_ticks = 0
+	ctx.speed = 0.0
+	ctx.airborne = false
+	ctx.crouched = false
+	ctx.sliding = false
+	ctx.sprinting = false
+	ctx.wall_running = false
+	ctx.hurt_tick = -1
+	ctx.sprint_blocks_aim = false
+	ctx.sprint_blocks_fire = false
+	ctx.sprint_shot_follows_barrel = false
+	ctx.aiming = false
+	ctx.replayed = false
+	if not ctx.extra.is_empty():
+		ctx.extra.clear()
+	return ctx
 
 
 ## [method PlaylotZee.top_up] for the arsenal and definition the tick already holds.

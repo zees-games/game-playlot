@@ -1,5 +1,7 @@
 extends "playlot_client_flash.gd"
 
+const _PropNet := preload("net/playlot_prop_net.gd")
+
 
 ## Chat and voice, once the bridge exists.
 func _build_client_services() -> void:
@@ -328,7 +330,7 @@ func _present_splashes() -> void:
 		_wet.clear()
 		return
 	# Two dictionaries swapped each frame and no list of bodies: this ran every frame and its allocations were half its cost.
-	if not is_same(playlot.liquids, _wet_src) or _wet_boxes.size() != playlot.liquids.size():
+	if _wet_index == null or not _wet_index.is_for(playlot.liquids):
 		_rebuild_wet_boxes()
 	var now := _wet_next
 	now.clear()
@@ -337,12 +339,11 @@ func _present_splashes() -> void:
 	for prop: GSPropInstance in PlaylotProp.live(playlot.props):
 		_splash_check(prop.node as Node3D, now)
 	if bridge != null:
-		var nets: Variant = bridge.get("_prop_nets")
-		if nets is Dictionary:
-			for key: Variant in nets:
-				var mirror: Variant = (nets[key] as Object).get("prop")
-				if mirror is Node3D and is_instance_valid(mirror):
-					_splash_check(mirror as Node3D, now)
+		var nets := bridge._prop_nets
+		for key: Variant in nets:
+			var net := nets[key] as _PropNet
+			if net != null and is_instance_valid(net.prop):
+				_splash_check(net.prop, now)
 	_wet_next = _wet
 	_wet = now
 
@@ -360,8 +361,9 @@ func _splash_check(body: Node3D, now: Dictionary[int, bool]) -> void:
 	var at := body.global_position
 	var surface := NAN
 	# Half a metre over the surface counts (boxes are grown once in _rebuild_wet_boxes): a crate floats with its centre above the
-	# water, and asked of the box itself it never went in, so nothing ever splashed.
-	for i: int in _wet_boxes.size():
+	# water, and asked of the box itself it never went in, so nothing ever splashed. Only the boxes near it on the grid are asked,
+	# in list order, so the first box found is the one the whole walk found.
+	for i: int in _wet_index.candidates(at):
 		if _wet_boxes[i].has_point(at):
 			surface = _wet_tops[i]
 			break
@@ -372,10 +374,11 @@ func _splash_check(body: Node3D, now: Dictionary[int, bool]) -> void:
 
 ## The liquids' boxes grown half a metre upward for the splash test, and their surface heights, so the per-body check builds nothing.
 func _rebuild_wet_boxes() -> void:
-	_wet_src = playlot.liquids
 	_wet_boxes.clear()
 	_wet_tops.clear()
 	for liquid: Dictionary in playlot.liquids:
 		var box: AABB = liquid["box"]
 		_wet_boxes.append(AABB(box.position, box.size + Vector3(0.0, 0.5, 0.0)))
 		_wet_tops.append(box.end.y)
+	# The grid's margin covers the half metre the boxes were grown (upward only, so it does not widen them on the grid).
+	_wet_index = GSLiquidIndex.new(playlot.liquids, 0.5)

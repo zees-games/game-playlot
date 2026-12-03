@@ -766,7 +766,8 @@ var _wet_next: Dictionary[int, bool] = {}
 ## The map liquids' splash boxes (grown half a metre) and surface heights, rebuilt when the liquids array changes.
 var _wet_boxes: Array[AABB] = []
 var _wet_tops: PackedFloat32Array = PackedFloat32Array()
-var _wet_src: Variant = null
+## [member _wet_boxes] on a grid, so a body asks only the boxes near it (a converted map can carry thousands).
+var _wet_index: GSLiquidIndex = null
 
 
 ## What B says outside the arena (the server's `closed_fn` says the same).

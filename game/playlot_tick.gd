@@ -341,6 +341,11 @@ func _liquid_tick(step: float) -> void:
 ## Gravity and the material lookup [method _float_props] hands GSPropBuoyancy, made once.
 var _buoyancy_gravity: float = -1.0
 var _buoyancy_surface: Callable
+## [member liquids] on a grid (rebuilt when the list is replaced), so a prop asks only the liquids near it.
+var _liquid_index: GSLiquidIndex = null
+## Props found asleep and out of every liquid's reach, by instance id, at the position they were found: a sleeping body does not
+## move, so it stays dry until it wakes or is moved, and [method _float_props] skips it without asking the liquids again.
+var _dry_sleepers: Dictionary[int, Vector3] = {}
 
 
 ## Buoyancy and drag on every loose prop in a liquid, on the authority (props are not predicted), by [GSPropBuoyancy]. Density is
@@ -352,17 +357,30 @@ func _float_props(step: float) -> void:
 	if _buoyancy_gravity < 0.0:
 		_buoyancy_gravity = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
 		_buoyancy_surface = func(material: Variant) -> Variant: return PlaylotMaterials.surface(String(material))
+	if _liquid_index == null or not _liquid_index.is_for(liquids):
+		_liquid_index = GSLiquidIndex.new(liquids, 2.0)
+		_dry_sleepers.clear()
+	var index := _liquid_index
 	var gravity := _buoyancy_gravity
 	var surface := _buoyancy_surface
-	for prop: GSPropInstance in PlaylotProp.live(props):
+	var live := PlaylotProp.live(props)
+	if _dry_sleepers.size() > live.size() + 64:
+		_dry_sleepers.clear()  # removed props' entries, dropped now and then rather than tracked
+	for prop: GSPropInstance in live:
 		var body := prop.node as RigidBody3D
 		if body == null or body.freeze or not body.is_inside_tree() or prop.held_by != &"":
 			continue
-		if not GSPropBuoyancy.near_liquid(body.global_position, liquids):
+		var at := body.global_position
+		var asleep := body.sleeping
+		if asleep and _dry_sleepers.get(prop.instance_id, Vector3.INF) == at:
+			continue
+		if not GSPropBuoyancy.near_liquid_in(at, index):
+			if asleep:
+				_dry_sleepers[prop.instance_id] = at
 			continue
 		var volume := _volume_of(prop)
 		var density := float(prop.def.meta.get("density", body.mass / maxf(volume, 0.001))) if prop.def != null else body.mass / maxf(volume, 0.001)
-		var _acted := GSPropBuoyancy.apply(body, volume, _half_height_of(prop), density, liquids, surface, step, gravity)
+		var _acted := GSPropBuoyancy.apply_indexed(body, volume, _half_height_of(prop), density, index, surface, step, gravity)
 
 
 ## GSPropBuoyancy's shape names, indexed by [enum PlaylotProp.Shape] (a constant, so the per-prop water step allocates nothing).
