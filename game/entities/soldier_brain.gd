@@ -36,6 +36,10 @@ var aim_at: Vector3 = Vector3.ZERO
 ## The entity this brain drives. Set before bind.
 var body: Node3D = null
 
+## Whether [member body] has a weapon in its hands, and whether it is a melee one: set by the body before every think.
+var armed: bool = false
+var melee: bool = false
+
 var _cover_until: float = -INF
 
 ## The waypoint being walked to, and the one before it (so a dead end turns round rather than
@@ -88,7 +92,7 @@ func _speed() -> float:
 
 
 func _is_melee() -> bool:
-	return body != null and bool(body.call("holds_melee"))
+	return body != null and melee
 
 
 func _muzzle() -> Vector3:
@@ -97,7 +101,7 @@ func _muzzle() -> Vector3:
 
 ## Opens the trigger for this tick if every gate in `ready_to_fire` is open.
 func _consider_firing() -> void:
-	if body == null or not bool(body.call("is_armed")):
+	if body == null or not armed:
 		return
 
 	var muzzle := _muzzle()

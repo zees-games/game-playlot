@@ -36,11 +36,19 @@ var weapon_id: StringName = &""
 var health: float = 100.0
 var max_health: float = 100.0
 
-var brain: Object = null
+var brain: SoldierBrain = null
 
 var _hands: Node3D = null
 var _held_trigger: bool = false
 var _dead: bool = false
+
+## The rig [method _drive_weapon] last resolved and its arsenal, resolved again only when the rig in its hands changes: the
+## tick reads the definition straight from the arsenal instead of a script walk and a dynamic call per question.
+var _drive_rig: Node = null
+var _arsenal: GSWeaponArsenal = null
+
+## The command handed to the rig, reused every tick. The rig keeps a copy of the last one (`duplicate_command`), never this object.
+var _command := GSWeaponCommand.new()
 
 
 func _entity_ready() -> void:
@@ -64,21 +72,21 @@ func _entity_ready() -> void:
 	var chosen := game.npc_weapon_for(instance.owner_id if instance != null else &"", StringName(tune_string(&"weapon", "")))
 	var _armed := arm_with(chosen)
 
-	var made: Object = SoldierBrain.new()
-	made.set("body", self)
+	var made := SoldierBrain.new()
+	made.body = self
 
 	var preset := tune_string(&"skill", "normal")
-	made.set("character", GSNpcAiCharacter.preset(preset))
+	made.character = GSNpcAiCharacter.preset(preset)
 	# One squad per player AND per side. Per player, so two players' armies do not share
 	# slots; per side, because a player who spawns soldiers and rebels has spawned two
 	# armies, not one — and the first version put both in one squad, so each side's
 	# fire-lane check found a squadmate standing in the lane (its own target) and nobody
 	# ever fired. Found by a probe printing every gate: seen, reacted, facing, and silent.
-	made.set("squad_name", StringName("npc:%s:%s" % [
+	made.squad_name = StringName("npc:%s:%s" % [
 		String(instance.owner_id if instance != null else &""), tune_string(&"faction", "hostile"),
-	]))
+	])
 	brain = made
-	brain.call("bind", npc, game.npc_world)
+	brain.bind(npc, game.npc_world)
 
 	game.register_armed_npc(self)
 
@@ -111,7 +119,11 @@ func is_armed() -> bool:
 
 
 func holds_melee() -> bool:
-	return is_armed() and PlaylotZee.rig_is_melee(zee_rig)
+	if not is_armed():
+		return false
+	_refresh_rig()
+	var def := _arsenal.current_def() if _arsenal != null else null
+	return def != null and def.tags.has(PlaylotZee.TAG_MELEE)
 
 
 ## Where its shots start: the hands, which are where its weapon is drawn.
@@ -130,10 +142,15 @@ func _entity_tick(delta: float) -> void:
 		npc, game.npc_candidates_all, _senses_now(), game.npc_candidates_all.size()
 	)
 
-	brain.set("wants_fire", false)
-	brain.call("think", delta)
+	# What the brain asks of its body every think, handed over once here rather than asked through a dynamic call each time.
+	var armed := is_armed()
+	brain.armed = armed
+	brain.melee = armed and holds_melee()
 
-	if is_armed():
+	brain.wants_fire = false
+	brain.think(delta)
+
+	if armed:
 		_drive_weapon()
 
 
@@ -145,32 +162,44 @@ static var idle_rig_ticks: bool = true
 var idle_ticks: int = 0
 
 
+## Resolves [member _drive_rig] and [member _arsenal] again when [member zee_rig] is not the rig they were resolved for.
+func _refresh_rig() -> void:
+	if zee_rig == _drive_rig and (_drive_rig == null or is_instance_valid(_drive_rig)):
+		return
+	_drive_rig = zee_rig if PlaylotZee.is_rig(zee_rig) else null
+	_arsenal = PlaylotZee.arsenal_of(_drive_rig)
+
+
 func _drive_weapon() -> void:
-	var rig: Variant = zee_rig if PlaylotZee.is_rig(zee_rig) else null
+	_refresh_rig()
+	var rig := _drive_rig
+	var arsenal := _arsenal
 	if rig == null:
 		return
-	var fire := bool(brain.get("wants_fire"))
+	var def := arsenal.current_def() if arsenal != null else null
+	var fire := brain.wants_fire
 
-	var command := GSWeaponCommand.new()
+	var command := _command
 	# Held, then released, for a semi-automatic weapon: a trigger held down fires one shot
 	# and then nothing, which is a semi's whole definition — so a held trigger is let go
 	# every other tick. An automatic one simply fires at its own rate while held.
-	var press := fire and not (_held_trigger and not PlaylotZee.rig_is_automatic(rig))
+	var automatic := def != null and (def.fire_mode == GSWeaponDef.Fire.AUTO or def.fire_mode == GSWeaponDef.Fire.HOLD)
+	var press := fire and not (_held_trigger and not automatic)
+	var slot := arsenal.current() if arsenal != null else null
 	command.set_button(GSWeaponCommand.BUTTON_ATTACK, press)
-	command.set_button(GSWeaponCommand.BUTTON_RELOAD, PlaylotZee.rig_magazine_empty(rig))
-	command.slot = PlaylotZee.slot_of(rig)
+	command.set_button(GSWeaponCommand.BUTTON_RELOAD, slot != null and def != null and def.ammo_type != &"" and slot.magazine_empty())
+	command.slot = def.slot if def != null else 0
 	_held_trigger = press
 
 	# Nothing pressed, nothing pressed last tick, nothing under way: exactly the rig's own test for its idle tick, which reads no context.
 	# Handing it none skips the muzzle, the context and the wall-barrel rays (most of an armed NPC's tick) on a tick no shot can leave; a server rig has no view, so the idle tick changes the same state the full one would.
-	var arsenal := PlaylotZee.arsenal_of(rig)
 	if idle_rig_ticks and rig.is_ready() and arsenal != null and arsenal.is_idle_for(command, rig.get(&"_previous_command")):
-		var _idle := PlaylotZee.simulate(rig, command, game.current_tick())
+		var _idle: Variant = rig.call(&"simulate_tick", command, game.current_tick())
 		idle_ticks += 1
-		PlaylotZee.top_up(rig)
+		_top_up(arsenal, def)
 		return
 
-	var aim: Vector3 = brain.get("aim_at")
+	var aim: Vector3 = brain.aim_at
 	var origin := muzzle()
 	var direction := (aim - origin).normalized() if fire and aim.distance_to(origin) > 0.01 else -global_basis.z
 
@@ -181,12 +210,20 @@ func _drive_weapon() -> void:
 	ctx.entity = game.npc_entity_id(self)
 	ctx.authority = true
 
-	var outcome := PlaylotZee.simulate(rig, command, ctx.tick, ctx)
+	var outcome := rig.call(&"simulate_tick", command, ctx.tick, ctx) as GSWeaponOutcome
 
 	if outcome != null and outcome.used:
 		game.npc_shots_fired(self, outcome)
 
-	PlaylotZee.top_up(rig)
+	_top_up(arsenal, def)
+
+
+## [method PlaylotZee.top_up] for the arsenal and definition the tick already holds.
+static func _top_up(arsenal: GSWeaponArsenal, def: GSWeaponDef) -> void:
+	if arsenal == null or def == null or def.ammo_type == &"":
+		return
+	if arsenal.ammo().count(def.ammo_type) < 60:
+		var _added := arsenal.add_ammo(def.ammo_type, 120)
 
 
 # --- Being hurt -----------------------------------------------------------------
@@ -207,7 +244,7 @@ func take_damage(amount: float, by: StringName = &"") -> void:
 			taken, global_position + Vector3.UP * 1.4, health <= 0.0)
 
 	if brain != null:
-		brain.call("damaged", amount, by)
+		brain.damaged(amount, by)
 
 	if health <= 0.0:
 		_die(by)
@@ -224,7 +261,7 @@ func _die(by: StringName) -> void:
 		game.drop_weapon(weapon_id, global_position + Vector3.UP * 0.5, DROP_LIFETIME)
 
 	if brain != null:
-		brain.call("died", by)
+		brain.died(by)
 
 	# How the body falls on every screen; the bridge sends it with the PROP_GONE.
 	var _fall := game.decide_npc_death(self, by)
@@ -236,7 +273,7 @@ func _exit_tree() -> void:
 		game.unregister_armed_npc(self)
 
 	if brain != null:
-		brain.call("unbind")
+		brain.unbind()
 		brain = null
 
 
@@ -246,7 +283,7 @@ func describe() -> Dictionary:
 	out["weapon"] = String(weapon_id) if weapon_id != &"" else "-"
 
 	if brain != null:
-		out["brain"] = brain.call("describe")
+		out["brain"] = brain.describe()
 
 	return out
 

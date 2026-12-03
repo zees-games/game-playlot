@@ -2,6 +2,9 @@ extends "playlot_panes.gd"
 
 ## Reused per-tick buffers; none escapes the function that fills it.
 var _entity_buf: Array[PlaylotEntity] = []
+## The senses candidates, reused tick to tick: [method _rebuild_npc_candidates] rewrites them in place. The senses
+## read them inside one update_target and keep only ids, so nothing holds one across ticks.
+var _candidate_pool: Array[GSNpcSenses.Candidate] = []
 var _burning_buf: Array = []
 var _melting_next: Dictionary = {}
 
@@ -404,6 +407,7 @@ func _carry_riders() -> void:
 ## The players as perception candidates. See [member npc_candidates].
 func _rebuild_npc_candidates() -> void:
 	npc_candidates.clear()
+	var used := 0
 
 	for id in players:
 		var player: PlaylotPlayer = players[id]
@@ -413,9 +417,8 @@ func _rebuild_npc_candidates() -> void:
 		# sight — and it is a number this game already has.
 		var loudness := player.speed() * 0.9
 
-		npc_candidates.append(
-			GSNpcSenses.Candidate.new(id, player.global_position, &"player", loudness)
-		)
+		npc_candidates.append(_pooled_candidate(used, id, player.global_position, &"player", loudness))
+		used += 1
 
 		# The armed NPCs see the players and each other: a soldier on `hostile` and a rebel on `player` are candidates for one
 		# another and the senses skip the perceiver's own faction, so a rebel never picks a player. Older entities keep [member npc_candidates].
@@ -425,10 +428,26 @@ func _rebuild_npc_candidates() -> void:
 		if not is_instance_valid(entity):
 			continue
 
-		var faction := StringName(entity.call("tune_string", &"faction", "hostile"))
-		npc_candidates_all.append(GSNpcSenses.Candidate.new(
-			npc_id_of(entity), (entity as Node3D).global_position, faction, 0.0
+		var npc_entity := entity as PlaylotEntity
+		if npc_entity == null:
+			continue
+		npc_candidates_all.append(_pooled_candidate(
+			used, npc_id_of(entity), npc_entity.global_position, npc_entity.senses_faction(), 0.0
 		))
+		used += 1
+
+
+## Candidate [param index] of [member _candidate_pool], grown on first use and overwritten with these values.
+func _pooled_candidate(index: int, id: StringName, at: Vector3, faction: StringName,
+		loudness: float) -> GSNpcSenses.Candidate:
+	if index >= _candidate_pool.size():
+		_candidate_pool.append(GSNpcSenses.Candidate.new())
+	var cand := _candidate_pool[index]
+	cand.id = id
+	cand.position = at
+	cand.faction = faction
+	cand.loudness = loudness
+	return cand
 
 
 func register_waypoint(entity: Node) -> void:

@@ -57,6 +57,9 @@ var age: float = 0.0
 ## What gs-npc [i]does[/i] own here is the half that was wrong: perception. See
 ## [member Playlot.npc_senses].
 var npc: GSNpcInstance = null
+## [method senses_faction]'s cache and the definition it was read from.
+var _faction_def: GSPropDef = null
+var _faction: StringName = &""
 
 
 # --- Called by Playlot ---------------------------------------------------
@@ -109,12 +112,22 @@ func _make_npc() -> GSNpcInstance:
 ## Re-reads the perception numbers from `def.meta` after a profile edit. Health and speed are read
 ## from `meta` by each brain as it runs; a spawned NPC keeps the health it has.
 func re_apply() -> void:
+	_faction_def = null
 	if npc == null or npc.def == null:
 		return
 	npc.def.sight_range = tune(&"sight", npc.def.sight_range)
 	npc.def.sight_half_angle_deg = tune(&"sight_angle", npc.def.sight_half_angle_deg)
 	npc.def.hearing_range = tune(&"hearing", npc.def.hearing_range)
 	npc.def.meta = def.meta.duplicate(true) if def != null else {}
+
+
+## The faction the senses see this entity as: `meta.faction`, `hostile` when unset. Read once per definition and again
+## after [method re_apply], because the candidate list asks for it every tick.
+func senses_faction() -> StringName:
+	if _faction_def != def or def == null:
+		_faction = StringName(tune_string(&"faction", "hostile"))
+		_faction_def = def
+	return _faction
 
 
 ## One simulated tick. Called by [Playlot], at the game's tick rate.
