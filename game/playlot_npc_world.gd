@@ -6,8 +6,11 @@ extends Node
 ## `GSNpcSpawner` and asks it four things by name — `now`, `candidate_position`,
 ## `npcs_near`, `path_toward` — never by type. The sandbox's NPCs are props first (budgeted,
 ## undoable, punt-able) and are deliberately not spawned by gs-npc, so this answers the
-## same four questions from the Playlot instead. The squads, the sounds and the server's
-## NPC skill hang off it as metadata, where the brain looks for them.
+## same four questions from the Playlot instead, plus `all_npcs`, so gs-npc-ai's `GSNpcAiCrowd`
+## spaces the brains from one native grid a tick, not a `npcs_near` scan per NPC. The squads,
+## the sounds and the server's NPC skill hang off it as metadata, where the brain looks for them.
+
+const PlaylotEntity := preload("entities/playlot_entity.gd")
 
 var game: Node = null
 
@@ -26,6 +29,36 @@ func now() -> float:
 ## [param fallback] when it is gone.
 func candidate_position(id: StringName, fallback: Vector3 = Vector3.ZERO) -> Vector3:
 	return game.call("candidate_position", id, fallback) if game != null else fallback
+
+
+## Every armed NPC as a gs-npc instance, for gs-npc-ai's [GSNpcAiCrowd]: asked once a tick (when
+## [method now] moves). Refills one array in place, so the tick allocates nothing; callers only read it.
+func all_npcs() -> Array[GSNpcInstance]:
+	_all.clear()
+
+	for entry: Variant in _armed_list():
+		if not is_instance_valid(entry):
+			continue
+
+		var entity := entry as PlaylotEntity
+
+		if entity != null and entity.npc != null:
+			_all.append(entity.npc)
+
+	return _all
+
+
+## The game's `armed_npcs`, looked up once per game: the game edits that one array in place.
+func _armed_list() -> Array:  # perf-lint: allow untyped_array the game's own armed_npcs, untyped there
+	if _armed_of != game:
+		_armed_of = game
+		_armed = game.get(&"armed_npcs") if game != null else []  # perf-lint: allow dynamic_call once per game, then cached
+	return _armed
+
+
+var _all: Array[GSNpcInstance] = []
+var _armed: Array = []  # perf-lint: allow untyped_array the game's own armed_npcs, untyped there
+var _armed_of: Node = null
 
 
 ## The armed NPCs within [param radius] of [param point], as gs-npc instances.

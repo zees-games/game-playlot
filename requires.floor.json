@@ -11,6 +11,7 @@
     "natural_disasters": 1,
     "gs_player_char": 34,
     "gs_player_controller": 39,
-    "gs_props": 9
+    "gs_props": 9,
+    "gs_npc_ai": 8
   }
 }
