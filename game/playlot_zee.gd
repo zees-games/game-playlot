@@ -80,6 +80,8 @@ static var force_absent := false
 static var _present := -1
 ## Zee scripts by path relative to [constant ZEE_DIR].
 static var _scripts: Dictionary = {}
+## Zee's rig script ([constant PROBE]), held by [method is_rig]; null until first asked or without zee.
+static var _probe: Script = null
 
 
 # Presence
@@ -97,6 +99,7 @@ static func available() -> bool:
 static func reset() -> void:
 	force_absent = false
 	_present = -1
+	_probe = null
 	_scripts.clear()
 	_catalogue = null
 	_with_packs = null
@@ -148,7 +151,19 @@ static func extends_zee(x: Variant, rel: String) -> bool:
 
 ## Whether [param x] is a live weapon rig.
 static func is_rig(x: Variant) -> bool:
-	return extends_zee(x, PROBE)
+	if not (x is Object) or not is_instance_valid(x):
+		return false
+	# The probe script is held, so the dozens of rig checks an NPC's tick makes cost a script walk, not a path lookup each.
+	if _probe == null:
+		_probe = zee_script(PROBE)
+		if _probe == null:
+			return false
+	var s := (x as Object).get_script() as Script
+	while s != null:
+		if s == _probe:
+			return true
+		s = s.get_base_script()
+	return false
 
 
 ## [param node]'s `zee_rig`, when it is a live rig; else null.

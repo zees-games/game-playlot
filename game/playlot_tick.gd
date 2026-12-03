@@ -335,14 +335,22 @@ func _liquid_tick(step: float) -> void:
 			var _gone := props.remove(instance_id, GSPropSpawner.REASON_CLEANUP)
 
 
+## Gravity and the material lookup [method _float_props] hands GSPropBuoyancy, made once.
+var _buoyancy_gravity: float = -1.0
+var _buoyancy_surface: Callable
+
+
 ## Buoyancy and drag on every loose prop in a liquid, on the authority (props are not predicted), by [GSPropBuoyancy]. Density is
 ## the catalogue's `density` when given (rock, concrete: the catalogue's masses are tuned for a physics gun and a 900 kg boulder
 ## works out lighter than water), else mass over volume.
 func _float_props(step: float) -> void:
 	if liquids.is_empty():
 		return
-	var gravity := float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
-	var surface := func(material: Variant) -> Variant: return PlaylotMaterials.surface(String(material))
+	if _buoyancy_gravity < 0.0:
+		_buoyancy_gravity = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
+		_buoyancy_surface = func(material: Variant) -> Variant: return PlaylotMaterials.surface(String(material))
+	var gravity := _buoyancy_gravity
+	var surface := _buoyancy_surface
 	for prop: GSPropInstance in PlaylotProp.live(props):
 		var body := prop.node as RigidBody3D
 		if body == null or body.freeze or not body.is_inside_tree() or prop.held_by != &"":
