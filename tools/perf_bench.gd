@@ -42,6 +42,12 @@ func _select(_game: Object) -> void:
 	if map != "" and map != "pg_flatgrass":
 		var changed: GSResult = await pg.call("change_map", StringName(map))
 		say("change_map %s: %s" % [map, "ok" if changed.ok else changed.error.message])
+		if not changed.ok:
+			# A map the catalogue lacks (a checkout or box without the git-ignored `maps/custom` link to playlot-maps, a typo) would
+			# bench pg_flatgrass under the asked name: the base's WRONG MAP check cannot see it (Playlot's game has no `map`).
+			say("NO SUCH MAP: %s is not in the catalogue (maps/custom not linked to playlot-maps?); not recording" % map)
+			get_tree().quit(4)
+			return
 		await wait(3.0)
 		player = client.get("player")
 		await _wait_world(pg)
