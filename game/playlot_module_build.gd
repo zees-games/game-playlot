@@ -266,9 +266,9 @@ const NEEDS_WEAPON_LEVEL := 71
 
 func _addon_floor_gap() -> String:
 	if GSAddonApi.build_level("gs_core") < NEEDS_CORE_LEVEL:
-		return "gs-core API %d is older than the %d Playlot needs" % [GSAddonApi.build_level("gs_core"), NEEDS_CORE_LEVEL]
+		return "gs-core API %d is older than the %d Playlot needs" % [GSAddonApi.build_level("gs_core"), NEEDS_CORE_LEVEL]  # perf-lint: allow string_build refusal message, once at build
 	if GSAddonApi.build_level("gs_weapon") < NEEDS_WEAPON_LEVEL:
-		return "gs-weapon API %d is older than the %d Playlot needs" % [GSAddonApi.build_level("gs_weapon"), NEEDS_WEAPON_LEVEL]
+		return "gs-weapon API %d is older than the %d Playlot needs" % [GSAddonApi.build_level("gs_weapon"), NEEDS_WEAPON_LEVEL]  # perf-lint: allow string_build refusal message, once at build
 	return ""
 
 
