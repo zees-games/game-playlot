@@ -5,7 +5,6 @@ var _entity_buf: Array[PlaylotEntity] = []
 ## The senses candidates, reused tick to tick: [method _rebuild_npc_candidates] rewrites them in place. The senses
 ## read them inside one update_target and keep only ids, so nothing holds one across ticks.
 var _candidate_pool: Array[GSNpcSenses.Candidate] = []
-var _burning_buf: Array = []
 var _melting_next: Dictionary = {}
 
 func _ready() -> void:
@@ -290,13 +289,8 @@ func _liquid_tick(step: float) -> void:
 
 	_float_props(step)
 
-	var burning := _burning_buf
-	burning.clear()
-	for liquid: Dictionary in liquids:
-		var s := PlaylotMaterials.surface(String(liquid["material"]))
-		if s != null and s.hazard_damage > 0.0:
-			burning.append([liquid["box"] as AABB, s.hazard_damage])
-	if burning.is_empty():
+	var lava := _lava_of_liquids()
+	if lava.boxes.is_empty():
 		return
 
 	for id: StringName in players.keys():
@@ -304,19 +298,18 @@ func _liquid_tick(step: float) -> void:
 		if player == null or player.riding:
 			continue
 		var feet := player.controller.state.position + Vector3.UP * 0.1
-		for each: Array in burning:
-			if not (each[0] as AABB).has_point(feet):
-				continue
-			var hurt := hazard_hurt.is_valid() and bool(hazard_hurt.call(id, float(each[1]) * step))
-			if not hurt:
-				spawn_player(id)
-			break
+		var in_lava := lava.first_near(feet, 0.0)
+		if in_lava < 0:
+			continue
+		var hurt := hazard_hurt.is_valid() and bool(hazard_hurt.call(id, _lava_damage[in_lava] * step))
+		if not hurt:
+			spawn_player(id)
 
 	# Once a prop has touched lava it is burning, and goes MELT_SECONDS later whether or not it
 	# bounced clear in between: a timer reset by every bounce let a light crate ride a lava lake.
 	var still := _melting_next
 	still.clear()
-	for prop: GSPropInstance in PlaylotProp.live(props):
+	for prop: GSPropInstance in props.live_props():
 		var node := prop.node as Node3D
 		if node == null or not prop.is_alive():
 			continue
@@ -326,16 +319,40 @@ func _liquid_tick(step: float) -> void:
 				# Its underside in the lava, not its centre: a crate floats on lava (it is denser than wood) and a centre test let one
 				# ride a lava lake for ever. A light one floats by millimetres, so the bottom is asked of the lava grown a little.
 		var underside := node.global_position - Vector3.UP * _half_height_of(prop)
-		for each: Array in burning:
-			if (each[0] as AABB).grow(0.1).has_point(underside):
-				still[prop.instance_id] = float(_melting.get(prop.instance_id, 0.0)) + step
-				break
+		if lava.first_near(underside, 0.1) >= 0:
+			still[prop.instance_id] = step
 	_melting_next = _melting
 	_melting = still
 	for instance_id: int in still.keys():
 		if float(still[instance_id]) >= MELT_SECONDS:
 			_melting.erase(instance_id)
 			var _gone := props.remove(instance_id, GSPropSpawner.REASON_CLEANUP)
+
+
+## The burning liquids (lava) of [member liquids], on their own grid and in list order, rebuilt only when the list is replaced:
+## [method _liquid_tick] once walked every liquid to pick these out, into a fresh array, every tick.
+var _lava_index: GSLiquidIndex = null
+## Each [member _lava_index] box's damage per second, by box index.
+var _lava_damage := PackedFloat64Array()
+var _lava_source: Array = []  # perf-lint: allow untyped_array the host's own liquids list, kept to compare by identity
+var _lava_source_size := -1
+
+
+## [member _lava_index] for the current [member liquids], rebuilt when the list was replaced.
+func _lava_of_liquids() -> GSLiquidIndex:
+	if _lava_index != null and is_same(_lava_source, liquids) and _lava_source_size == liquids.size():
+		return _lava_index
+	var burning: Array[Dictionary]  # rebuilt only when the host replaces its liquids list
+	_lava_damage = PackedFloat64Array()
+	for liquid: Dictionary in liquids:
+		var s := PlaylotMaterials.surface(String(liquid["material"]))
+		if s != null and s.hazard_damage > 0.0:
+			burning.append(liquid)
+			var _added := _lava_damage.push_back(s.hazard_damage)
+	_lava_index = GSLiquidIndex.new(burning, 0.1)
+	_lava_source = liquids
+	_lava_source_size = liquids.size()
+	return _lava_index
 
 
 ## Gravity and the material lookup [method _float_props] hands GSPropBuoyancy, made once.
@@ -363,7 +380,7 @@ func _float_props(step: float) -> void:
 	var index := _liquid_index
 	var gravity := _buoyancy_gravity
 	var surface := _buoyancy_surface
-	var live := PlaylotProp.live(props)
+	var live := props.live_props()
 	if _dry_sleepers.size() > live.size() + 64:
 		_dry_sleepers.clear()  # removed props' entries, dropped now and then rather than tracked
 	for prop: GSPropInstance in live:

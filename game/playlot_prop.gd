@@ -265,20 +265,6 @@ func set_tint(colour: Color) -> void:
 # cylinder in the menu because both read `meta` through here — and a second copy of
 # "what does meta mean" is a second thing that can disagree with the first.
 
-## Every live prop, for loops that run each tick or frame. gs-props 10 caches the list ([code]live_props[/code], rebuilt only
-## after a spawn, a removal or a body leaving the tree); [method GSPropSpawner.all_props] copies it and asks every prop
-## [code]is_alive[/code] on each call, which was 0.3 ms a frame on a 60-prop pile. Read-only: never append to the result.
-static var _has_live_props: bool = GSAddonApi.build_level("gs_props") >= 10
-
-
-static func live(spawner: GSPropSpawner) -> Array[GSPropInstance]:
-	if _has_live_props:
-		# Untyped only so this parses against gs-props 9; becomes spawner.live_props() once requires.floor.json asks gs_props 10.
-		var bridge: Variant = spawner
-		return bridge.live_props()
-	return spawner.all_props()
-
-
 static func shape_of(p_def: GSPropDef) -> Shape:
 	match str(p_def.meta.get("shape", "box")).to_lower():
 		"sphere":

@@ -336,7 +336,7 @@ func _present_splashes() -> void:
 	now.clear()
 	for id: Variant in playlot.players:
 		_splash_check(playlot.players[id] as Node3D, now)
-	for prop: GSPropInstance in PlaylotProp.live(playlot.props):
+	for prop: GSPropInstance in playlot.props.live_props():
 		_splash_check(prop.node as Node3D, now)
 	if bridge != null:
 		var nets := bridge._prop_nets
