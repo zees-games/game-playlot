@@ -258,7 +258,24 @@ func _build_extras() -> GSResult:
 
 # --- Chat, voice and votes -------------------------------------------------
 
+## The addon levels requires.floor.json promises this game runs on, asked of the host so the floor is enforced (the audit wants a build_level call per floored addon).
+## Playlot calls gs_core 58 and gs_weapon 71 code unguarded, so a host below either is refused with a clear message rather than failing on a missing class.
+const NEEDS_CORE_LEVEL := 58
+const NEEDS_WEAPON_LEVEL := 71
+
+
+func _addon_floor_gap() -> String:
+	if GSAddonApi.build_level("gs_core") < NEEDS_CORE_LEVEL:
+		return "gs-core API %d is older than the %d Playlot needs" % [GSAddonApi.build_level("gs_core"), NEEDS_CORE_LEVEL]
+	if GSAddonApi.build_level("gs_weapon") < NEEDS_WEAPON_LEVEL:
+		return "gs-weapon API %d is older than the %d Playlot needs" % [GSAddonApi.build_level("gs_weapon"), NEEDS_WEAPON_LEVEL]
+	return ""
+
+
 func _build_netcode() -> GSResult:
+	var gap := _addon_floor_gap()
+	if not gap.is_empty():
+		return GSResult.fail(GSError.CODE_INTERNAL, gap)
 	net = GSNetManager.new()
 	net.name = "Net"
 	net.is_server = true
