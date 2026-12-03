@@ -328,6 +328,8 @@ func _present_splashes() -> void:
 		_wet.clear()
 		return
 	# Two dictionaries swapped each frame and no list of bodies: this ran every frame and its allocations were half its cost.
+	if not is_same(playlot.liquids, _wet_src) or _wet_boxes.size() != playlot.liquids.size():
+		_rebuild_wet_boxes()
 	var now := _wet_next
 	now.clear()
 	for id: Variant in playlot.players:
@@ -351,18 +353,29 @@ func _splash_check(body: Node3D, now: Dictionary[int, bool]) -> void:
 		return
 	var key := body.get_instance_id()
 	# A sleeping body the physics moves (not a frozen mirror placed by the net) has not moved since it was last asked: its answer stands.
-	if body is RigidBody3D and (body as RigidBody3D).sleeping and not (body as RigidBody3D).freeze and _wet.has(key):
+	var rigid := body as RigidBody3D
+	if rigid != null and rigid.sleeping and not rigid.freeze and _wet.has(key):
 		now[key] = _wet[key]
 		return
 	var at := body.global_position
 	var surface := NAN
-	for liquid: Dictionary in playlot.liquids:
-		# Half a metre over the surface counts: a crate floats with its centre above the
-		# water, and asked of the box itself it never went in, so nothing ever splashed.
-		var box: AABB = liquid["box"]
-		if AABB(box.position, box.size + Vector3(0.0, 0.5, 0.0)).has_point(at):
-			surface = box.end.y
+	# Half a metre over the surface counts (boxes are grown once in _rebuild_wet_boxes): a crate floats with its centre above the
+	# water, and asked of the box itself it never went in, so nothing ever splashed.
+	for i: int in _wet_boxes.size():
+		if _wet_boxes[i].has_point(at):
+			surface = _wet_tops[i]
 			break
 	now[key] = not is_nan(surface)
 	if not is_nan(surface) and _wet.has(key) and not bool(_wet[key]):
 		presentation.on_splash(Vector3(at.x, surface, at.z))
+
+
+## The liquids' boxes grown half a metre upward for the splash test, and their surface heights, so the per-body check builds nothing.
+func _rebuild_wet_boxes() -> void:
+	_wet_src = playlot.liquids
+	_wet_boxes.clear()
+	_wet_tops.clear()
+	for liquid: Dictionary in playlot.liquids:
+		var box: AABB = liquid["box"]
+		_wet_boxes.append(AABB(box.position, box.size + Vector3(0.0, 0.5, 0.0)))
+		_wet_tops.append(box.end.y)
