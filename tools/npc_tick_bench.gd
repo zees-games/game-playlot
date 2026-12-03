@@ -4,11 +4,9 @@ const Playlot := preload("../game/playlot.gd")
 const PlaylotConfig := preload("../game/playlot_config.gd")
 const PlaylotZee := preload("../game/playlot_zee.gd")
 
-## An armed NPC's server tick split into its parts: the senses, the brain's think and the weapon drive, timed per soldier
-## on 8 soldiers and 8 rebels fighting each other and a player on pg_flatgrass. The soldiers are taken out of the game's own
-## tick (`_dead`, so shots do not kill them either) and this scene drives the same three calls in the same order.
-## Run: godot --headless --path . res://tools/npc_tick_bench.tscn [-- --frames N]
-## Prints per-soldier-tick medians and means in microseconds; a measurement, never a gate.
+## An armed NPC's server tick split into senses, think and weapon drive, per soldier, on soldiers and rebels fighting on
+## pg_flatgrass; the soldiers are taken out of the game's tick (`_dead`) and driven here in the same order.
+## Run: godot --headless --path . res://tools/npc_tick_bench.tscn [-- --frames N]. A measurement, never a gate.
 
 var _game: Playlot = null
 
@@ -57,12 +55,19 @@ func _run() -> void:
 
 	for body in bodies:
 		body.set("_dead", true)
+	var delta := 1.0 / float(Engine.physics_ticks_per_second)
+	await _time_ticks(bodies, frames, delta)
+	await _time_think(bodies, frames / 2, delta)
+	_time_calls(bodies[0], delta)
+	get_tree().quit(0)
 
+
+## The whole armed-NPC tick per soldier: senses, think, weapon drive.
+func _time_ticks(bodies: Array[Node], frames: int, delta: float) -> void:
 	var senses: Array[int] = []
 	var think: Array[int] = []
 	var drive: Array[int] = []
 	var whole: Array[int] = []
-	var delta := 1.0 / float(Engine.physics_ticks_per_second)
 	for _f in range(frames):
 		await get_tree().physics_frame
 		for body in bodies:
@@ -89,12 +94,14 @@ func _run() -> void:
 	print("npc_tick_bench: means, us: senses %.2f think %.2f drive %.2f whole %.2f" % [
 		_mean(senses), _mean(think), _mean(drive), _mean(whole)])
 
+
+func _time_think(bodies: Array[Node], frames: int, delta: float) -> void:
 	# The think itself, in the brain's own order (Playlot runs no scheduler): clock + character, senses, tree, machine.
 	var advance: Array[int] = []
 	var sense: Array[int] = []
 	var tree_tick: Array[int] = []
 	var machine_tick: Array[int] = []
-	for _f in range(frames / 2):
+	for _f in range(frames):
 		await get_tree().physics_frame
 		for body in bodies:
 			if not is_instance_valid(body):
@@ -127,8 +134,9 @@ func _run() -> void:
 	print("npc_tick_bench: think split, mean us: advance %.2f sense %.2f tree %.2f machine %.2f" % [
 		_mean(advance), _mean(sense), _mean(tree_tick), _mean(machine_tick)])
 
-	# Per call, the helpers the tick makes many of.
-	var body0: Node = bodies[0]
+
+## Per call, the helpers the tick makes many of, and the leaves a fighting soldier runs every think.
+func _time_calls(body0: Node, delta: float) -> void:
 	var brain0: Object = body0.get("brain")
 	var rig: Node = body0.get("zee_rig")
 	const N := 20000
@@ -142,7 +150,12 @@ func _run() -> void:
 	var def_ns := float(Time.get_ticks_usec() - t) * 1000.0 / N
 	print("npc_tick_bench: per call, ns: _is_melee %.0f current_def %.0f" % [melee_ns, def_ns])
 
-	# The leaves a fighting soldier runs every think, per call (side effects and all: the run is over).
+	_time_leaves(brain0, body0, delta)
+
+
+## The leaves, per call (side effects and all: the run is over).
+func _time_leaves(brain0: Object, body0: Node, delta: float) -> void:
+	var t := 0
 	var ctx0: Object = brain0.get("context")
 	var muzzle: Vector3 = body0.call("muzzle")
 	var leaves := {
@@ -169,7 +182,6 @@ func _run() -> void:
 			fn.call()
 		line += " %s %.0f" % [leaf, float(Time.get_ticks_usec() - t) * 1000.0 / 2000.0]
 	print(line, " (target %s)" % String(brain0.get("npc").get("target_id")))
-	get_tree().quit(0)
 
 
 static func _median(values: Array[int]) -> float:

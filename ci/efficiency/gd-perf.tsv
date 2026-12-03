@@ -1102,8 +1102,6 @@ game/playlot_tick.gd::_half_height_of::dynamic_call	1
 game/playlot_tick.gd::_liquid_tick::alloc	1
 game/playlot_tick.gd::_liquid_tick::dynamic_call	1
 game/playlot_tick.gd::_physics_process::alloc	1
-game/playlot_tick.gd::_rebuild_npc_candidates::alloc	1
-game/playlot_tick.gd::_rebuild_npc_candidates::dynamic_call	1
 game/playlot_tick.gd::_simulate_players::dynamic_call	1
 game/playlot_tick.gd::_simulate_tick::dynamic_call	1
 game/playlot_tick.gd::_swing_doors::untyped_array	1
