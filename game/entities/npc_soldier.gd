@@ -42,12 +42,15 @@ var _hands: Node3D = null
 var _held_trigger: bool = false
 var _dead: bool = false
 
-## The rig [method _drive_weapon] last resolved and its arsenal, resolved again only when the rig in its hands changes: the
-## tick reads the definition straight from the arsenal instead of a script walk and a dynamic call per question.
-var _drive_rig: Node = null
+## The rig [method _drive_weapon] last resolved (for [member _resolved_for]) and its arsenal, resolved again only when the
+## rig in hand changes; the tick calls it through gs-weapon's typed [GSWeaponRig] (API 75), never by name.
+## [member _named_rig] is a rig from a zee older than API 18, driven by name through [method PlaylotZee.simulate].
+var _drive_rig: GSWeaponRig = null
+var _named_rig: Node = null
+var _resolved_for: Node = null
 var _arsenal: GSWeaponArsenal = null
 
-## The command handed to the rig, reused every tick. The rig keeps a copy of the last one (`duplicate_command`), never this object.
+## The command handed to the rig, reused every tick. The rig keeps its own copy of the last one, never this object.
 var _command := GSWeaponCommand.new()
 
 
@@ -164,19 +167,24 @@ var idle_ticks: int = 0
 
 ## Resolves [member _drive_rig] and [member _arsenal] again when [member zee_rig] is not the rig they were resolved for.
 func _refresh_rig() -> void:
-	if zee_rig == _drive_rig and (_drive_rig == null or is_instance_valid(_drive_rig)):
+	if zee_rig == _resolved_for and (_resolved_for == null or is_instance_valid(_resolved_for)):
 		return
-	_drive_rig = zee_rig if PlaylotZee.is_rig(zee_rig) else null
-	_arsenal = PlaylotZee.arsenal_of(_drive_rig)
+	_resolved_for = zee_rig if is_armed() else null
+	var live := _resolved_for if PlaylotZee.is_rig(_resolved_for) else null
+	_drive_rig = live as GSWeaponRig
+	_named_rig = live if _drive_rig == null else null
+	_arsenal = PlaylotZee.arsenal_of(live)
 
 
 func _drive_weapon() -> void:
 	_refresh_rig()
 	var rig := _drive_rig
 	var arsenal := _arsenal
-	if rig == null:
+	if rig == null and _named_rig == null:
 		return
-	var def := arsenal.current_def() if arsenal != null else null
+	# One slot read gives both the definition and the magazine.
+	var slot := arsenal.current() if arsenal != null else null
+	var def := slot.def if slot != null else null
 	var fire := brain.wants_fire
 
 	var command := _command
@@ -185,7 +193,6 @@ func _drive_weapon() -> void:
 	# every other tick. An automatic one simply fires at its own rate while held.
 	var automatic := def != null and (def.fire_mode == GSWeaponDef.Fire.AUTO or def.fire_mode == GSWeaponDef.Fire.HOLD)
 	var press := fire and not (_held_trigger and not automatic)
-	var slot := arsenal.current() if arsenal != null else null
 	command.set_button(GSWeaponCommand.BUTTON_ATTACK, press)
 	command.set_button(GSWeaponCommand.BUTTON_RELOAD, slot != null and def != null and def.ammo_type != &"" and slot.magazine_empty())
 	command.slot = def.slot if def != null else 0
@@ -193,8 +200,8 @@ func _drive_weapon() -> void:
 
 	# Nothing pressed, nothing pressed last tick, nothing under way: exactly the rig's own test for its idle tick, which reads no context.
 	# Handing it none skips the muzzle, the context and the wall-barrel rays (most of an armed NPC's tick) on a tick no shot can leave; a server rig has no view, so the idle tick changes the same state the full one would.
-	if idle_rig_ticks and rig.is_ready() and arsenal != null and arsenal.is_idle_for(command, rig.get(&"_previous_command")):
-		var _idle: Variant = rig.call(&"simulate_tick", command, game.current_tick())
+	if idle_rig_ticks and rig != null and rig.would_idle(command):
+		var _idle := rig.simulate_tick(command, game.current_tick())
 		idle_ticks += 1
 		_top_up(arsenal, def)
 		return
@@ -210,7 +217,7 @@ func _drive_weapon() -> void:
 	ctx.entity = game.npc_entity_id(self)
 	ctx.authority = true
 
-	var outcome := rig.call(&"simulate_tick", command, ctx.tick, ctx) as GSWeaponOutcome
+	var outcome := rig.simulate_tick(command, ctx.tick, ctx) if rig != null else PlaylotZee.simulate(_named_rig, command, ctx.tick, ctx)
 
 	if outcome != null and outcome.used:
 		game.npc_shots_fired(self, outcome)

@@ -153,6 +153,9 @@ static func extends_zee(x: Variant, rel: String) -> bool:
 static func is_rig(x: Variant) -> bool:
 	if not (x is Object) or not is_instance_valid(x):
 		return false
+	# A rig from zee API 18 on is gs-weapon's typed GSWeaponRig: one class test, no script walk.
+	if x is GSWeaponRig:
+		return true
 	# The probe script is held, so the dozens of rig checks an NPC's tick makes cost a script walk, not a path lookup each.
 	if _probe == null:
 		_probe = zee_script(PROBE)
@@ -455,6 +458,8 @@ static func disarm(player: Node) -> void:
 
 ## The rig's arsenal, or null.
 static func arsenal_of(rig: Variant) -> GSWeaponArsenal:
+	if rig is Object and is_instance_valid(rig) and rig is GSWeaponRig:
+		return (rig as GSWeaponRig).arsenal
 	if not is_rig(rig):
 		return null
 	var arsenal: Variant = (rig as Object).get(&"arsenal")
@@ -463,6 +468,8 @@ static func arsenal_of(rig: Variant) -> GSWeaponArsenal:
 
 ## The definition the rig holds, or null.
 static func current_def(rig: Variant) -> GSWeaponDef:
+	if rig is Object and is_instance_valid(rig) and rig is GSWeaponRig:
+		return (rig as GSWeaponRig).current_def()
 	if not is_rig(rig):
 		return null
 	var def: Variant = (rig as Object).call(&"current_def")
@@ -471,6 +478,9 @@ static func current_def(rig: Variant) -> GSWeaponDef:
 
 ## One tick of [param rig] (`simulate_tick`), or null when it is no rig.
 static func simulate(rig: Variant, command: GSWeaponCommand, tick: int, ctx: Variant = null) -> GSWeaponOutcome:
+	# Typed (gs-weapon API 75, zee API 18): a direct call. A rig from an older zee is still called by name below.
+	if rig is Object and is_instance_valid(rig) and rig is GSWeaponRig:
+		return (rig as GSWeaponRig).simulate_tick(command, tick, ctx as GSWeaponContext)
 	if not is_rig(rig):
 		return null
 	var outcome: Variant
