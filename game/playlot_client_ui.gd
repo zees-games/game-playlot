@@ -39,37 +39,15 @@ func _present_view_arms(delta: float) -> void:
 ## Your own gun in your own hand. In first person the view model on the avatar's arms IS the gun, so
 ## the third-person copy on the body only casts its shadow: drawn, its barrel showed under the view
 ## model as a second gun (the long sniper most of all). Third person and everybody else see it whole.
-## The held meshes are found again only when the model, its weapon ([member PlaylotZee.Art.equip_serial]) or the
-## mode changes, and every [member own_held_rescan_frames] frames besides: the tree walk every frame was this
-## function's whole cost (about 0.3 ms a frame under -d, pgc_town 2026-12-03).
 func _present_own_held() -> void:
 	var held: Variant = player.zee_world if player != null else null
 	if not (held is Node3D) or not is_instance_valid(held):
-		_own_held_for = null
 		return
 	var mode := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if player.body_shown() \
 		else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-	_own_held_age += 1
-	if held == _own_held_for and PlaylotZee.Art.equip_serial == _own_held_serial and mode == _own_held_mode \
-			and (own_held_rescan_frames <= 0 or _own_held_age < own_held_rescan_frames):
-		return
-	_own_held_for = held
-	_own_held_serial = PlaylotZee.Art.equip_serial
-	_own_held_mode = mode
-	_own_held_age = 0
 	for mesh in (held as Node3D).find_children("*", "GeometryInstance3D", true, false):
-		var geometry := mesh as GeometryInstance3D
-		if geometry.cast_shadow != mode:
-			geometry.cast_shadow = mode
-
-
-## Frames between safety re-reads of your held gun's meshes when nothing says they changed; 0 re-reads only on a change.
-static var own_held_rescan_frames: int = 30
-
-var _own_held_for: Variant = null
-var _own_held_serial: int = -1
-var _own_held_mode: int = -1
-var _own_held_age: int = 0
+		if (mesh as GeometryInstance3D).cast_shadow != mode:
+			(mesh as GeometryInstance3D).cast_shadow = mode
 
 
 func _on_menu_action_chosen(id: StringName) -> void:

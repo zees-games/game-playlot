@@ -7,10 +7,6 @@ const PlaylotWeaponDef := preload("weapons/playlot_weapon_def.gd")
 ## Zee's art, models and sounds, when the player has zee: the held gun others see, the first-person hands, the scope, the art table, the ads rules and the shot sounds.
 ## Reached as `PlaylotZee.Art`; like the rest of [code]playlot_zee.gd[/code] it loads zee by path after the presence check and answers null, empty or nothing without it.
 
-## Bumped each time [method show_held] equips a world model (the same node is reused across weapons), so the client
-## re-reads its own held meshes only when they can have changed. Global: an equip is rare, a needless rescan is cheap.
-static var equip_serial: int = 0
-
 ## What everybody else sees in [param player]'s hands: [param def]'s gun, or nothing. Zee's world model on the character's `right_hand` mount, built on a CLIENT from the server's WEAPON event, so a remote player's gun is drawn,
 ## kicks when [PlaylotPlayerNet]'s fire counter moves, and goes when they put it away. Idempotent: the same weapon twice keeps the model it has. Nothing without zee.
 static func show_held(player: Node, def: PlaylotWeaponDef) -> void:
@@ -44,7 +40,6 @@ static func show_held(player: Node, def: PlaylotWeaponDef) -> void:
 		player.set("zee_world", model)
 
 	var _equipped: Variant = model.equip(art)
-	equip_serial += 1
 
 
 ## A fresh world model (a [Node3D]), or null.
