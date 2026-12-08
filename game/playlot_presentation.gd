@@ -589,7 +589,8 @@ func on_beacon(at: Vector3) -> int:
 
 ## A utility grenade's cloud, fire or blind; the blind is the local player's, so [param info]'s victim is 0.
 func on_grenade_fx(info: Dictionary) -> void:
-	var _shown := AwGrenadeFx.show(fx, get_tree(), info, 0)
+	if GSAddonApi.build_level("fc_weapons") >= GRENADE_FX_LEVEL:
+		var _shown := AwGrenadeFx.show(fx, get_tree(), info, 0)
 
 
 func on_wave_incoming() -> void:

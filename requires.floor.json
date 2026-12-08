@@ -12,6 +12,7 @@
     "gs_player_char": 34,
     "gs_player_controller": 39,
     "gs_props": 13,
-    "gs_npc_ai": 8
+    "gs_npc_ai": 8,
+    "fc_weapons": 56
   }
 }

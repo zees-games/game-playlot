@@ -18,6 +18,8 @@ const PlaylotProjectiles := preload("playlot_projectiles.gd")
 const CHANNEL := "playlot.presentation"
 
 const SCHEMA_VERSION := 1
+## fc_weapons' grenade effects (AwGrenadeFx) as they are from API level 56, the floor in requires.floor.json.
+const GRENADE_FX_LEVEL := 56
 const SOUND_DIR := "res://audio"
 
 ## Where the player's settings document lives. Only a suite or a render tool changes it,
@@ -508,7 +510,8 @@ static func fx_catalogue() -> GSFxCatalogue:
 	wave.flash_decay_ms = 450
 	c.add(wave)
 
-	AwGrenadeFx.add_defs(c)
+	if GSAddonApi.build_level("fc_weapons") >= GRENADE_FX_LEVEL:
+		AwGrenadeFx.add_defs(c)
 
 	return c
 

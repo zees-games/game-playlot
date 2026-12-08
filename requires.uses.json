@@ -1,4 +1,4 @@
 {
   "format": 1,
-  "uses": ["fc_weapons", "natural_disasters"]
+  "uses": ["natural_disasters"]
 }
