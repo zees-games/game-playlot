@@ -263,3 +263,16 @@ A model dropped into `user://props/` appears in the Q menu with no code ([docs/s
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## Status: work in progress
+
+Playlot is still a big work in progress and in active development. A lot of features work, but it is not ready for general release or use yet: expect rough edges, crashes and breaking changes. No dates are promised. The game and GameSpice already form a very large codebase (this repository alone has roughly 72k lines of GDScript, built on roughly 63 GameSpice addons, and there are many more games), and that size is a big part of why things take time to finish and polish.
+
+| Works today | Not ready yet |
+| --- | --- |
+| Sandbox building with props, a spawn menu (hold Q), NPCs and weapons | Needs the GameSpice addons: the repository alone does not run, use [gs-bootstrap](https://github.com/gamespice-platform/bootstrap) to link them (without them Godot fails on press play) |
+| Physics and gravity guns | Maps (playlot-maps) are still being converted and polished |
+| Local online play and a dedicated server (`./game.sh online`, `./game.sh server`) |  |
+| A full headless test suite (`./game.sh test`) |  |
+
+Report problems on the [issue tracker](https://github.com/zees-games/game-playlot/issues).
