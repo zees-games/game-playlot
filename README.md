@@ -29,6 +29,50 @@ Playlot belongs to Zee's Games, a collection of open source multiplayer games on
 </tr>
 </table>
 
+## Download / Getting started
+
+The easiest path will be the bundled build on the [Releases page](https://github.com/zees-games/game-playlot/releases). A bundled build is coming with the next release; until the Releases page lists one, use the developer path below.
+
+1. Install [Godot 4.7](https://godotengine.org/download).
+2. Download the release zip from the Releases page and unzip it.
+3. Open the project in Godot and press play.
+
+### For developers: GameSpice bootstrap
+
+You need [Godot 4.7](https://godotengine.org/download). The game uses many GameSpice addons, each in its own repository. The easiest way to get everything is [gs-bootstrap](https://github.com/gamespice-platform/bootstrap), which clones each project and links the addons into it:
+
+```bash
+git clone https://github.com/gamespice-platform/bootstrap.git
+cd gs-bootstrap
+./bootstrap.sh
+cd projects/game-playlot
+./game.sh
+```
+
+On Windows, run `bootstrap.ps1` instead and open the project in Godot.
+
+| Command | What it does |
+| --- | --- |
+| `./game.sh` | Play offline, in a window |
+| `./game.sh online` | Start a local server and the browser client, and print the link to open |
+| `./game.sh online down` | Stop them |
+| `./game.sh server` | Start a local dedicated server only |
+| `./game.sh test` | Check every script and run every test suite |
+| `./game.sh shot` | Save a screenshot to `screenshots/` |
+| `./game.sh help` | List all options |
+
+`online` and `server` use [gs-server-deploy](https://github.com/gamespice-platform/server-deploy), which bootstrap clones next to this project. Run its `./setup.sh` once first.
+
+## What works today
+
+| Feature | State |
+| --- | --- |
+| Sandbox building with props and the spawn menu (hold Q) | works |
+| NPCs and weapons, physics and gravity guns | works |
+| Local online play and dedicated server | works |
+| Maps from playlot-maps | partial |
+| Headless test suite (`./game.sh test`) | works |
+
 ## How it plays
 
 Hold **Q** to open the spawn menu. Clicking something spawns it, and the menu stays open so you can keep building. Press `/` to search.
@@ -90,32 +134,6 @@ Every key can be rebound under Controls in the menu.
 | F6 / F7 / F8 | Admins and staff: NPC and weapon workbench, spawn point editing |
 | H | Help: what the game is and every key as you have it bound |
 | Esc | Release the mouse; press again for the menu |
-
-## Getting started
-
-You need [Godot 4.7](https://godotengine.org/download). The game uses many GameSpice addons, each in its own repository. The easiest way to get everything is [gs-bootstrap](https://github.com/gamespice-platform/bootstrap), which clones each project and links the addons into it:
-
-```bash
-git clone https://github.com/gamespice-platform/bootstrap.git
-cd gs-bootstrap
-./bootstrap.sh
-cd projects/game-playlot
-./game.sh
-```
-
-On Windows, run `bootstrap.ps1` instead and open the project in Godot.
-
-| Command | What it does |
-| --- | --- |
-| `./game.sh` | Play offline, in a window |
-| `./game.sh online` | Start a local server and the browser client, and print the link to open |
-| `./game.sh online down` | Stop them |
-| `./game.sh server` | Start a local dedicated server only |
-| `./game.sh test` | Check every script and run every test suite |
-| `./game.sh shot` | Save a screenshot to `screenshots/` |
-| `./game.sh help` | List all options |
-
-`online` and `server` use [gs-server-deploy](https://github.com/gamespice-platform/server-deploy), which bootstrap clones next to this project. Run its `./setup.sh` once first.
 
 ## Running a server
 
@@ -244,6 +262,17 @@ The other games run on the same GameSpice addons, so they show what the platform
 
 Every game, its maps and its servers: [zeesgames.com](https://zeesgames.com).
 
+## Status
+
+Playlot is still a big work in progress and in active development. A lot of it works (see above), but it is not ready for general release or use yet: expect rough edges, crashes and breaking changes. No dates are promised. The game and GameSpice already form a very large codebase (this repository alone has roughly 72k lines of GDScript, built on roughly 63 GameSpice addons, and there are many more games), and that size is a big part of why things take time to finish and polish.
+
+| Not ready yet |
+| --- |
+| Needs the GameSpice addons: the repository alone does not run, use [gs-bootstrap](https://github.com/gamespice-platform/bootstrap) to link them (without them Godot fails on press play) |
+| Maps (playlot-maps) are still being converted and polished |
+
+Report problems on the [issue tracker](https://github.com/zees-games/game-playlot/issues).
+
 ## Credits
 
 | Asset | Author / source | License |
@@ -263,16 +292,3 @@ A model dropped into `user://props/` appears in the Q menu with no code ([docs/s
 ## License
 
 MIT. See [LICENSE](LICENSE).
-
-## Status: work in progress
-
-Playlot is still a big work in progress and in active development. A lot of features work, but it is not ready for general release or use yet: expect rough edges, crashes and breaking changes. No dates are promised. The game and GameSpice already form a very large codebase (this repository alone has roughly 72k lines of GDScript, built on roughly 63 GameSpice addons, and there are many more games), and that size is a big part of why things take time to finish and polish.
-
-| Works today | Not ready yet |
-| --- | --- |
-| Sandbox building with props, a spawn menu (hold Q), NPCs and weapons | Needs the GameSpice addons: the repository alone does not run, use [gs-bootstrap](https://github.com/gamespice-platform/bootstrap) to link them (without them Godot fails on press play) |
-| Physics and gravity guns | Maps (playlot-maps) are still being converted and polished |
-| Local online play and a dedicated server (`./game.sh online`, `./game.sh server`) |  |
-| A full headless test suite (`./game.sh test`) |  |
-
-Report problems on the [issue tracker](https://github.com/zees-games/game-playlot/issues).
