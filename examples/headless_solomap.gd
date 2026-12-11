@@ -7,8 +7,8 @@ extends GSGameCheckSuite
 const Playlot := preload("../game/playlot.gd")
 const PlaylotConfig := preload("../game/playlot_config.gd")
 
-const CHECKS := 29
-const SECTIONS := 4
+const CHECKS := 33
+const SECTIONS := 5
 
 ## A map document in a directory standing in for a mounted pack's `maps/`.
 const PACK_MAPS := "res://examples/fixtures/maps"
@@ -56,6 +56,33 @@ class FakeSoloOnDemand:
 		dirs = PackedStringArray([PACK_MAPS])
 		maps_changed.emit()
 		return GSResult.success("gamemann/%s@1.0.0" % id)
+
+
+## The shell as it was on the web with a pack published before the rename: the download mounts the pack under its manifest's
+## `mount_root` (`res://dot_cloud/...`), which is not the root the shell records, so `map_dirs` never lists it. Only the content
+## index, fed by the mount as gs-cloud does, knows where it went.
+class FakeSoloElsewhere:
+	extends Node
+	signal maps_changed()
+	var start_map: StringName = &""
+	var rows: Array = []
+	var index := GSContentIndex.new()
+
+	func map_dirs(_subdir: String) -> PackedStringArray:
+		return PackedStringArray()
+
+	func available_maps() -> Array:
+		return rows.duplicate(true)
+
+	func fetch_map(id: StringName) -> GSResult:
+		await Engine.get_main_loop().process_frame
+		var _added := index.add_pack({
+			"content_id": "gamemann/%s" % id, "version": "1.0.3", "prefix": PACK_MAPS.get_base_dir(),
+			"provides": {"entries": [{"id": String(id), "kind": "map", "map_kind": "sandbox", "scene": "maps/%s.json" % id}]},
+			"session": GSContentIndex.SESSION_SOLO, "source": "game",
+		})
+		maps_changed.emit()
+		return GSResult.success("gamemann/%s@1.0.3" % id)
 
 
 ## gs-cloud as a map loader finds it, with the map's pack already mounted: ensure() fetches nothing.
@@ -106,6 +133,7 @@ func _run() -> void:
 
 	await _test_on_demand()
 	await _test_late_listing()
+	await _test_mounted_elsewhere()
 	_test_content_maps()
 	_report_sections(SECTIONS, SECTIONS, SECTIONS, CHECKS)
 
@@ -147,6 +175,23 @@ func _test_late_listing() -> void:
 	host.rows = [_brushes_row()]
 	host.maps_changed.emit()
 	_check(Playlot.needs_download(game.maps.catalogue.get_map(PACK_MAP)), "maps_changed brings the listed map in, not downloaded")
+	await _drop(game, host)
+
+
+## A downloaded pack the host's folders miss (sweep 0.1.44, pgc_asheville@1.0.3 mounted at res://dot_cloud/...) is still found:
+## the content index has the prefix it really mounted at, so the switch goes through instead of "the map was not in it".
+func _test_mounted_elsewhere() -> void:
+	print("== a download mounted outside the host's map folders is found through the content index")
+	var host := FakeSoloElsewhere.new()
+	host.rows = [_brushes_row()]
+	add_child(host)
+	var game := await _boot_game(host)
+	game.solo_index = host.index
+	_check(Playlot.needs_download(game.maps.catalogue.get_map(PACK_MAP)), "the map is listed, not downloaded")
+	var got: GSResult = await game.change_map(PACK_MAP)
+	_check(got.ok, "picking it downloads and changes, though map_dirs never lists the pack", str(got.error))
+	_check(game.maps.current != null and game.maps.current.id == PACK_MAP, "the player is on it")
+	_check(not Playlot.needs_download(game.maps.catalogue.get_map(PACK_MAP)), "the pack's document replaced the placeholder")
 	await _drop(game, host)
 
 

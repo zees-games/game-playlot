@@ -47,6 +47,7 @@ What counts as a climb is `PlaylotMap.climb_limit()` (apex × 0.9), not the 1.15
 | The shell lists every map in `playlot-maps`' manifest (`gs_solo.available_maps()`), answer Yes or No | `add_solo_available` in `game/playlot_world_maps.gd` |
 | Not-downloaded maps show "not downloaded" in the map menu and stay out of the rotation | `needs_download`, `map_menu_rows` |
 | Picking one downloads it (`gs_solo.fetch_map`, the shell's progress panel), then changes to it | `change_map` / `download_map` in `game/playlot_world.gd` |
+| The fetched document is found in the host's `map_dirs`, or where the content index says the pack mounted (a pack published before the rename mounts under `res://dot_cloud/`, a root the shell does not record) | `_reread_solo_maps`, `adopt_indexed_downloads` |
 | A failed download or load releases the loading cover and says so; picking again retries | `_wire_gate_to_maps` (`change_failed`) |
 | "Download all maps" stays on the game menu's Maps page | gs-server-deploy `TmcSoloMaps` |
 

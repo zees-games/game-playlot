@@ -638,8 +638,12 @@ func add_map_directory(dir: String) -> int:
 	return added
 
 
+## The content index [method _reread_solo_maps] asks where a fetched pack mounted; null is the shared one (a suite sets its own).
+var solo_index: GSContentIndex = null
+
+
 ## The host's mounted map folders again: a downloaded map's document replaces its placeholder, new documents join, and the
-## rotation is rebuilt by [method add_map_directory].
+## rotation is rebuilt by [method add_map_directory]; a fetched pack outside those folders is found through the content index.
 func _reread_solo_maps() -> void:
 	if maps == null or maps.catalogue == null:
 		return
@@ -649,6 +653,11 @@ func _reread_solo_maps() -> void:
 			if file.ends_with(".json") and needs_download(maps.catalogue.get_map(id)):
 				var _gone := maps.catalogue.remove(id)
 		var _added := add_map_directory(dir)
+	# A fetched pack the host's folders miss (it mounted under another root) is found where the content index says it is.
+	if adopt_indexed_downloads(maps.catalogue, solo_index if solo_index != null else GSContentIndex.shared()) > 0:
+		maps.rotation = GSMapRotation.of(maps.catalogue)
+		maps.rotation.cooldown = 1
+		apply_rotation()
 	# The shell lists the packs' maps after the game started: they join the list here.
 	var _listed := add_solo_available(maps.catalogue)
 

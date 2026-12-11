@@ -228,6 +228,30 @@ static func add_solo_available(catalogue: GSMapCatalogue) -> int:
 	return added
 
 
+## Replaces each placeholder of [method add_solo_available] whose pack [param index] says is mounted with the pack's own document,
+## found at the entry's `scene` resolved onto the prefix the pack really mounted at. The host's `map_dirs` can miss a fetched pack:
+## the shell records `res://gs_cloud/<id>/<version>`, but a pack published before the rename mounts under its manifest's
+## `mount_root` (`res://dot_cloud/...`), and that switch failed with "the map was not in it". Returns how many were replaced.
+static func adopt_indexed_downloads(catalogue: GSMapCatalogue, index: GSContentIndex) -> int:
+	if catalogue == null or index == null:
+		return 0
+	var adopted := 0
+	for entry in index.entries(&"map", GSContentIndex.SESSION_SOLO):
+		# The entry's String id goes straight to the catalogue (an interned lookup); the only StringName kept is the made map's own.
+		if not needs_download(catalogue.get_map(entry.id)):
+			continue
+		var path := entry.path("scene")
+		if not path.ends_with(".json") or not FileAccess.file_exists(path):
+			continue
+		var made := doc_map(path)
+		if made == null or made.id != entry.id:
+			continue
+		var _gone := catalogue.remove(made.id)
+		if catalogue.add(made).ok:
+			adopted += 1
+	return adopted
+
+
 ## True for a map listed by [method add_solo_available] that is not downloaded yet.
 static func needs_download(map: GSMapDef) -> bool:
 	return map != null and bool(map.meta.get("download", false))
