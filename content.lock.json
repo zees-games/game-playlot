@@ -7,17 +7,17 @@
 			"id": "gamemann/game-playlot",
 			"into": "",
 			"kind": "pack",
-			"manifest_sha256": "056d09d3e857b5801342f9cd965e607f4566638c49e3468feeb95a0cf9611e42",
+			"manifest_sha256": "6fd7ef4b3c4f3428801de67ebe550f6579d4f701fc91fe9e45fda8650d1ef566",
 			"optional": false,
-			"version": "0.1.43"
+			"version": "0.1.44"
 		},
 		{
 			"id": "gamemann/game-playlot",
 			"into": "",
 			"kind": "pack",
-			"manifest_sha256": "056d09d3e857b5801342f9cd965e607f4566638c49e3468feeb95a0cf9611e42",
+			"manifest_sha256": "6fd7ef4b3c4f3428801de67ebe550f6579d4f701fc91fe9e45fda8650d1ef566",
 			"optional": false,
-			"version": "0.1.43"
+			"version": "0.1.44"
 		}
 	]
 }
