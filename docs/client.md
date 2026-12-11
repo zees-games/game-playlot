@@ -127,7 +127,7 @@ Every UI change wants a frame rendered and looked at; no assertion sees a 0 × 0
 
 ## M, the map menu
 
-M is gs-menu's map menu (`PlaylotBindings.MAP` is `gs_menu_maps`, still stored as `bind_map`): solo `PlaylotClient.map_menu_rows()` lists the catalogue (custom and delivered maps included) and `change_from_menu()` changes through `Playlot.change_map`; on a server gs-vote's map menu changes through `game.change_map` for the owner's `sv_map_menu_flag` and gives anybody else a vote. No other row may default to M; `headless_playlot` and `dedicated` check it.
+M is gs-menu's map menu (`PlaylotBindings.MAP` is `gs_menu_maps`, still stored as `bind_map`): solo `PlaylotClient.map_menu_rows()` lists the catalogue (custom and delivered maps included) and `change_from_menu()` changes through `Playlot.change_map`; on a server gs-vote's map menu changes through `game.change_map` for the owner's `sv_map_menu_flag` and gives anybody else a vote. No other row may default to M; `headless_playlot` and `dedicated` check it. The console's `solo_map <id>` (`PlaylotPresentation._on_solo_map_command`) is the same solo pick typed, refused when connected; gs-server-deploy's live sweep types it to change maps a, b, a in the web match and waits for each `map ready` line (`headless_presentation` checks the command, `headless_playlot` a real switch there and back).
 
 ## The load gate
 

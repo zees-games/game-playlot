@@ -16,7 +16,7 @@ extends "res://examples/headless_presentation_chat_and_touch.gd"
 ## Exits non-zero on any failure.
 
 
-const CHECKS := 191
+const CHECKS := 195
 const SECTIONS := 21
 
 ## The player's own settings directory as it was before this run: every file's name,

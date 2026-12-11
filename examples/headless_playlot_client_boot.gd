@@ -1,4 +1,4 @@
-extends "res://examples/headless_playlot_collision_audit_and_materials.gd"
+extends "res://examples/headless_playlot_solo_map.gd"
 
 const PlaylotViewGrip := preload("res://game/playlot_view_grip.gd")
 
@@ -760,9 +760,11 @@ func _test_the_client_boots_13() -> void:
 	_check(_tcb_client.edit_target == null and (_tcb_edited == null or (_tcb_edited.node as Node).get_node_or_null("EditSelection") == null),
 		"right click lets go, and the box goes with it")
 	_tcb_client._set_tool(&"phys")
+	await _solo_map_switches_maps(_tcb_client)
 
 	_tcb_client.queue_free()
 
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_done()
+

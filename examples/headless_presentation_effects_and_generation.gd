@@ -596,8 +596,33 @@ func _test_console() -> void:
 		"a credential never reaches the scrollback"
 	)
 
+	# `solo_map <id>` is what gs-server-deploy's live sweep types to change maps in the web match (no server console there).
+	_check(p.console.all_names().has("solo_map"), "`solo_map` is a console command")
+	var stub := _SoloMapClient.new()
+	p.client = stub
+	p.console.submit("solo_map")
+	_check(stub.asked.is_empty() and p.console.buffer.to_text().contains("usage: solo_map"), "a bare solo_map prints its usage")
+	p.console.submit("solo_map pgc_balkans")
+	_check(stub.asked == [&"pgc_balkans"], "solo_map changes the map the way M does (%s)" % str(stub.asked))
+	stub.bridge = Node.new()
+	p.console.submit("solo_map pgc_asheville")
+	_check(stub.asked.size() == 1, "connected, solo_map refuses: the server changes the map")
+	stub.bridge.free()
+	p.client = null
+	stub.free()
+
 	p.queue_free()
 	_done()
+
+
+## Stands in for the client: records the M menu's map picks; [member bridge] non-null is connected.
+class _SoloMapClient extends Node:
+	var bridge: Node = null
+	var asked: Array[StringName] = []
+
+	func change_from_menu(id: StringName) -> GSResult:
+		asked.append(id)
+		return GSResult.success(id)
 
 
 func _section(title: String) -> void:
