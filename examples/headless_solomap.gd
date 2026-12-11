@@ -7,12 +7,16 @@ extends GSGameCheckSuite
 const Playlot := preload("../game/playlot.gd")
 const PlaylotConfig := preload("../game/playlot_config.gd")
 
-const CHECKS := 33
-const SECTIONS := 5
+const CHECKS := 42
+const SECTIONS := 6
 
 ## A map document in a directory standing in for a mounted pack's `maps/`.
 const PACK_MAPS := "res://examples/fixtures/maps"
 const PACK_MAP := &"pg_brushes"
+## Where gs-cloud mounted pgc_asheville@1.0.3 on the web: `res://<manifest mount_root>/<content_id>/<version>`.
+## Its document under an id of its own (the real one is in a linked maps/custom, which would answer for it).
+const ASHEVILLE := &"pgc_asheville_copy"
+const ASHEVILLE_PREFIX := "res://examples/fixtures/dot_cloud/gamemann/pgc_asheville/1.0.3"
 
 
 ## The shell's solo host as the game sees it, before `start_map` existed.
@@ -67,6 +71,10 @@ class FakeSoloElsewhere:
 	var start_map: StringName = &""
 	var rows: Array = []
 	var index := GSContentIndex.new()
+	## Where the fetched pack mounts and what its manifest provides; empty = the fixture maps folder and one bare entry.
+	var prefix := ""
+	var provides: Dictionary = {}
+	var version := "1.0.3"
 
 	func map_dirs(_subdir: String) -> PackedStringArray:
 		return PackedStringArray()
@@ -76,13 +84,14 @@ class FakeSoloElsewhere:
 
 	func fetch_map(id: StringName) -> GSResult:
 		await Engine.get_main_loop().process_frame
+		var bare := {"entries": [{"id": String(id), "kind": "map", "map_kind": "sandbox", "scene": "maps/%s.json" % id}]}
 		var _added := index.add_pack({
-			"content_id": "gamemann/%s" % id, "version": "1.0.3", "prefix": PACK_MAPS.get_base_dir(),
-			"provides": {"entries": [{"id": String(id), "kind": "map", "map_kind": "sandbox", "scene": "maps/%s.json" % id}]},
+			"content_id": "gamemann/%s" % id, "version": version, "prefix": prefix if prefix != "" else PACK_MAPS.get_base_dir(),
+			"provides": provides if not provides.is_empty() else bare,
 			"session": GSContentIndex.SESSION_SOLO, "source": "game",
 		})
 		maps_changed.emit()
-		return GSResult.success("gamemann/%s@1.0.3" % id)
+		return GSResult.success("gamemann/%s@%s" % [id, version])
 
 
 ## gs-cloud as a map loader finds it, with the map's pack already mounted: ensure() fetches nothing.
@@ -134,6 +143,7 @@ func _run() -> void:
 	await _test_on_demand()
 	await _test_late_listing()
 	await _test_mounted_elsewhere()
+	await _test_real_asheville_shape()
 	_test_content_maps()
 	_report_sections(SECTIONS, SECTIONS, SECTIONS, CHECKS)
 
@@ -193,6 +203,38 @@ func _test_mounted_elsewhere() -> void:
 	_check(game.maps.current != null and game.maps.current.id == PACK_MAP, "the player is on it")
 	_check(not Playlot.needs_download(game.maps.catalogue.get_map(PACK_MAP)), "the pack's document replaced the placeholder")
 	await _drop(game, host)
+
+
+## The live failure (shell 20261211-0601, "the download finished but the map was not in it") with the real pack's shape:
+## pgc_asheville@1.0.3's manifest `provides` verbatim, its mount prefix under the manifest's `mount_root` (`dot_cloud`), and a
+## trimmed copy of its document (renamed [constant ASHEVILLE]). The same pack with no `scene` in its entry, and with no entry
+## at all, is found by its prefix.
+func _test_real_asheville_shape() -> void:
+	print("== the real pgc_asheville pack shape: found through the index, and through the pack's prefix without an entry")
+	var real_entry := {"id": String(ASHEVILLE), "kind": "map", "map_kind": "sandbox", "name": "Asheville", "scene": "maps/%s.json" % ASHEVILLE}
+	var no_scene := real_entry.duplicate()
+	no_scene.erase("scene")
+	var shapes := [[real_entry], [no_scene], []]
+	var labels := ["its real entry", "an entry without scene", "no entry at all"]
+	for i in shapes.size():
+		var host := FakeSoloElsewhere.new()
+		host.rows = [{"id": String(ASHEVILLE), "name": "Asheville", "map_kind": "sandbox", "pack": "gamemann/playlot-maps", "key": "gamemann/pgc_asheville"}]
+		host.prefix = ASHEVILLE_PREFIX
+		host.provides = {
+			"categories": [], "entries": shapes[i], "games": ["gamemann/game-playground"], "kinds": ["map"],
+			"runs_code": false, "schema": 1, "title": "Asheville",
+		}
+		add_child(host)
+		var game := await _boot_game(host)
+		game.solo_index = host.index
+		var def: GSMapDef = game.maps.catalogue.get_map(ASHEVILLE)
+		_check(Playlot.needs_download(def), "the map is listed, not downloaded (%s)" % labels[i])
+		var got: GSResult = await game.download_map(def)
+		_check(got.ok, "its download is found at %s (%s)" % [ASHEVILLE_PREFIX, labels[i]], str(got.error))
+		var made: GSMapDef = game.maps.catalogue.get_map(ASHEVILLE)
+		_check(made != null and not Playlot.needs_download(made) and made.display_name == "Asheville" and made.id == ASHEVILLE,
+			"the pack's own document replaced the placeholder (%s)" % labels[i], str(made.meta if made != null else null))
+		await _drop(game, host)
 
 
 ## A map followed from the content index (its scene a `maps/<id>.json` document) is built by pg_data, and a mounted pack loads

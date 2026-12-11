@@ -249,6 +249,35 @@ static func adopt_indexed_downloads(catalogue: GSMapCatalogue, index: GSContentI
 		var _gone := catalogue.remove(made.id)
 		if catalogue.add(made).ok:
 			adopted += 1
+	return adopted + _load_from_pack_prefixes(catalogue, index)
+
+
+## The fallback of [method adopt_indexed_downloads] for a pack whose entry names no usable `scene` (or none at all): each solo pack's
+## mount prefix is asked for `maps/<id>.json` of every placeholder still waiting, and the document is taken when its own id agrees.
+static func _load_from_pack_prefixes(catalogue: GSMapCatalogue, index: GSContentIndex) -> int:
+	var waiting: Array[GSMapDef] = []
+	for map in catalogue.maps:
+		if needs_download(map):
+			waiting.append(map)
+	if waiting.is_empty():
+		return 0
+	var adopted := 0
+	for pack in index.packs(GSContentIndex.SESSION_SOLO):
+		var prefix := str(pack.get("prefix", ""))
+		if prefix == "":
+			continue
+		for map in waiting:
+			if not needs_download(catalogue.get_map(map.id)):
+				continue
+			var path := prefix.path_join("maps").path_join(String(map.id) + ".json")
+			if not FileAccess.file_exists(path):
+				continue
+			var made := doc_map(path)
+			if made == null or made.id != map.id:
+				continue
+			var _gone := catalogue.remove(made.id)
+			if catalogue.add(made).ok:
+				adopted += 1
 	return adopted
 
 
