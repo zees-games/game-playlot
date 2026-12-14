@@ -86,7 +86,9 @@ var net: GSNetManager = null
 var bridge: PlaylotNetBridge = null
 var player: PlaylotPlayer = null
 var hud: PlaylotHud = null
-## Takes maps dropped on the window or the executable (a GSMapDropIntake); null on a gs-map older than API 26.
+## Takes maps dropped on the window or the executable, and chosen from the menu's "Import a map" row (gs-map's GSMapImport); null on a gs-map older than API 52.
+var map_import: GSMapImport = null
+## [member map_import]'s intake (a GSMapDropIntake).
 var map_drop: Node = null
 
 ## The client half of chat: the channels, the history, the unread counts and the gap

@@ -4,7 +4,7 @@ extends RefCounted
 ## A Garry's Mod map (a `.bsp`, a Workshop `.gma`, or a folder holding one) is claimed too: one PLAYLOT has a conversion of is that map (gm_fork is pgc_fork, entry `source_map` set), any other is refused with what to drop instead. Anything else is refused out loud.
 
 const CHANNEL := "playlot.map_drop"
-const NEEDS_LEVEL := 26
+const NEEDS_LEVEL := 52
 const INTAKE_SCRIPT := "res://addons/gs_map/core/gs_map_drop_intake.gd"
 const DATA_MAP_SCRIPT := "res://maps/pg_data.gd"
 ## The map document kinds taken: the name from before the Playlot rename (what maps are written
@@ -16,22 +16,23 @@ const PlaylotPaths := preload("../playlot_paths.gd")
 const TAKES := "a PLAYLOT map .json, or a folder or .zip of them"
 
 
-## Adds the intake under [param parent], watching its window, and hands it the command line (a drop on the executable).
+## Adds gs-map's [GSMapImport] under [param parent] (the window drop intake, the picker, the status line) with this game's
+## acceptor, and hands it the command line (a drop on the executable).
 ## [param on_result] gets each drop's result dictionary. [param converted] is `func(source: String) -> Dictionary`, the
-## `{id, title}` of the map converted from a Source map, or empty. Null, with a warning, on a gs-map older than API 26.
-static func attach(parent: Node, into: String, taken: Callable, on_result: Callable, converted: Callable = Callable()) -> Node:
+## `{id, title}` of the map converted from a Source map, or empty. Null, with a warning, on a gs-map older than API 52.
+static func attach(parent: Node, into: String, taken: Callable, on_result: Callable, converted: Callable = Callable()) -> GSMapImport:
 	if GSAddonApi.build_level("gs_map") < NEEDS_LEVEL or not ResourceLoader.exists(INTAKE_SCRIPT):
 		GSLog.warn(CHANNEL, "dropped maps are off: this build's gs-map is older than API %d" % NEEDS_LEVEL)
 		return null
-	var intake: Node = load(INTAKE_SCRIPT).new()
-	intake.name = "MapDrop"
-	intake.set(&"into", into)
-	intake.call(&"add_acceptor", TAKES, func(path: String, to: String) -> Dictionary:
-		return accept(path, to, int(intake.get(&"search_depth")), taken, converted))
-	var _c := intake.connect(&"handled", on_result)
-	parent.add_child(intake)
-	var _r: Dictionary = intake.call(&"take_cmdline", drop_args(cmdline()), false)
-	return intake
+	var importer := GSMapImport.install(parent, false)
+	importer.show_status = false
+	var intake := importer.intake
+	intake.into = into
+	intake.add_acceptor(TAKES, func(path: String, to: String) -> Dictionary:
+		return accept(path, to, intake.search_depth, taken, converted))
+	var _c := intake.handled.connect(on_result)
+	var _r: Dictionary = intake.take_cmdline(drop_args(cmdline()), false)
+	return importer
 
 
 ## The process's arguments, the engine's and the user's.

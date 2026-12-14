@@ -124,11 +124,12 @@ func _test_intake() -> void:
 	var results: Array = []
 	var holder := Node.new()
 	add_child(holder)
-	var intake := PlaylotMapDrop.attach(holder, _into(), func(_id: StringName) -> String: return "",
+	var importer := PlaylotMapDrop.attach(holder, _into(), func(_id: StringName) -> String: return "",
 			func(r: Dictionary) -> void: results.append(r))
-	if not _check(intake != null, "the intake is attached on gs-map API 26"):
+	if not _check(importer != null, "the importer is attached on gs-map API 52"):
 		holder.free()
 		return
+	var intake: Node = importer.intake
 	_check(results.is_empty(), "a start with no paths handles nothing")
 	var out := _outside()
 	var refused: Dictionary = intake.call(&"handle", PackedStringArray([out.path_join("notes.txt")]), "window")

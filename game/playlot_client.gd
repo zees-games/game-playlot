@@ -128,9 +128,17 @@ func _ready() -> void:
 	_build_screens()
 	_wire_presentation()
 	# Last: a drop on the executable is handled now, and its notice needs the HUD and a loaded map.
-	map_drop = PlaylotMapDrop.attach(self, Playlot.USER_MAPS_DIR, _map_id_taken, _on_maps_dropped, _map_converted_from)
+	_install_map_import()
 
 	set_process(true)
+
+
+## gs-map's drop intake and the menu's "Import a map" row; a drop on the executable is handled at once.
+func _install_map_import() -> void:
+	map_import = PlaylotMapDrop.attach(self, Playlot.USER_MAPS_DIR, _map_id_taken, _on_maps_dropped, _map_converted_from)
+	if map_import != null:
+		map_drop = map_import.intake
+		var _row := GSMapImport.add_menu_row(game_menu, map_import)
 
 
 ## Map directories of the content packs the server's game names (playlot-maps), mounted by now.
