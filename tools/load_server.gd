@@ -43,6 +43,26 @@ func _arg(name: String, fallback: String) -> String:
 	return args[i + 1] if i >= 0 and i + 1 < args.size() else fallback
 
 
+## `--cvars a=1,b=2` sets cvars and `--waves 1` turns the NPC waves on, so a bench can measure the NPC cost (for one, `npc_lod=1` against 0).
+func _apply_bench_options() -> void:
+	for pair: String in _arg("--cvars", "").split(",", false):
+		var kv := pair.split("=", false, 1)
+		var cv: GSConVar = server.console.find_cvar(kv[0]) if kv.size() == 2 else null
+		if cv != null:
+			cv.set_value(kv[1])
+		else:
+			push_warning("load_server: no cvar for '%s'" % pair)
+	var waves: Object = module.get("waves") if module != null else null
+	if _arg("--waves", "0") == "1" and waves != null:
+		waves.call("set_enabled", true)
+
+
+func _start_clocks() -> void:
+	_second_at = Time.get_ticks_msec() / 1000.0
+	_cpu_last = _cpu_seconds()
+	_wall_last = _second_at
+
+
 func _run() -> void:
 	var dir := ProjectSettings.globalize_path("user://load_server")
 	GSPaths.remove_tree(dir)
@@ -108,12 +128,11 @@ func _run() -> void:
 		if far_every > 1 and tuned.interest is GSNetInterestDistance:
 			(tuned.interest as GSNetInterestDistance).far_every = far_every
 			(tuned.interest as GSNetInterestDistance).far_distance = float(_arg("--far-distance", "40"))
+	_apply_bench_options()
 	var cvar: GSConVar = server.console.find_cvar("sv_maxplayers")
 	print("load_server: module loaded=%s port=%d slots=%d sv_maxplayers=%s" % [
 		loaded.ok, config.port, slots, cvar.get_int() if cvar != null else "?"])
-	_second_at = Time.get_ticks_msec() / 1000.0
-	_cpu_last = _cpu_seconds()
-	_wall_last = _second_at
+	_start_clocks()
 	# `--swarm N --run S`: this scene alone is the whole measurement (one job a box can be handed): it starts the swarm of N clients
 	# as a child process, runs S seconds and quits, so tools/load100.sh's two processes are not needed.
 	var swarm_n := int(_arg("--swarm", "0"))
