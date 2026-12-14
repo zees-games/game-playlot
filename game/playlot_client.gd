@@ -121,8 +121,6 @@ func _ready() -> void:
 		# server's HIT event does (`_build_netcode`), and this world decides nothing.
 		playlot.hit_landed.connect(_on_offline_hit)
 	_sync_hud()
-	# Without the weapons pack (uninstalled, or not downloaded yet) the player spawns and walks with the toys only, and is told so.
-	hud.set_pack_notice(PlaylotZee.missing_notice())
 
 	# After the HUD, because for a CanvasItem tree order is draw order and a menu
 	# that renders under the speedometer is one whose bottom row cannot be clicked.

@@ -70,6 +70,8 @@ func _on_menu_action_chosen(id: StringName) -> void:
 func _sync_hud() -> void:
 	if hud != null:
 		hud.set_tool(_tool_name(), selected_prop)
+		# Without the weapons pack (uninstalled, or not downloaded yet) the player spawns and walks with the toys only, and is told so.
+		hud.set_pack_notice(PlaylotZee.missing_notice())
 
 
 ## The phone's controls over the HUD (gs-mobile's overlay, shown on a touch device only). Fire and alt are the click's two buttons; Q is the
