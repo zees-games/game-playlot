@@ -281,6 +281,13 @@ static func _load_from_pack_prefixes(catalogue: GSMapCatalogue, index: GSContent
 	return adopted
 
 
+## Whether a solo picker lists [param map]: every enabled map, the ones [method add_solo_available] listed but the player has not
+## downloaded yet included. [method GSMapCatalogue.available] is the rotation's list and leaves those out (they are not in the
+## rotation until picked), so a picker built on it showed only the built-in maps and none of the playlot-maps pack.
+static func is_listed(map: GSMapDef) -> bool:
+	return map != null and map.enabled and map.available_for_players(0)
+
+
 ## True for a map listed by [method add_solo_available] that is not downloaded yet.
 static func needs_download(map: GSMapDef) -> bool:
 	return map != null and bool(map.meta.get("download", false))

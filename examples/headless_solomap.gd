@@ -7,7 +7,7 @@ extends GSGameCheckSuite
 const Playlot := preload("../game/playlot.gd")
 const PlaylotConfig := preload("../game/playlot_config.gd")
 
-const CHECKS := 42
+const CHECKS := 43
 const SECTIONS := 6
 
 ## A map document in a directory standing in for a mounted pack's `maps/`.
@@ -162,6 +162,7 @@ func _test_on_demand() -> void:
 	var def: GSMapDef = game.maps.catalogue.get_map(PACK_MAP)
 	_check(def != null and Playlot.needs_download(def), "a map no pack is mounted for is listed, marked not downloaded")
 	_check(def != null and not def.in_rotation, "and is kept out of the rotation until it is")
+	_check(def != null and Playlot.is_listed(def), "but the picker lists it, so the pack's maps show in Change map")
 	var failed := []
 	game.maps.change_failed.connect(func(m: GSMapDef, why: String) -> void: failed.append([m.id, why]))
 	var first: GSResult = await game.change_map(PACK_MAP)

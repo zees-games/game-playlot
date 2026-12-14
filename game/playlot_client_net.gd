@@ -579,7 +579,9 @@ func map_menu_rows() -> Array:
 	if playlot == null or playlot.maps == null or playlot.maps.catalogue == null:
 		return out
 	var here := playlot.maps.current.id if playlot.maps.current != null else &""
-	for def in playlot.maps.catalogue.available():
+	for def in playlot.maps.catalogue.maps:
+		if not Playlot.is_listed(def):
+			continue
 		# A listed map not downloaded yet says so; picking it downloads it (Playlot.change_map).
 		var detail := "not downloaded" if Playlot.needs_download(def) else ("tier %d" % def.tier if def.tier > 0 else "")
 		out.append({"id": String(def.id), "name": def.name_or_id(), "mode": String(def.kind).capitalize(),
