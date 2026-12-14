@@ -14,6 +14,8 @@ var _held_meshes: Array[GeometryInstance3D] = []
 var _held_seen_id := 0
 var _held_seen_mode: GeometryInstance3D.ShadowCastingSetting = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 var _held_rescan_in := 0.0
+var _arms_has_fov := 0
+var _arms_fov_set := 0.0
 
 
 func _present_view_arms(delta: float) -> void:
@@ -30,17 +32,31 @@ func _present_view_arms(delta: float) -> void:
 		# The weapon to the avatar's hand, not the hand to the weapon; sights up, the art's own aim hold.
 		hands.position = hand_seat_offset * (1.0 - hands.aim_fraction())
 	arms_pivot.visible = first and (hands == null or not hands.is_scoped())
-	arms_pivot.global_position = camera.global_position
-	arms_pivot.global_rotation = Vector3(0.0, camera.global_rotation.y, 0.0)
+	# One transform write, not a position write then a rotation write (each re-derives the global transform).
+	var cam_xf: Transform3D = camera.global_transform
+	arms_pivot.global_transform = Transform3D(Basis(Vector3.UP, cam_xf.basis.get_euler().y), cam_xf.origin)
 	_dress_view_arms()
 	var worn := _worn_device()
 	# Only the bracelet's own view goes through the arms' lens: a zee weapon in the hands is not lensed itself.
-	if "hands_fov" in view_arms:
-		view_arms.set("hands_fov", float(worn.get(&"hands_fov")) if worn != null and worn == toy_view else 0.0)
+	_sync_arms_fov(worn)
 	view_arms.call("tick", player.speed(), delta)
 	if worn != null:
 		worn.call(&"wear", view_arms)
 	_present_own_held(delta)
+
+
+## Cached has-property check; hands_fov is written to the arms only on a change.
+func _sync_arms_fov(worn: Node3D) -> void:
+	if _arms_has_fov == 0:
+		_arms_has_fov = 1 if "hands_fov" in view_arms else -1
+	if _arms_has_fov < 0:
+		return
+	var device: Variant = worn
+	var fov: float = float(device.hands_fov) if worn != null and worn == toy_view else 0.0
+	if not is_equal_approx(fov, _arms_fov_set):
+		_arms_fov_set = fov
+		var arms: Variant = view_arms
+		arms.hands_fov = fov
 
 
 ## Your own gun in your own hand. In first person the view model on the avatar's arms IS the gun, so
