@@ -34,7 +34,7 @@ func _add_delivered_maps() -> void:
 	for key in keys:
 		var parts := GSGameDescriptor.split_key(key)
 		var _added := game.add_map_directory(
-			GSCloudClient.mount_prefix_for(StringName(parts[0]), parts[1]).path_join("maps"))
+			GSCloudClient.mount_prefix_for(StringName(parts[0]), parts[1]).path_join("maps"), true)
 
 
 func _module_description() -> String:

@@ -7,7 +7,7 @@ extends GSGameCheckSuite
 const Playlot := preload("../game/playlot.gd")
 const PlaylotConfig := preload("../game/playlot_config.gd")
 
-const CHECKS := 43
+const CHECKS := 48
 const SECTIONS := 6
 
 ## A map document in a directory standing in for a mounted pack's `maps/`.
@@ -163,6 +163,10 @@ func _test_on_demand() -> void:
 	_check(def != null and Playlot.needs_download(def), "a map no pack is mounted for is listed, marked not downloaded")
 	_check(def != null and not def.in_rotation, "and is kept out of the rotation until it is")
 	_check(def != null and Playlot.is_listed(def), "but the picker lists it, so the pack's maps show in Change map")
+	_check(def != null and GSMapSuggested.is_suggested(def), "the pack's map is a suggestion")
+	_check(def != null and not Playlot.is_listed(def, false), "so the picker leaves it out with Show suggested maps off")
+	var builtin: GSMapDef = game.maps.catalogue.get_map(&"pg_flatgrass")
+	_check(builtin != null and Playlot.is_listed(builtin, false) and Playlot.is_listed(builtin, true), "a built-in map is listed either way")
 	var failed := []
 	game.maps.change_failed.connect(func(m: GSMapDef, why: String) -> void: failed.append([m.id, why]))
 	var first: GSResult = await game.change_map(PACK_MAP)
@@ -172,6 +176,7 @@ func _test_on_demand() -> void:
 	var again: GSResult = await game.change_map(PACK_MAP)
 	_check(again.ok and game.maps.current != null and game.maps.current.id == PACK_MAP, "picking it again downloads and changes to it", str(again.error))
 	_check(not Playlot.needs_download(game.maps.catalogue.get_map(PACK_MAP)), "its document replaced the placeholder")
+	_check(GSMapSuggested.is_suggested(game.maps.catalogue.get_map(PACK_MAP)), "and is still a suggestion")
 	_check(host.fetches.size() == 2, "one download per pick", str(host.fetches))
 	await _drop(game, host)
 
@@ -257,6 +262,8 @@ func _test_content_maps() -> void:
 	_check(got.content_groups == PackedStringArray([String(PACK_MAP)]), "on the web only its own group is asked for")
 	_check(String(got.content_id) == "gamemann/playlot-maps" and got.entry_key != "", "and it is still the pack's map")
 	_check(Playlot.shape_content_maps(cat, true) == 0, "shaping twice changes nothing")
+	_check(GSMapSuggested.is_suggested(got) and not Playlot.is_listed(got, false) and Playlot.is_listed(got, true),
+		"a followed pack's map is a suggestion, hidden with the setting off")
 
 	var cloud := FakeMountedCloud.new()
 	GSRegistry.register(GSMapLoader.CLOUD_SERVICE, cloud)
@@ -275,7 +282,8 @@ func _test_content_maps() -> void:
 ## The client's map rows (playlot_client_net.map_menu_rows) read needs_download: checked in its source, as the client cannot boot here.
 func _menu_marks_download() -> bool:
 	var src := FileAccess.get_file_as_string("res://game/playlot_client_net.gd")
-	return src.contains("Playlot.needs_download(def)") and src.contains("\"not downloaded\"")
+	return src.contains("Playlot.needs_download(def)") and src.contains("\"not downloaded\"") \
+		and src.contains("Playlot.is_listed(def, suggested)") and src.contains("GSMapSuggested.shown(")
 
 
 func _drop(game: Node, host: Node) -> void:

@@ -288,7 +288,7 @@ func _build_maps() -> void:
 	# "Play map" link), added before the first map so `start_map` can name one. See [method solo_map_dirs].
 	if authoritative:
 		for dir in solo_map_dirs("maps"):
-			var _added := add_map_docs(maps.catalogue, dir)
+			var _added := add_map_docs(maps.catalogue, dir, true)
 		# Then every other map the host can download, marked as not downloaded: the list is the pack's, whatever the player
 		# answered about downloading them all. Picking one fetches it ([method change_map]).
 		var _listed := add_solo_available(maps.catalogue)
@@ -624,11 +624,11 @@ func apply_rotation() -> void:
 
 ## Adds the map documents in [param dir] to this game's live catalogue, and puts them in
 ## the rotation. For a mounted maps pack: the module calls it with each dependency's mount
-## prefix on a server, the client with each pack the server told it to fetch.
-func add_map_directory(dir: String) -> int:
+## prefix on a server, the client with each pack the server told it to fetch. [param suggested]: see [method add_map_docs].
+func add_map_directory(dir: String, suggested: bool = false) -> int:
 	if maps == null or maps.catalogue == null:
 		return 0
-	var added := add_map_docs(maps.catalogue, dir)
+	var added := add_map_docs(maps.catalogue, dir, suggested)
 	if added > 0:
 		maps.rotation = GSMapRotation.of(maps.catalogue)
 		maps.rotation.cooldown = 1
@@ -652,7 +652,7 @@ func _reread_solo_maps() -> void:
 			var id := StringName(file.get_basename())
 			if file.ends_with(".json") and needs_download(maps.catalogue.get_map(id)):
 				var _gone := maps.catalogue.remove(id)
-		var _added := add_map_directory(dir)
+		var _added := add_map_directory(dir, true)
 	# A fetched pack the host's folders miss (it mounted under another root) is found where the content index says it is.
 	if adopt_indexed_downloads(maps.catalogue, solo_index if solo_index != null else GSContentIndex.shared()) > 0:
 		maps.rotation = GSMapRotation.of(maps.catalogue)

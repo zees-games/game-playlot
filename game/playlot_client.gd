@@ -148,7 +148,7 @@ func _add_dependency_maps() -> void:
 	for key: Variant in link.get("content_extra") if link.get("content_extra") != null else []:
 		var parts := GSGameDescriptor.split_key(str(key))
 		var _added := playlot.add_map_directory(
-			GSCloudClient.mount_prefix_for(StringName(parts[0]), parts[1]).path_join("maps"))
+			GSCloudClient.mount_prefix_for(StringName(parts[0]), parts[1]).path_join("maps"), true)
 
 
 ## Why a dropped map cannot use [param id], or empty: a built-in or linked map keeps its id (`add_map_docs` keeps the first).

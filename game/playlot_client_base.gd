@@ -574,6 +574,7 @@ static func add_general_rows(game_menu: GSMenu) -> void:
 	var video := game_menu.page(&"video")
 	GSMenuStock.add_gore_row(video)
 	var general := game_menu.page(&"general")
+	GSMenuStock.add_suggested_maps_row(general)
 	if general != null:
 		general.section("Playlot") \
 			.add(GSMenuRow.toggle(&"hold_to_open_menu", "Hold the spawn-menu key", "Off: pressing it opens the spawn menu and pressing it again closes it.")) \

@@ -155,6 +155,8 @@ static func schema() -> GSSettingsSchema:
 	# GSMenuApplier and GSMenu. GROUP_CONTROLS adds `invert_mouse` (sensitivity is declared above), which the
 	# applier inverts the sampler's look with.
 	GSMenuStock.declare(s, [GSMenuStock.GROUP_VIDEO, GSMenuStock.GROUP_INTERFACE, GSMenuStock.GROUP_CONTROLS] as Array[StringName])
+	# "Show suggested maps in map chooser" (gs-map's GSMapSuggested reads it): the maps pack's maps are the suggestions.
+	GSMenuStock.declare_suggested_maps(s)
 	# One binding setting per key the client reads ([PlaylotBindings]), so the Controls page
 	# can move every one and the help screen shows where each is now.
 	PlaylotBindings.make().add_to_schema(s)

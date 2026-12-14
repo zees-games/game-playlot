@@ -45,7 +45,7 @@ static func map_catalogue() -> GSMapCatalogue:
 	# Custom maps from playlot-maps, where a checkout links them in (gs-bootstrap's
 	# `maps/custom`). A delivered server and client add the same documents from the mounted
 	# pack instead, with [method add_map_directory].
-	var _linked := add_map_docs(catalogue, PlaylotPaths.rebase(CUSTOM_MAPS_DIR))
+	var _linked := add_map_docs(catalogue, PlaylotPaths.rebase(CUSTOM_MAPS_DIR), true)
 	# Internal-use-only originals (`*_orig` ids) unzipped into the user folder, never shipped; a built-in or linked id wins.
 	var _unzipped := add_map_docs(catalogue, USER_MAPS_DIR)
 
@@ -74,8 +74,8 @@ static func solo_start_map() -> StringName:
 
 ## Adds every map document (`*.json`) in [param dir] to [param catalogue], each built by [constant DATA_MAP_SCENE] with its path in
 ## `meta.doc` and the Source map it was converted from, if any, in `meta.source_map`. An unreadable document is left out with a WARN; an existing id is kept, so a delivered map never replaces a
-## built-in one. Returns how many were added.
-static func add_map_docs(catalogue: GSMapCatalogue, dir: String) -> int:
+## built-in one. [param suggested] marks each added map a suggestion ([GSMapSuggested]: the maps pack's own, which the "Show suggested maps" setting hides). Returns how many were added.
+static func add_map_docs(catalogue: GSMapCatalogue, dir: String, suggested: bool = false) -> int:
 	if not DirAccess.dir_exists_absolute(dir):
 		return 0
 	var added := 0
@@ -86,11 +86,13 @@ static func add_map_docs(catalogue: GSMapCatalogue, dir: String) -> int:
 		if file.ends_with(".json"):
 			paths.append(dir.path_join(file))
 	if docs_threaded and paths.size() > 1 and not OS.has_feature("web"):
-		return _add_listings(catalogue, paths, _load_listings(paths))
+		return _add_listings(catalogue, paths, _load_listings(paths), suggested)
 	for path in paths:
 		var made := doc_map(path)
 		if made == null or catalogue.get_map(made.id) != null:
 			continue
+		if suggested:
+			var _marked := GSMapSuggested.mark(made)
 		catalogue.add(made)
 		added += 1
 	return added
@@ -118,12 +120,14 @@ static func _load_listings(paths: PackedStringArray) -> Array[Dictionary]:
 
 ## Adds the maps of [param listings] (one per path of [param paths], in order) the way the serial read in
 ## [method add_map_docs] does: a refused document WARNs here, on the calling thread, and an existing id is kept.
-static func _add_listings(catalogue: GSMapCatalogue, paths: PackedStringArray, listings: Array[Dictionary]) -> int:
+static func _add_listings(catalogue: GSMapCatalogue, paths: PackedStringArray, listings: Array[Dictionary], suggested: bool = false) -> int:
 	var added := 0
 	for i in paths.size():
 		var made := _load_listed_map(paths[i], listings[i])
 		if made == null or catalogue.get_map(made.id) != null:
 			continue
+		if suggested:
+			var _marked := GSMapSuggested.mark(made)
 		catalogue.add(made)
 		added += 1
 	return added
@@ -186,6 +190,7 @@ static func shape_content_maps(catalogue: GSMapCatalogue, web: bool = OS.has_fea
 		var made := doc_map(path) if FileAccess.file_exists(path) else null
 		map.scene_path = PlaylotPaths.rebase(DATA_MAP_SCENE)
 		map.meta["doc"] = path
+		var _marked := GSMapSuggested.mark(map)
 		if made != null:
 			if made.meta.has("source_map"):
 				map.meta["source_map"] = made.meta["source_map"]
@@ -220,6 +225,7 @@ static func add_solo_available(catalogue: GSMapCatalogue) -> int:
 		map.in_rotation = false
 		map.meta["download"] = true
 		map.meta["pack"] = str(row.get("pack", ""))
+		var _marked := GSMapSuggested.mark(map)
 		if not map.validate().ok or not catalogue.add(map).ok:
 			continue
 		added += 1
@@ -247,6 +253,7 @@ static func adopt_indexed_downloads(catalogue: GSMapCatalogue, index: GSContentI
 		if made == null or made.id != entry.id:
 			continue
 		var _gone := catalogue.remove(made.id)
+		var _marked := GSMapSuggested.mark(made)
 		if catalogue.add(made).ok:
 			adopted += 1
 	return adopted + _load_from_pack_prefixes(catalogue, index)
@@ -276,6 +283,7 @@ static func _load_from_pack_prefixes(catalogue: GSMapCatalogue, index: GSContent
 			if made == null or made.id != map.id:
 				continue
 			var _gone := catalogue.remove(made.id)
+			var _marked := GSMapSuggested.mark(made)
 			if catalogue.add(made).ok:
 				adopted += 1
 	return adopted
@@ -284,8 +292,9 @@ static func _load_from_pack_prefixes(catalogue: GSMapCatalogue, index: GSContent
 ## Whether a solo picker lists [param map]: every enabled map, the ones [method add_solo_available] listed but the player has not
 ## downloaded yet included. [method GSMapCatalogue.available] is the rotation's list and leaves those out (they are not in the
 ## rotation until picked), so a picker built on it showed only the built-in maps and none of the playlot-maps pack.
-static func is_listed(map: GSMapDef) -> bool:
-	return map != null and map.enabled and map.available_for_players(0)
+## [param show_suggested] false (the "Show suggested maps" setting off) leaves out the maps [GSMapSuggested] marks: the maps pack's.
+static func is_listed(map: GSMapDef, show_suggested: bool = true) -> bool:
+	return map != null and map.enabled and map.available_for_players(0) and GSMapSuggested.is_listed(map, show_suggested)
 
 
 ## True for a map listed by [method add_solo_available] that is not downloaded yet.
