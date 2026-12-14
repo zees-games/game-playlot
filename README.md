@@ -215,7 +215,7 @@ With `pg_shop 1`, spawning costs money. A player's bag is a 10 x 6 grid with a 4
 
 ### Run timer
 
-The game does not ship a run timer. A server that wants timed courses adds [gs-timer](https://github.com/gamespice-platform/timer): put its `addons/gs_timer` folder in the project, run `godot --headless --path . --import` once, and start the server. The game's own `addons/pg_timer` notices it and turns on timing: zones from a map's zone file, records, leaderboards and the commands `pg_timer`, `pg_track`, `pg_top`, `pg_cp`, `pg_tp` and `pg_cp_clear`. Details in [docs/timer.md](docs/timer.md).
+The game does not ship a run timer. A server that wants timed courses adds [gs-timer](https://github.com/gamespice-platform/timer): put its `addons/gs_timer` folder in the project, run `godot --headless --path . --import` once, and start the server. The game's own `game/hooks/pg_timer` notices it and turns on timing: zones from a map's zone file, records, leaderboards and the commands `pg_timer`, `pg_track`, `pg_top`, `pg_cp`, `pg_tp` and `pg_cp_clear`. Details in [docs/timer.md](docs/timer.md).
 
 ### Spawn providers
 

@@ -9,7 +9,7 @@ The detail behind [CLAUDE.md](../CLAUDE.md). One subject per file; open the one 
 | [spawn-providers.md](spawn-providers.md) | a pack that should add weapons, NPCs or bots to the Q menu: the `spawn_provider.gd` contract |
 | [profiles.md](profiles.md) | the Q menu NPCs and pack weapons derived from profiles, game-tier overrides, and `profile_edit` (admin live edits) |
 | [maps.md](maps.md) | changing a map, the zone export, the survey, custom map documents and their props, materials, liquids and panes, or `pg_generated` |
-| [timer.md](timer.md) | the run timer: why it does not ship, how a server adds gs-timer, what `addons/pg_timer` does and what it dropped |
+| [timer.md](timer.md) | the run timer: why it does not ship, how a server adds gs-timer, what `game/hooks/pg_timer` does and what it dropped |
 | [vehicles.md](vehicles.md) | touching vehicles, seats, the circuit, or what a driver feels over the wire |
 | [netcode.md](netcode.md) | touching `game/net/`, prediction, remote bodies, the READY gate, mirrors, an event or request kind, or a message script |
 | [inventory.md](inventory.md) | touching the bag or its wire |

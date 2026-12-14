@@ -23,13 +23,13 @@ This game is the only place gs-player-controller, gs-map, gs-props, gs-npc and g
 
 ## A style is movement, and a timer's ranking half follows it
 
-`GSFpsStyle` transforms the tunables and filters the command. `PlaylotPlayer.set_style` applies it and emits `style_changed`, which is how `addons/pg_timer` puts the matching `GSTimerStyle` (whether a run counts and what it is worth) on the player's timer when a server has one ([timer.md](timer.md)). `GSFpsController.set_style` **rebuilds the motor**, which assigning the property does not; the suite checks that specifically.
+`GSFpsStyle` transforms the tunables and filters the command. `PlaylotPlayer.set_style` applies it and emits `style_changed`, which is how `game/hooks/pg_timer` puts the matching `GSTimerStyle` (whether a run counts and what it is worth) on the player's timer when a server has one ([timer.md](timer.md)). `GSFpsController.set_style` **rebuilds the motor**, which assigning the property does not; the suite checks that specifically.
 
 A style rebuilds the tunables from the controller's base copy, so anything written into the live tunables (a collision mask) is lost on the next style change. Go through the controller's setters (`set_collision_mask`).
 
 ## After the move: `post_move_fn`
 
-`PlaylotPlayer._on_simulated` calls `post_move_fn` (unset by default) on every simulated tick, a prediction replay's included, after the move and before toys and riding. It is the one place an addon can change where the player ends up on the same tick on every end; `addons/pg_timer` uses it for the timer's zone effects (prespeed clamp, speed limit, PUSH, GRAVITY), read at the state's own position. A signal would put it a tick late.
+`PlaylotPlayer._on_simulated` calls `post_move_fn` (unset by default) on every simulated tick, a prediction replay's included, after the move and before toys and riding. It is the one place an addon can change where the player ends up on the same tick on every end; `game/hooks/pg_timer` uses it for the timer's zone effects (prespeed clamp, speed limit, PUSH, GRAVITY), read at the state's own position. A signal would put it a tick late.
 
 ## Teleport and the spawn yaw
 
@@ -84,7 +84,7 @@ A timer counting 128 a second on a server stepping 100 reports every run 28% lon
 | Commands | |
 | --- | --- |
 | `pg_restart` `pg_style` | back to the spawn; the movement style |
-| `pg_timer` `pg_track` `pg_top` `pg_cp` `pg_tp` `pg_cp_clear` | the run and practice checkpoints: `addons/pg_timer`'s, only when a server links gs-timer ([timer.md](timer.md)) |
+| `pg_timer` `pg_track` `pg_top` `pg_cp` `pg_tp` `pg_cp_clear` | the run and practice checkpoints: `game/hooks/pg_timer`'s, only when a server links gs-timer ([timer.md](timer.md)) |
 | `pg_map` `pg_nextmap` `pg_rtv` `pg_extend` | maps (with `pg_vote`, renameable from maps.yml's `commands: names:`, see `bind_map_commands`; a name must be lowercase letters, digits and underscores, so `!`-forms are dropped by gs-core) |
 | `pg_prop` `pg_undo` `pg_props_clear` `pg_limits` | props |
 | `pg_save` `pg_load` `pg_builds` `pg_build_delete` | saved builds |

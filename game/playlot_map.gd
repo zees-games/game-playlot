@@ -3,7 +3,7 @@ extends Node3D
 ## Base class for the playlot's built-in maps.
 ##
 ## [b]No map here knows about a run timer.[/b] The game ships none: a server that adds
-## gs-timer gets `addons/pg_timer`, which reads a map's zones from the JSON file gs-map
+## gs-timer gets `game/hooks/pg_timer`, which reads a map's zones from the JSON file gs-map
 ## loaded beside it (`GSMapDef.zones_path`), or from a `timer_zones()` method a delivered
 ## map may define. A map is geometry, spawns and toys, and every built-in one plays the same
 ## with the timer present or absent.
@@ -217,7 +217,7 @@ func map_toys() -> Array:
 ## Whether [param track] is meant to be driven rather than run.
 ##
 ## [b]Default false, which is every map that existed before there were cars.[/b]
-## A run timer (`addons/pg_timer`, when a server added gs-timer) cancels a run when a
+## A run timer (`game/hooks/pg_timer`, when a server added gs-timer) cancels a run when a
 ## player gets into a vehicle, because a foot course driven round in a buggy is not a time
 ## anybody can compare with one that was jumped — and gs-timer has no idea a vehicle
 ## exists, so nothing below this can tell the difference.

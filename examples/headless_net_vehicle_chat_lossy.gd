@@ -574,7 +574,7 @@ func _test_chat_end_to_end_2() -> void:
 func _test_timer() -> void:
 	_section("the timer")
 
-	# A run timer is `addons/pg_timer` over gs-timer, there only when a server links it;
+	# A run timer is `game/hooks/pg_timer` over gs-timer, there only when a server links it;
 	# without it nobody has one, on either end.
 	var linked := FileAccess.file_exists("res://addons/gs_timer/plugin.cfg")
 	var player := _client_player()

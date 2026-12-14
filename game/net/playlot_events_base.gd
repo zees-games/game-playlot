@@ -24,7 +24,7 @@ enum Kind {
 	## What a player is carrying, so the client draws the right viewmodel.
 	WEAPON,
 	## Reserved: a run timer's run state, before the timer became optional. Never sent now
-	## (`addons/pg_timer` speaks through ADDON); kept so no later kind is renumbered.
+	## (`game/hooks/pg_timer` speaks through ADDON); kept so no later kind is renumbered.
 	TIMER,
 	## Reserved, as TIMER: a finish. Never sent now.
 	FINISH,

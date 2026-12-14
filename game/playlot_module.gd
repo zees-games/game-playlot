@@ -132,7 +132,7 @@ func _register_commands() -> void:
 		"List the styles, or switch to one", ""
 	).with_chat()
 	# The run timer's commands (pg_timer, pg_track, pg_top, pg_cp, pg_tp, pg_cp_clear) belong to
-	# `addons/pg_timer`, which registers them only when gs-timer is present.
+	# `game/hooks/pg_timer`, which registers them only when gs-timer is present.
 	if game.run_timer != null and game.run_timer.has_method("bind_commands"):
 		game.run_timer.call("bind_commands", add_command, _target)
 

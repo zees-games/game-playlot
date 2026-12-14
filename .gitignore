@@ -88,7 +88,7 @@ Thumbs.db
 /addons/zee_weapons
 /addons/fc_weapons
 /addons/gs_workbench
-# Optional: natural-disasters, shown in the Addons tab by addons/pg_natural_disasters.
+# Optional: natural-disasters, shown in the Addons tab by game/hooks/pg_natural_disasters.
 /addons/natural_disasters
 
 # The custom sandbox maps are playlot-maps, a repository and a pack of their own.

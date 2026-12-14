@@ -4,7 +4,7 @@ Maps are content, not projects (see gs-map's [docs/content.md](../../gs-map/docs
 
 ## No map here is timed
 
-The game ships no run timer ([timer.md](timer.md)), so no built-in map declares zones and nothing in a map's build may assume a timer. A server that links gs-timer brings its own timed maps: a map's zones come from its own `timer_zones()` or a `<map>.zones.json` beside its scene, and `addons/pg_timer` binds them on every map change. The survey takes a map's ways out as plain `{box, pit}` entries (`PlaylotMapSurvey.ways_out_of` reads them off a timer's zone set), so it surveys a timed map without naming the timer either.
+The game ships no run timer ([timer.md](timer.md)), so no built-in map declares zones and nothing in a map's build may assume a timer. A server that links gs-timer brings its own timed maps: a map's zones come from its own `timer_zones()` or a `<map>.zones.json` beside its scene, and `game/hooks/pg_timer` binds them on every map change. The survey takes a map's ways out as plain `{box, pit}` entries (`PlaylotMapSurvey.ways_out_of` reads them off a timer's zone set), so it surveys a timed map without naming the timer either.
 
 `pg_generated` has no course even with a timer: a generated course is one nobody can learn and a record nobody can beat.
 

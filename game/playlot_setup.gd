@@ -31,7 +31,7 @@ const PlaylotProfiles := preload("playlot_profiles.gd")
 const PlaylotUndo := preload("playlot_undo.gd")
 
 ## The playlot: a sandbox on a flat grass plate with spawnable props and a physics gun. Any map a server adds plays here too;
-## a run timer comes only from `addons/pg_timer` (see [member run_timer]). Nothing is networked here: the bridge is gs-net's.
+## a run timer comes only from `game/hooks/pg_timer` (see [member run_timer]). Nothing is networked here: the bridge is gs-net's.
 ## The one place every movement-half addon runs together, and the seams between them are where the bugs are: `examples/headless_playlot.tscn` runs the joins.
 
 const CHANNEL := "playlot"
@@ -141,7 +141,7 @@ var rotation_ends_maps: bool = true
 ## [method describe]) reads it: reading the session's clock instead showed a limit an extend had already moved.
 var clock_fn: Callable = Callable()
 
-## The run timer, or null: the game ships none. `addons/pg_timer`'s hook attaches a `GSTimerManager` through [method attach_run_timer]
+## The run timer, or null: the game ships none. `game/hooks/pg_timer`'s hook attaches a `GSTimerManager` through [method attach_run_timer]
 ## only when `addons/gs_timer` is present. Untyped and called by name, because every script must compile without gs-timer;
 ## every call is guarded on null.
 var run_timer: Object = null

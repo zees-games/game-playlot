@@ -9,7 +9,7 @@ const PlaylotZee := preload("../playlot_zee.gd")
 ## What a networked playlot player replicates: the movement state, and an
 ## administrator's two marks.
 ##
-## No run timer is replicated. A server that added gs-timer (`addons/pg_timer`) times on
+## No run timer is replicated. A server that added gs-timer (`game/hooks/pg_timer`) times on
 ## both ends: a client runs its own timer over its own copy of the zones for its HUD, and
 ## the server's verdict on a finish arrives as an addon message.
 ##

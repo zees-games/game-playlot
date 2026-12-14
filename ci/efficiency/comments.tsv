@@ -1,8 +1,8 @@
 # comments
 # Baselines only shrink: scripts/<gate> --update lowers or drops entries and refuses to add.
-addons/pg_natural_disasters/playlot_hook.gd::long_block	1
-addons/pg_timer/playlot_hook.gd::banner	6
-addons/pg_timer/playlot_hook.gd::long_block	2
+game/hooks/pg_natural_disasters/playlot_hook.gd::long_block	1
+game/hooks/pg_timer/playlot_hook.gd::banner	6
+game/hooks/pg_timer/playlot_hook.gd::long_block	2
 examples/dedicated.gd::history	2
 examples/dedicated.gd::long_block	7
 examples/dedicated_rotation_vote_records.gd::history	1

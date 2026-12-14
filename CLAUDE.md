@@ -16,7 +16,7 @@ Read the family [CLAUDE.md](../../CLAUDE.md) first, and each addon's own `CLAUDE
 | [docs/simulation.md](docs/simulation.md) | the tick loop, the player, styles, `post_move_fn`, teleports and spawns, tunables, the tick rate, the module and its commands |
 | [docs/sandbox.md](docs/sandbox.md) | props, entities, NPCs, weapons, zee, projectiles, the Q menu, tools, the multi-tool, the tool gun, limits, machines, breaking, pickup, creative, prop surfing, builds |
 | [docs/maps.md](docs/maps.md) | a map, the survey, custom map documents, materials, liquids, panes, `pg_generated` |
-| [docs/timer.md](docs/timer.md) | anything about the run timer: it does not ship, `addons/pg_timer` adapts gs-timer when a server links it |
+| [docs/timer.md](docs/timer.md) | anything about the run timer: it does not ship, `game/hooks/pg_timer` adapts gs-timer when a server links it |
 | [docs/vehicles.md](docs/vehicles.md) | vehicles, seats, timed driving, driving over the wire |
 | [docs/netcode.md](docs/netcode.md) | `game/net/`, prediction, remote bodies, the READY gate, mirrors, event and request kinds |
 | [docs/inventory.md](docs/inventory.md) | the bag and its wire |
@@ -34,7 +34,7 @@ Read the family [CLAUDE.md](../../CLAUDE.md) first, and each addon's own `CLAUDE
 | `maps/` | `pg_flatgrass` (hand-built, the default), `pg_generated`, `pg_data` (a JSON map), `custom/` (playlot-maps, linked) |
 | `examples/` | the suites (`headless_mapcfg`: per-map cvars; `headless_mapdrop`: dropped maps; `headless_config`: the config binder and workbench) |
 | `tools/` | `map_props.gd`, `screenshot*.sh`, `render_feel.sh`, `audio_probe.sh`, `loudness_pilot.gd`, `publish.sh` (the CDN pack: `tools/publish.sh VERSION`, dev lock in `content.lock.json`) |
-| `addons/pg_timer/` | the optional run-timer adapter: does nothing unless `addons/gs_timer` is linked ([timer](docs/timer.md)) |
+| `game/hooks/pg_timer/` | the optional run-timer adapter: does nothing unless `addons/gs_timer` is linked ([timer](docs/timer.md)) |
 | `assets/`, `scenes/fx/` | vendored CC0 art (zee weapons and arms, the character kit, Kenney's grid); the two effect scenes |
 | `game.yml` | the descriptor that travels in the published pack |
 
@@ -61,7 +61,7 @@ Short forms; the reasoning is in the linked file.
 - Footsteps and per-map beds are gs-audio's stock (a step's surface is the box's `gs_fps_surface`); measure levels with its `loudness.sh`, and check the pilot walked and spawned. [client](docs/client.md#footsteps-and-the-bed)
 - `Drive.EXTERNAL` always; the game ticks the controllers and **feeds a run timer after the move**. [simulation](docs/simulation.md#the-game-owns-the-tick-loop)
 - Leave the controller's `body_ref` unset; `of_self()` is the controller, a plain `Node`, and the player never moves. [simulation](docs/simulation.md#body_ref-must-not-be-of_self)
-- **gs-timer does not ship.** No script outside `addons/pg_timer/` names a `GSTimer*` class (the parse pass runs without the addon); the game calls `Playlot.run_timer` duck-typed and null-checked, and the adapter loads gs-timer by path. [timer](docs/timer.md)
+- **gs-timer does not ship.** No script outside `game/hooks/pg_timer/` names a `GSTimer*` class (the parse pass runs without the addon); the game calls `Playlot.run_timer` duck-typed and null-checked, and the adapter loads gs-timer by path. [timer](docs/timer.md)
 - Set a style through `PlaylotPlayer.set_style` (it emits `style_changed`, which a timer follows); never write the live tunables (a style rebuild drops it). [simulation](docs/simulation.md#a-style-is-movement-and-a-timers-ranking-half-follows-it)
 - An addon that moves a player does it on the tick through `post_move_fn`, read at the state's own position. [simulation](docs/simulation.md#after-the-move-post_move_fn)
 - Teleport through `PlaylotPlayer.teleport`; a yaw written into the state lasts until the next command. Facing is `atan2(-dx, -dz)`. It stops a run, if there is one. [simulation](docs/simulation.md#teleport-and-the-spawn-yaw)

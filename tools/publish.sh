@@ -1,6 +1,7 @@
 #!/bin/bash
 # Publishes this game's pack. Linked addons (symlinks in addons/) are left out: the host ships them. The game-owned adapters
-# committed in addons/ (pg_timer, pg_natural_disasters) must ship, so addons/ is not excluded wholesale. images/ and screenshots/ are README art.
+# (pg_timer, pg_natural_disasters) live in game/hooks/, because the release workflow's package.sh drops every addons/ folder
+# and 0.1.46+r2 shipped without them. images/ and screenshots/ are README art.
 # maps/custom (the linked playlot-maps checkout) never ships: playlot-maps is its own pack, and a map id already in the catalogue
 # is never replaced, so a copy in this pack would shadow every maps update (0.1.32 shipped a 311-box pgc_fork stub that way).
 #   tools/publish.sh VERSION [extra publish_pack.sh flags, e.g. --site URL --token-file F --lock F --dry-run]

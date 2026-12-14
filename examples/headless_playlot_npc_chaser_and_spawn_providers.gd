@@ -285,11 +285,22 @@ func playlot_receive(msg: Dictionary) -> void:
 
 	# A delivered game: its own adapters sit under the mount prefix, not res://addons. Web solo
 	# scanned only res://addons, so pg_natural_disasters never registered and the menu had no disasters.
-	_check(PlaylotAddons.addon_roots("res://") == PackedStringArray(["res://addons"]),
-		"built in, the hooks are looked for in res://addons alone")
+	_check(PlaylotAddons.addon_roots("res://") == PackedStringArray(["res://addons", "res://game/hooks"]),
+		"built in, the hooks are looked for in res://addons and the game's own res://game/hooks")
 	var mounted_roots := PlaylotAddons.addon_roots("res://gs_cloud/gamemann/game-playlot/0.1.30")
-	_check(mounted_roots == PackedStringArray(["res://addons", "res://gs_cloud/gamemann/game-playlot/0.1.30/addons"]),
-		"delivered, the game's own addons folder under its mount is scanned too", str(mounted_roots))
+	_check(mounted_roots == PackedStringArray(["res://addons", "res://gs_cloud/gamemann/game-playlot/0.1.30/game/hooks"]),
+		"delivered, the game's own hooks folder under its mount is scanned too", str(mounted_roots))
+	# gs-ci's package.sh drops every folder named addons from a game pack, so 0.1.46+r2 shipped
+	# without pg_natural_disasters and pg_timer and logged "Couldn't open directory .../addons".
+	var own_root := mounted_roots[1].trim_prefix("res://gs_cloud/gamemann/game-playlot/0.1.30/")
+	_check(not own_root.split("/").has("addons")
+			and FileAccess.file_exists("res://%s/pg_natural_disasters/playlot_hook.gd" % own_root)
+			and FileAccess.file_exists("res://%s/pg_timer/playlot_hook.gd" % own_root),
+		"the game's own adapters live outside any addons folder, so the pack carries them", own_root)
+	var bare := Node.new()
+	_check(PlaylotAddons.new().scan(bare, true, "res://no_such_hooks") == 0,
+		"a missing hooks folder is scanned as empty, not listed")
+	bare.free()
 	var mounted := "user://pg_addon_scratch_mounted"
 	_write_fake_addon(mounted, "fake_with_hook", hooked)
 	_write_fake_addon(mounted, "fake_mounted", hooked)

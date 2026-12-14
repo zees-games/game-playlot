@@ -11,7 +11,7 @@ const PlaylotPlayer := preload("playlot_player.gd")
 ## saying what just happened.
 ##
 ## [b]No clock of its own.[/b] A run timer is not shipped; when a server adds gs-timer,
-## `addons/pg_timer` puts gs-timer's own HUD block (the clock, the split, the speed) in
+## `game/hooks/pg_timer` puts gs-timer's own HUD block (the clock, the split, the speed) in
 ## [member timer_hud] and adds its parts to the status line through [member status_fn].
 
 ## How long a notice stays up, in seconds.
@@ -43,7 +43,7 @@ func apply_theme(palette: GSMenuPalette = null) -> void:
 		timer_hud.queue_redraw()
 
 
-## Puts a run timer's HUD block in, themed. Called by `addons/pg_timer`.
+## Puts a run timer's HUD block in, themed. Called by `game/hooks/pg_timer`.
 func set_timer_hud(block: Control) -> void:
 	timer_hud = block
 	add_child(block)

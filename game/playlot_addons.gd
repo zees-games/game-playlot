@@ -50,6 +50,7 @@ const NEXT_UNDO_ADDON := "playlot.undo"
 const PROVIDER_FILE := "spawn_provider.gd"
 ## The host's addons folder: what a build carries and what the shell overlays mount into.
 const ADDONS_ROOT := "res://addons"
+const OWN_HOOKS := "game/hooks"
 const PROVIDER_ENTRIES := "spawn_entries"
 const REGISTRY_PREFIX := "playlot.spawn_provider"
 ## The registry prefix from before the rename, still read: a pack already published registers under it.
@@ -168,18 +169,17 @@ func release() -> void:
 	_scene_spawns.clear()
 
 
-## Every `res://addons`-shaped folder to scan for hooks and providers: the host's, then the game's own
-## when [param game_root] (PlaylotPaths.root()) is elsewhere. A delivered pack mounts at
-## res://gs_cloud/<id>/<version>/, so its own adapters (pg_natural_disasters, pg_timer) sit under that
-## prefix; scanning res://addons alone left the web-solo Disasters menu empty. Built in, one folder.
+## Every `res://addons`-shaped folder to scan for hooks and providers: the host's (a server owner's or
+## another game's addon), then the game's own adapters in [constant OWN_HOOKS] under [param game_root]
+## (PlaylotPaths.root()). Not in `addons/`: gs-ci's package.sh drops every `addons/` folder from a game
+## pack, so a delivered game had no adapters (web solo had no disasters) and an engine error per start.
 static func addon_roots(game_root: String) -> PackedStringArray:
-	var out := PackedStringArray([ADDONS_ROOT])
-	var own := game_root.path_join("addons")
+	return PackedStringArray([ADDONS_ROOT, game_root.path_join(OWN_HOOKS)])
 
-	if own != ADDONS_ROOT:
-		out.append(own)
 
-	return out
+## The folders in [param root]; none, and no engine error, when it does not exist.
+static func _dirs_of(root: String) -> PackedStringArray:
+	return DirAccess.get_directories_at(root) if DirAccess.dir_exists_absolute(root) else PackedStringArray()
 
 
 ## Finds and loads every hook under [param root] (a `res://addons`-shaped directory) and
@@ -188,7 +188,7 @@ static func addon_roots(game_root: String) -> PackedStringArray:
 func scan(host: Node, authoritative: bool, root: String = ADDONS_ROOT) -> int:
 	var found := 0
 
-	for dir_name in DirAccess.get_directories_at(root):
+	for dir_name in _dirs_of(root):
 		if _hooks.has(dir_name):
 			continue
 
@@ -270,7 +270,7 @@ func load_hook(host: Node, authoritative: bool, addon: String, path: String) -> 
 func scan_providers(host: Node, root: String = ADDONS_ROOT, registry: bool = true) -> int:
 	var found := 0
 
-	for dir_name in DirAccess.get_directories_at(root):
+	for dir_name in _dirs_of(root):
 		var path := "%s/%s/%s" % [root, dir_name, PROVIDER_FILE]
 
 		if _providers.has(dir_name):

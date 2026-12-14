@@ -29,7 +29,7 @@ const SECTIONS := 32
 const CHECKS := 301
 
 ## What the run timer's checks add when `res://addons/gs_timer` is linked (and
-## `addons/pg_timer` turns it on): the records section and the timer's halves of the
+## `game/hooks/pg_timer` turns it on): the records section and the timer's halves of the
 ## tick-rate, command and live-tool sections. A server without the timer is the default.
 const TIMER_SECTIONS := 1
 const TIMER_CHECKS := 24
@@ -57,7 +57,7 @@ func _module() -> GSModule:
 	return server.modules.get_module("playground")
 
 
-## Whether gs-timer is linked into this checkout, which is what turns `addons/pg_timer` on.
+## Whether gs-timer is linked into this checkout, which is what turns `game/hooks/pg_timer` on.
 static func _timer_linked() -> bool:
 	return FileAccess.file_exists("res://addons/gs_timer/plugin.cfg")
 
@@ -245,7 +245,7 @@ func _test_timer_commands() -> void:
 	# Points per style are the run timer's, so the list without it is ids and names.
 	_check(_said(styles, "normal"), "with the normal style among them", str(styles))
 
-	# The run timer's commands are `addons/pg_timer`'s, registered only when a server links
+	# The run timer's commands are `game/hooks/pg_timer`'s, registered only when a server links
 	# gs-timer; without it they are absent rather than answering "no timer" for ever.
 	if not _timer_linked():
 		for command in ["pg_top", "pg_track", "pg_cp", "pg_tp", "pg_cp_clear"]:

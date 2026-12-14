@@ -239,7 +239,7 @@ func _test_boots() -> void:
 	_section("booting")
 
 	_check(playlot.maps != null, "the map session exists")
-	# The run timer is an optional addon (`addons/pg_timer` adapts gs-timer when a server
+	# The run timer is an optional addon (`game/hooks/pg_timer` adapts gs-timer when a server
 	# links it), so what is asserted is that the two agree: no addon, no timer.
 	_check(
 		(playlot.run_timer != null) == _timer_linked(),
@@ -310,7 +310,7 @@ func _test_boots() -> void:
 	_done()
 
 
-## Whether this checkout has gs-timer linked in, which is what turns `addons/pg_timer` on.
+## Whether this checkout has gs-timer linked in, which is what turns `game/hooks/pg_timer` on.
 static func _timer_linked() -> bool:
 	return FileAccess.file_exists("res://addons/gs_timer/plugin.cfg")
 
@@ -385,11 +385,11 @@ func _test_styles() -> void:
 	_done()
 
 
-## `addons/pg_timer`, the adapter that turns gs-timer on when a server links it: run only
+## `game/hooks/pg_timer`, the adapter that turns gs-timer on when a server links it: run only
 ## when `res://addons/gs_timer` is there. It proves the hook attaches, the manager runs on the
 ## engine's rate, and a run from START to END is filed through `Playlot.run_filed`.
 func _test_the_run_timer() -> void:
-	_section("the run timer, from addons/pg_timer")
+	_section("the run timer, from game/hooks/pg_timer")
 
 	var timer: Node = playlot.run_timer
 	_check(timer != null and str(timer.get_script().resource_path).ends_with("pg_timer/playlot_hook.gd"),

@@ -81,7 +81,7 @@ The landing is kicked when the drawn eye reaches the floor, not on the `landed` 
 
 ## The HUD
 
-`PlaylotHud`: a run timer's block top left when a server has one (`set_timer_hud`, placed by `addons/pg_timer`), the notice, status and tool lines under it, a crosshair, and three of gs-ui's glance pieces (API level 4), coloured by `PlaylotHud.piece_theme()` (the timer's translucent black plate, the boost pads' amber for a kill or a head, the start pads' green, the timer's red for a low magazine):
+`PlaylotHud`: a run timer's block top left when a server has one (`set_timer_hud`, placed by `game/hooks/pg_timer`), the notice, status and tool lines under it, a crosshair, and three of gs-ui's glance pieces (API level 4), coloured by `PlaylotHud.piece_theme()` (the timer's translucent black plate, the boost pads' amber for a kill or a head, the start pads' green, the timer's red for a low magazine):
 
 - **`GSAmmoCounter` bottom right**: the zee weapon in hand, magazine and reserve (endless when the weapon says so; the reserve alone for one that feeds straight from it; the name alone for a blade). Nothing with a toy or empty hands, which the tool line names. It reads the client's own rig, which on a connected client is the predicting one. Bottom right because the chat box is bottom left and a shell's ballot top right; it dims under a ballot that reaches it.
 - **`GSHitMarker` and `GSDamageNumbers`**, from `confirm_hit`, which the client calls for each `Kind.HIT` the server sends it (offline, for its own world's `hit_landed`): never from the local prediction ([netcode.md](netcode.md#weapons-over-the-wire)).

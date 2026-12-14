@@ -10,7 +10,7 @@ const PlaylotPlayer := preload("playlot_player.gd")
 ## the arena layer and exists only while `pg_arena` is on, so god, buddha, hp and slay say
 ## "not on this server" when it is off rather than being absent — whether they mean
 ## anything is a cvar, not a build. A run belongs to the timer when a server links one
-## ([code]addons/pg_timer[/code]), and its rule is that an admin's help can never make a time. Noclip abandons the run
+## ([code]game/hooks/pg_timer[/code]), and its rule is that an admin's help can never make a time. Noclip abandons the run
 ## in progress, `PlaylotPlayer` taints any run made while noclipped or on a speed or
 ## gravity step, and a teleport by an admin ends the run.
 ##
