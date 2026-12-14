@@ -76,6 +76,8 @@ var status_fn: Callable = Callable()
 var _palette: GSMenuPalette = null
 
 var _notice: Label = null
+## A line that stays up: what is missing because a CDN pack is not installed (set by the client).
+var _pack_line: Label = null
 var _status: Label = null
 var _tools: Label = null
 var _crosshair: GSCrosshair = null
@@ -152,6 +154,8 @@ func _ready() -> void:
 	_status = _add_line("Status", 276.0)
 
 	_tools = _add_line("Tools", 312.0)
+
+	_pack_line = _add_line("PackNotice", 348.0)
 
 	# A crosshair, because every tool here is aimed. Under it and the pieces: the scope is the
 	# view, the HUD reads over it.
@@ -275,6 +279,12 @@ func notice(text: String) -> void:
 	# Simulated time is not available here and does not need to be: a notice is
 	# presentation, and nothing about it is recorded, compared or ranked.
 	_notice_until = Time.get_ticks_msec() / 1000.0 + NOTICE_SECONDS
+
+
+## The line about a missing pack ("No weapons installed ..."), kept on screen until it is set to "".
+func set_pack_notice(text: String) -> void:
+	if _pack_line != null:
+		_pack_line.text = text
 
 
 func _process(delta: float) -> void:

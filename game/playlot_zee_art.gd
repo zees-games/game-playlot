@@ -128,7 +128,22 @@ static func shot_fx_warm() -> Array:
 
 ## Points zee's art at this game's copy of it: `res://assets/` built in, the mount in a pack.
 static func use_this_games_art() -> void:
-	var _set: Variant = PlaylotZee.call_static("art/zee_model_cache.gd", &"set_asset_root", [PlaylotPaths.root()])
+	var _set: Variant = PlaylotZee.call_static("art/zee_model_cache.gd", &"set_asset_root", [art_root()])
+
+
+## Where zee's models are: this game's vendored copy when it is in the build (a source run, the web build), else the weapons
+## pack's own mount, which carries the same `assets/` ([code]res://gs_cloud/gamemann/zee-gs-weapons/<version>/[/code]).
+## A native build leaves the vendored copy out of its pck (export_presets.example.cfg), so the pack's is the one.
+static func art_root() -> String:
+	var own := PlaylotPaths.root()
+	if ResourceLoader.exists(own.path_join("assets/low-poly-guns/battle_rifle.glb")):
+		return own
+	var base := "res://gs_cloud".path_join(PlaylotZee.WEAPONS_ID)
+	var versions := DirAccess.get_directories_at(base)
+	if versions.is_empty():
+		return own
+	versions.sort()
+	return base.path_join(versions[versions.size() - 1])
 
 
 ## Puts zee's art back where a built-in game keeps it, for whatever the shell loads next.

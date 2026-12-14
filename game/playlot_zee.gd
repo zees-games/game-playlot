@@ -76,6 +76,12 @@ const SLOT_COLOURS := {
 ## Tests set this to run the no-zee paths on a host that has zee linked. Call [method reset] after.
 static var force_absent := false
 
+## The pack's content id (`game.yml` `suggested:`), and the command-line switch that plays without it.
+const WEAPONS_ID := "gamemann/zee-gs-weapons"
+const WEAPONS_ARG := "--no-weapons-pack"
+## -1 unknown, 0 turned off here (argument or device file), 1 in use.
+static var _switch := -1
+
 ## -1 unknown, 0 absent, 1 present.
 static var _present := -1
 ## Zee scripts by path relative to [constant ZEE_DIR].
@@ -88,16 +94,29 @@ static var _probe: Script = null
 
 ## Whether zee-gs-weapons is installed here (linked, built in, or overlaid from the Workshop).
 static func available() -> bool:
-	if force_absent:
+	if force_absent or not pack_on():
 		return false
 	if _present < 0:
 		_present = 1 if ResourceLoader.exists(ZEE_DIR + PROBE) else 0
 	return _present == 1
 
 
+## Whether the player has the weapons pack on: not uninstalled in the Workshop and not started with [constant WEAPONS_ARG].
+static func pack_on() -> bool:
+	if _switch < 0:
+		_switch = 1 if GSCloudPackSwitch.installed(WEAPONS_ID, WEAPONS_ARG) else 0
+	return _switch == 1
+
+
+## What to tell the player when there are no weapons from the pack: "" when zee is here.
+static func missing_notice() -> String:
+	return "" if available() else GSCloudPackSwitch.notice_line("weapons")
+
+
 ## Forgets the presence answer, the loaded scripts, the catalogue and the forced flag; for tests.
 static func reset() -> void:
 	force_absent = false
+	_switch = -1
 	_present = -1
 	_probe = null
 	_scripts.clear()

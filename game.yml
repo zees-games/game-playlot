@@ -46,3 +46,5 @@ metadata:
 # and the Workshop mounts it for solo play unless the player opts out (--no-suggested, --suggested=none).
 suggested:
   - maps=gamemann/playlot-maps  # legacy id: the published maps pack id (the repository is playlot-maps)
+  # The weapons: a native build does not bundle them, the first start downloads them (`!` = recommended), the player may uninstall them (Workshop toggle, or --no-weapons-pack) and the game runs without.
+  - weapons=gamemann/zee-gs-weapons!
