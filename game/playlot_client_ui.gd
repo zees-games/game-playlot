@@ -9,6 +9,13 @@ func _worn_device() -> Node3D:
 	return null
 
 
+const HELD_RESCAN_S := 0.5
+var _held_meshes: Array[GeometryInstance3D] = []
+var _held_seen_id := 0
+var _held_seen_mode: GeometryInstance3D.ShadowCastingSetting = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+var _held_rescan_in := 0.0
+
+
 func _present_view_arms(delta: float) -> void:
 	if view_arms == null or not is_instance_valid(view_arms):
 		return
@@ -33,21 +40,33 @@ func _present_view_arms(delta: float) -> void:
 	view_arms.call("tick", player.speed(), delta)
 	if worn != null:
 		worn.call(&"wear", view_arms)
-	_present_own_held()
+	_present_own_held(delta)
 
 
 ## Your own gun in your own hand. In first person the view model on the avatar's arms IS the gun, so
 ## the third-person copy on the body only casts its shadow: drawn, its barrel showed under the view
 ## model as a second gun (the long sniper most of all). Third person and everybody else see it whole.
-func _present_own_held() -> void:
+func _present_own_held(delta: float) -> void:
 	var held: Variant = player.zee_world if player != null else null
 	if not (held is Node3D) or not is_instance_valid(held):
+		_held_meshes.clear()
+		_held_seen_id = 0
 		return
 	var mode := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if player.body_shown() \
 		else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-	for mesh in (held as Node3D).find_children("*", "GeometryInstance3D", true, false):
-		if (mesh as GeometryInstance3D).cast_shadow != mode:
-			(mesh as GeometryInstance3D).cast_shadow = mode
+	# The subtree walk is the cost, so it runs when the gun or the mode changes, and every HELD_RESCAN_S for a mesh added late.
+	_held_rescan_in -= delta
+	var held_id: int = (held as Node3D).get_instance_id()
+	if held_id != _held_seen_id or mode != _held_seen_mode or _held_rescan_in <= 0.0:
+		_held_seen_id = held_id
+		_held_seen_mode = mode
+		_held_rescan_in = HELD_RESCAN_S
+		_held_meshes.clear()
+		for mesh in (held as Node3D).find_children("*", "GeometryInstance3D", true, false):
+			_held_meshes.append(mesh as GeometryInstance3D)
+	for gi in _held_meshes:
+		if is_instance_valid(gi) and gi.cast_shadow != mode:
+			gi.cast_shadow = mode
 
 
 func _on_menu_action_chosen(id: StringName) -> void:
