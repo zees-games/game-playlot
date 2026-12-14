@@ -45,22 +45,30 @@ var authoritative: bool = true
 var _send: Callable = Callable()
 
 ## GSTimerZone.Kind, name -> value.
-var _kind: Dictionary = {}
+var _kind: Dictionary[String, int] = {}
 
 var _rules: GDScript = null
 var _track: GDScript = null
 var _run: GDScript = null
-var _flags: Dictionary = {}
+var _flags: Dictionary[String, int] = {}
 
-## Reused by [method _zone_at] every tick: a typed Array[GSTimerZone], built by reflection.
-var _found: Array = []
+## Reused by [method _zone_at] every tick: a typed Array[GSTimerZone], built by reflection (the
+## class cannot be named here, the addon may be absent), so the declared type is inferred.
+var _found := Array()
 
 ## player id -> whether admin help was on last tick, for the edge log.
-var _assisted: Dictionary = {}
+var _assisted: Dictionary[StringName, bool] = {}
 
 var _hud: Control = null
 var _hud_block: Control = null
 var _hud_player: StringName = &""
+
+
+## Copies the integer entries of [param source] (an enum or a constant map, a Dictionary) into [param into].
+func _copy_ints(source: Variant, into: Dictionary[String, int]) -> void:
+	for key in source:
+		if source[key] is int:
+			into[String(key)] = source[key]
 
 
 func playlot_register(menu) -> void:
@@ -73,12 +81,12 @@ func playlot_register(menu) -> void:
 	_send = menu.send_fn
 
 	var zone_script: GDScript = load(ZONE)
-	_kind = zone_script.get_script_constant_map()["Kind"]
+	_copy_ints(zone_script.get_script_constant_map()["Kind"], _kind)
 	_found = Array([], TYPE_OBJECT, &"Resource", zone_script)
 	_rules = load(RULES)
 	_track = load(TRACK)
 	_run = load(RUN)
-	_flags = (load(REPLAY) as GDScript).get_script_constant_map()
+	_copy_ints((load(REPLAY) as GDScript).get_script_constant_map(), _flags)
 
 	# A GSTimerConfig rather than exports one at a time, so the timer is configured through the
 	# same layered path as everything else. The game has already resolved its tick rate from
