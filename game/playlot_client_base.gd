@@ -523,6 +523,8 @@ func _add_noblock_and_workbench() -> void:
 	wb.name = "Workbench"
 	wb.lazy_panel = true
 	wb.listen_host_fn = func() -> bool: return true
+	# Offline there is no server console: a restart sends everybody to a start. The sandbox's NPCs come from the spawn menu, so no bot rows.
+	wb.restart_round_fn = func(_args: Variant) -> GSResult: return playlot.restart_all_players()
 	PlaylotWorkbenchSets.add_sets(wb, playlot, func() -> bool: return arena_on)
 	add_child(wb)
 	var started := wb.start(playlot.profiles.runtime)

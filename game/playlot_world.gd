@@ -578,6 +578,14 @@ func start_for(track: int) -> Dictionary:
 	return {"at": map.spawn_for(track), "yaw": map.spawn_yaw_for(track)}
 
 
+## The workbench's "restart round": everybody back to a start of their track (a sandbox has no rounds, so this is the restart there is).
+func restart_all_players() -> GSResult:
+	var ids: Array = players.keys()
+	for id: Variant in ids:
+		spawn_player(StringName(id))
+	return GSResult.success("%d player(s) sent to a start" % ids.size())
+
+
 func change_map(id: StringName) -> GSResult:
 	var def: GSMapDef = maps.catalogue.get_map(id) if maps != null and maps.catalogue != null else null
 	if needs_download(def):
