@@ -31,7 +31,7 @@ func _open_profiles() -> void:
 	var _pushed := screens.push(&"profiles")
 
 
-## F7: the spawn point markers, for staff. Offline this process is the server; on a server the client has neither the points nor the right.
+## F9: the spawn point markers, for staff. Offline this process is the server; on a server the client has neither the points nor the right.
 func _toggle_map_edit() -> void:
 	if map_edit_view == null:
 		map_edit_view = PlaylotMapEditView.new(self, playlot)
@@ -59,6 +59,21 @@ func _pick_map_edit() -> void:
 	call(&"_secondary_up")
 	_rotating = false
 	var _picked := map_edit_view.pick()
+
+
+## The pause menu's Server page and the F9 key find the client in gs-game's `gs_map_edit` group; it is the entry to the F7/F8 spawn editor below.
+func _enter_tree() -> void:
+	add_to_group(&"gs_map_edit")
+
+
+## Whether the map editor may open here now: offline always (this process is the server), on a server only for staff who got the points.
+func may_edit() -> bool:
+	return bridge == null or (map_edit_view != null and map_edit_view.available())
+
+
+## The Server page's Map editor button: the same as the key.
+func toggle() -> void:
+	_toggle_map_edit()
 
 
 ## The server answers a harmless request by who asked: an unknown profile for an admin, "needs

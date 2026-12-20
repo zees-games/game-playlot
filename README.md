@@ -141,7 +141,7 @@ Every key can be rebound under Controls in the menu.
 | B | Loadout: the weapon you spawn with when fights are on |
 | K | Push to talk |
 | J / L | Look at a player and stop hearing them / mute them |
-| F6 / F7 / F8 | Admins and staff: NPC and weapon workbench, spawn point editing |
+| F6 / F8 / F9 | Admins and staff: NPC and weapon workbench, spawn point picking, map editor (also under Server in the pause menu) |
 | H | Help: what the game is and every key as you have it bound |
 | Esc | Release the mouse; press again for the menu |
 
