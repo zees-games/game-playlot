@@ -13,6 +13,11 @@ func _wire_chat_window() -> void:
 		return
 
 	window.submitted.connect(_on_chat_submitted)
+	window.own_name = display_name
+	window.mention_name = display_name
+
+	# A link is shown, never opened.
+	window.link_clicked.connect(func(_url: String) -> void: pass)
 	window.opened.connect(func(_channel: StringName) -> void: platform.refresh_blocked())
 	window.closed.connect(func() -> void: platform.refresh_blocked())
 
@@ -20,6 +25,15 @@ func _wire_chat_window() -> void:
 
 	if client_link != null and client_link.has_signal("chat_received"):
 		client_link.connect("chat_received", _on_server_chat_state)
+
+
+## The chat box follows this game's chat client, so the server's emoji and links policy (first in the backlog) reaches it.
+## After `_build_client_services`: the client does not exist before.
+func _follow_chat_client() -> void:
+	var window: GSChatWindow = presentation.chat_window if presentation != null else null
+
+	if window != null and chat != null:
+		window.follow_client(chat)
 
 
 ## gs-server's chat payload: the server's own lines (a vote between games, "Ada joined the game.",

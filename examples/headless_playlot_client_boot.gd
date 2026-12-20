@@ -420,7 +420,7 @@ func _test_the_client_boots_7() -> void:
 		and (_tcb_client.hud.timer_hud == null
 			or _tcb_client.hud.timer_hud.get("panel_colour") == _tcb_client.game_menu.palette().hud_plate),
 		"a theme picked in the menu reaches the pieces, and a run timer's block when there is one, at once, the accent kept")
-	_themed = _tcb_client.game_menu.settings.set_value(&"ui_theme", &"midnight")
+	_themed = _tcb_client.game_menu.settings.set_value(&"ui_theme", &"console")
 
 	# Typing at the console must not walk the player: the sampler polls keys every tick and a focused
 	# line edit does not stop `Input.is_action_pressed`; gs-menu's `overlays_changed` suspends the
