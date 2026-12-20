@@ -580,10 +580,9 @@ func start_for(track: int) -> Dictionary:
 
 ## The workbench's "restart round": everybody back to a start of their track (a sandbox has no rounds, so this is the restart there is).
 func restart_all_players() -> GSResult:
-	var ids: Array = players.keys()
-	for id: Variant in ids:
-		spawn_player(StringName(id))
-	return GSResult.success("%d player(s) sent to a start" % ids.size())
+	for id: Variant in players:
+		spawn_player(id)
+	return GSResult.success("Players sent to a start")
 
 
 func change_map(id: StringName) -> GSResult:

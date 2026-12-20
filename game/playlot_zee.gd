@@ -104,7 +104,8 @@ static func available() -> bool:
 ## Whether the player has the weapons pack on: not uninstalled in the Workshop and not started with [constant WEAPONS_ARG].
 static func pack_on() -> bool:
 	if _switch < 0:
-		_switch = 1 if GSCloudPackSwitch.installed(WEAPONS_ID, WEAPONS_ARG) else 0
+		# A gs_cloud older than 44 has no pack switch: the pack is then simply on.
+		_switch = 1 if GSAddonApi.build_level("gs_cloud") < 44 or GSCloudPackSwitch.installed(WEAPONS_ID, WEAPONS_ARG) else 0
 	return _switch == 1
 
 
