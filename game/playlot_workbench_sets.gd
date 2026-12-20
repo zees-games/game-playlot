@@ -44,6 +44,13 @@ static func add_sets(wb: GSGameWorkbench, game: Object, arena_on: Callable) -> v
 	follow_weapon_packs(wb, profiles)
 
 
+## The workbench's "restart round": everybody back to a start of their track (a sandbox has no rounds, so this is the restart there is).
+static func restart_all(world: Object) -> GSResult:
+	for id: Variant in world.players:
+		world.spawn_player(id)
+	return GSResult.success("Players sent to a start")
+
+
 ## The heading of config file [param kind].
 static func label_of(kind: String) -> String:
 	if CONFIG.has(kind):

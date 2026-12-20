@@ -374,7 +374,7 @@ func _start_workbench(rt: GSProfileRuntime) -> void:
 	workbench.name = "Workbench"
 	workbench.lazy_panel = true
 	workbench.dedicated = DisplayServer.get_name() == "headless"
-	workbench.restart_round_fn = func(_args: Variant) -> GSResult: return game.restart_all_players()
+	workbench.restart_round_fn = func(_args: Variant) -> GSResult: return PlaylotWorkbenchSets.restart_all(game)
 	workbench.listen_host_fn = func() -> bool: return DisplayServer.get_name() != "headless"
 	var admin_permit := Callable()
 	if server != null and server.admins != null:
