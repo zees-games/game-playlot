@@ -125,7 +125,6 @@ func _ready() -> void:
 	# After the HUD, because for a CanvasItem tree order is draw order and a menu
 	# that renders under the speedometer is one whose bottom row cannot be clicked.
 	_build_client_services()
-	_follow_chat_client()
 	_build_screens()
 	_wire_presentation()
 	# Last: a drop on the executable is handled now, and its notice needs the HUD and a loaded map.

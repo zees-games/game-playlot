@@ -19,6 +19,7 @@ func _build_client_services() -> void:
 	add_child(chat)
 	chat.start()
 	chat.message_received.connect(_on_chat_message)
+	_follow_chat_client()
 
 	if bridge == null:
 		return
