@@ -233,7 +233,8 @@ func _test_tickrate_reaches_the_timer() -> void:
 	# debugging it will actually look at.
 	var status := _run_command("pg_status")
 	_check(_said(status, "tick rate"), "pg_status reports the tick rate", str(status))
-	_check(_said(_run_command("workbench"), "workbench    off"), "the workbench is off by default and says so")
+	var wb_status := _run_command("workbench")
+	_check(_said(wb_status, "workbench    http"), "the workbench's web interface is on by default and the console says so", str(wb_status).left(200))
 	_section_done()
 
 
