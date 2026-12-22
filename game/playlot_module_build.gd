@@ -25,6 +25,9 @@ func _report_map(map: GSMapDef, _world: Node = null) -> void:
 		map_config = PlaylotMapConfig.build(console)
 	if map_config != null and map != null:
 		var _applied := map_config.apply(String(map.id))
+	# The map's edit layer (gs-game's map-layer.md), by name so an older gs-game still loads this.
+	if net != null and net.has_meta(&"gs_map_layers"):
+		var _opened: Variant = net.get_meta(&"gs_map_layers").call(&"open", String(map.id) if map != null else "")
 	if server != null and server.games != null:
 		server.games.set_current_map(String(map.id) if map != null else "")
 
