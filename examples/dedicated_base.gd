@@ -127,7 +127,7 @@ func _test_query() -> void:
 	_section_done()
 
 
-## The family cvar `stats_report` is registered, off, and turning it on makes the game's tracker report.
+## The family cvar `stats_report` is registered, on, and turning it on makes the game's tracker report.
 func _test_stats_report() -> void:
 	print("")
 	print("stats_report")
