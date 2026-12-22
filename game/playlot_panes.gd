@@ -85,3 +85,17 @@ func _pane_impacts() -> void:
 			_pane_hits.note_body(prop.node as RigidBody3D)
 	for id: StringName in players.keys():
 		_pane_hits.note_walker(id, (players[id] as PlaylotPlayer).controller.state.velocity)
+
+
+## The workbench's Match page (GSGameWorkbench), for the solo panel with no `map` command.
+func workbench_maps() -> Dictionary:  # perf-lint: allow untyped_array read when the panel opens
+	var ids: Array = []  # perf-lint: allow untyped_array read when the panel opens
+	if maps != null and maps.catalogue != null:
+		ids = maps.catalogue.maps.map(func(m: GSMapDef) -> String: return String(m.id))
+	return {"maps": ids, "current": String(maps.current.id) if maps != null and maps.current != null else ""}
+
+
+## Starts the change; a failed download or load is said by the map session's own signals.
+func workbench_change_map(id: String) -> GSResult:
+	change_map(StringName(id))
+	return GSResult.success("changing to " + id)

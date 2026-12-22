@@ -75,6 +75,10 @@ var last_undo_cue: Dictionary = {}
 ## action sent as intent), without it the local sandbox `headless_playlot` drives.
 @export var link: Node = null
 
+## The match the workbench's Players and Match pages read (GSGameWorkbench walks up to `game`).
+var game: Playlot:
+	get: return playlot
+
 var playlot: Playlot = null
 ## [member playlot] under its name from before the Playlot rename, read only: what a delivered client is looked up by from outside (gs-server-deploy's client check reads it with [code]get[/code]).
 var playground: Playlot:
