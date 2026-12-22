@@ -62,6 +62,7 @@ A free spawn menu has no pacing; a price list makes the wave mode worth playing 
 - **Money is not the budget.** `GSPropLimits` still caps what one player may have in the world; credits must not be a way round it.
 - **The bridge charges through `charge_fn`**, a callable, because the bridge is gs-net's half and knows nothing of prices. Unset, everything is free, so no call site branches on whether a shop exists.
 - **A spawn is asked, placed, and only then charged** (`_spawn_for`, with `may_charge_fn` = the shop's `may_have`). Charging first and refunding on a refusal is not atomic: gs-economy's refund is a policy that can itself be refused on servers that turned refunds off. Affordability is one read that changes nothing, and `buy` is `may_buy` plus the debit. A charge that still fails after the spawn takes the prop back out and says so at WARN.
+- **Credits are a cloud save** (`game/playlot_wallet.gd`, slot `main`, over gs-game's `gs_game_cloud_save.gd`): a signed-in player keeps them between visits and between this app's servers. The save arrives after they are seated, so what they earned meanwhile is added to it. A guest starts at `START_CREDITS` every time; the bag is not saved.
 - Weapons are charged when the client asks for one (`ask_tool` → `_give_weapon`); see [netcode.md](netcode.md#weapons-over-the-wire).
 
 ## `pg_spec`: watching is not about being dead

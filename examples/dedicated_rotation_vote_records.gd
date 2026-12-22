@@ -621,3 +621,61 @@ func _test_records_follow_the_account() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(archive))
 	bridge.net.send_fn = kept_send
 	_section_done()
+
+
+## Stands in for gs-game's cloud save node: one save, and the loads the test sends by hand.
+class FakeSaver:
+	extends Node
+	signal loaded(session: GSClientSession, payload: Dictionary)
+	var kept: Array[int] = []
+	var is_open := false
+
+	func join(_session: GSClientSession) -> void:
+		pass
+
+	func leave(_session: GSClientSession) -> void:
+		is_open = false
+
+	func save(_session: GSClientSession, payload: Dictionary) -> bool:
+		if is_open:
+			kept.append(int(payload["credits"]))
+		return is_open
+
+
+func _test_wallet() -> void:
+	print("")
+	print("credits carry over")
+	var shop: PlaylotShop = _module().get("shop")
+	var start := shop.economy.rules.start_money
+	var saver := FakeSaver.new()
+	var wallet := PlaylotWallet.new()
+	add_child(saver)
+	add_child(wallet)
+	wallet.setup(shop, saver)
+	var seat := GSClientSession.new()
+
+	wallet.join(&"saver", seat)
+	var _early := shop.award(&"saver", 60, &"wave")
+	_check(saver.kept.is_empty(), "nothing is kept before the save has been read")
+	saver.is_open = true
+	saver.loaded.emit(seat, {"credits": 5000.0})
+	_check(shop.balance(&"saver") == 5060 and saver.kept == [5060], "the save arrives, with what was earned meanwhile", str(saver.kept))
+	var _spent := shop.award(&"saver", -5060, &"test")
+	_check(saver.kept[-1] == 0, "spending is kept", str(saver.kept))
+	wallet.leave(&"saver", seat)
+	_check(shop.balance(&"saver") == start, "leaving closes the account")
+
+	saver.kept.clear()
+	wallet.join(&"saver", seat)
+	saver.is_open = true
+	saver.loaded.emit(seat, {"credits": 0.0})
+	_check(shop.balance(&"saver") == 0 and saver.kept.is_empty(), "coming back broke is still broke, and costs no write", str(shop.balance(&"saver")))
+	wallet.leave(&"saver", seat)
+	saver.is_open = true
+	wallet.join(&"saver", seat)
+	saver.loaded.emit(seat, {})
+	_check(shop.balance(&"saver") == start and saver.kept.is_empty(), "a player with no save starts as before")
+	wallet.leave(&"saver", seat)
+	wallet.free()
+	saver.free()
+	_section_done()

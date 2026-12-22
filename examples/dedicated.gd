@@ -54,6 +54,7 @@ func _run() -> void:
 		await _test_arena_loadout()
 		_test_waves()
 		_test_shop()
+		_test_wallet()
 		_test_spectating()
 		await _test_downed()
 		await _test_progress()

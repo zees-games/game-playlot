@@ -646,6 +646,7 @@ func _build_progress_stage() -> GSResult:
 	var _report := GSGameStatsReport.bind(self, _apply_stats_report)
 	if ResourceLoader.exists(POINTS_SCRIPT):
 		_points = (load(POINTS_SCRIPT) as GDScript).call(&"attach", self)
+	_wallet = PlaylotWallet.attach(self, server, shop)
 
 	return GSResult.success(null)
 

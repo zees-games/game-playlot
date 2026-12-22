@@ -17,6 +17,7 @@ const PlaylotServices := preload("../game/playlot_services.gd")
 const PlaylotShop := preload("../game/playlot_shop.gd")
 const PlaylotSpectate := preload("../game/playlot_spectate.gd")
 const PlaylotVote := preload("../game/playlot_vote.gd")
+const PlaylotWallet := preload("../game/playlot_wallet.gd")
 const PlaylotWaves := preload("../game/playlot_waves.gd")
 
 
@@ -25,8 +26,8 @@ const PlaylotWaves := preload("../game/playlot_waves.gd")
 ## Each section calls [method _section_done] last; an early `return` after a failed check skips it.
 var _stats_errors: PackedStringArray = []
 
-const SECTIONS := 32
-const CHECKS := 305
+const SECTIONS := 33
+const CHECKS := 311
 
 ## What the run timer's checks add when `res://addons/gs_timer` is linked (and
 ## `game/hooks/pg_timer` turns it on): the records section and the timer's halves of the

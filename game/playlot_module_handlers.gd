@@ -3,11 +3,14 @@ extends "playlot_module_cmds.gd"
 ## The server's tick, which is the whole game's. Driven from here, not the game's loop: it has to run between
 ## gs-net applying inputs and building the snapshot. `Playlot.external_tick` stands the game's loop down.
 
+const PlaylotWallet := preload("playlot_wallet.gd")
 ## gs-game's app points glue, by path: an older host build has none.
 const POINTS_SCRIPT := "res://addons/gs_game/runtime/gs_game_points.gd"
 
 ## The app points reporter; null until this server has an app id and a signing key (`GS_POINTS_*`).
 var _points: Node = null
+## Carries signed-in players' credits over; null without gs-save or on an older host build.
+var _wallet: PlaylotWallet = null
 
 
 func _on_player_killed(victim: StringName, killer: StringName) -> void:
@@ -106,6 +109,8 @@ func _on_client_spawn(event: GSEvent) -> void:
 		return
 
 	_joined[session.userid] = true
+	if _wallet != null:
+		_wallet.join(id, session)
 
 	var loadouts := GSGameAvatarActionRelay.loadouts_of(net)
 	if loadouts != null:
@@ -255,6 +260,8 @@ func _on_client_disconnected(session: GSClientSession, _reason: String = "") -> 
 		_stats_feed.forget(session.userid)
 
 	_joined.erase(session.userid)
+	if _wallet != null:
+		_wallet.leave(id, session)
 
 	var loadouts := GSGameAvatarActionRelay.loadouts_of(net)
 	if loadouts != null:
