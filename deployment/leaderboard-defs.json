@@ -1,0 +1,36 @@
+{
+	"format": "gs-leaderboard-defs",
+	"version": 1,
+	"boards": [
+		{
+			"key": "fastest",
+			"scope": {},
+			"name": "Fastest time",
+			"description": "",
+			"kind": "TIME",
+			"decimals": 3,
+			"unit": "",
+			"visible": true
+		},
+		{
+			"key": "top_speed",
+			"scope": {},
+			"name": "Highest speed",
+			"description": "",
+			"kind": "POINTS",
+			"decimals": 1,
+			"unit": "m/s",
+			"visible": true
+		},
+		{
+			"key": "points",
+			"scope": {},
+			"name": "Ranking points",
+			"description": "",
+			"kind": "POINTS",
+			"decimals": 1,
+			"unit": "",
+			"visible": true
+		}
+	]
+}
