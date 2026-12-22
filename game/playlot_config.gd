@@ -102,12 +102,10 @@ extends GSConfig
 
 @export var record_replays: bool = true
 
-## Whether published boards are reported to the TMC backbone.
+## Whether the boards are reported to the TMC backbone while the `stats_report` cvar is on.
 ##
-## Off by default: publishing sends player names and times off the server, and that
-## is an operator's decision rather than something that happens because a default was
-## permissive.
-@export var report_to_backbone: bool = false
+## Sends player names and times off the server; false keeps the boards on this server.
+@export var report_to_backbone: bool = true
 
 @export_group("Props")
 

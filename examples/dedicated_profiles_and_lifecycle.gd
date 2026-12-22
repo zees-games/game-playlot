@@ -210,8 +210,11 @@ func _test_creative() -> void:
 	_run_command("pg_arena on")
 	arena.admit(&"u79", "Builder")
 	arena.admit(&"u80", "Other")
+	# From the arena's own tick: protection runs from the tick they were admitted on, which
+	# is however far the server had got, so counting from 0 passed only on an early one.
+	var from := int(arena.get("_tick"))
 	for step in range(game.tick_rate * 5):
-		arena.tick(step, 1.0 / float(game.tick_rate))
+		arena.tick(from + step, 1.0 / float(game.tick_rate))
 	# What the shooter's hit marker hears: only a hit that landed, and only theirs.
 	var confirmed: Array = []
 	var on_hit := func(by: StringName, victim: int, amount: float, _at: Vector3, _killed: bool, _head: bool) -> void:

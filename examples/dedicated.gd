@@ -59,6 +59,7 @@ func _run() -> void:
 		await _test_progress()
 		_test_query()
 		_test_stats_report()
+		_test_points_events()
 		_test_vote()
 		_test_map_rotation_file()
 		_test_identity()
@@ -732,3 +733,33 @@ func _test_shop() -> void:
 	)
 	_section_done()
 
+
+## A kill by a signed-in player is filed under their platform key; a kill of nobody's is not.
+func _test_points_events() -> void:
+	var module := _module()
+	var fake := Node.new()
+	var script := GDScript.new()
+	script.source_code = "extends Node\nvar filed: Array = []\nfunc report(player, key, count, meta):\n\tfiled.append([player, key, count, meta.vsBot])\n"
+	var _reloaded := script.reload()
+	fake.set_script(script)
+	var identity := GDScript.new()
+	identity.source_code = "extends RefCounted\nvar claims := {\"scoped_key\": \"sk-1\"}\n"
+	var _compiled := identity.reload()
+	var session := GSClientSession.new()
+	session.userid = 911
+	session.peer_id = 911
+	session.identity = identity.new()
+	var by_userid: Dictionary = server.get("_by_userid")
+	var sessions: Dictionary = server.get("_sessions")
+	by_userid[911] = 911
+	sessions[911] = session
+	var before: Node = module.get("_points")
+	module.set("_points", fake)
+	module.call("_on_player_killed", &"u912", &"u911")
+	module.call("_on_player_killed", &"u911", &"u912")
+	_check(fake.get("filed") == [["sk-1", "kill", 1, true]], "a kill files one app points event, for the killer's key",
+		str(fake.get("filed")))
+	module.set("_points", before)
+	var _gone := by_userid.erase(911)
+	var _dropped := sessions.erase(911)
+	fake.free()

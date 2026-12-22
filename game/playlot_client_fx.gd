@@ -162,7 +162,7 @@ func _build_pause() -> void:
 		active_sampler,
 		func() -> Variant: return camera if view_id() == &"fp" else null,
 		func() -> bool: return _aim_wanted() and mouse_drives_view() and not _menu_is_open() and view_id() == &"fp")
-	# The starter set: the equipped list needs a credential the client does not hold (the server reads it).
+	# The signed-in player's equipped emotes and gestures; the starter set for a guest.
 	GSLog.result("playlot.client", "avatar actions", platform.add_avatar_actions(net, _avatar_figure))
 	_add_noblock_and_workbench()
 	if presentation != null:

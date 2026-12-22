@@ -31,8 +31,8 @@
 # Where records are kept. Empty keeps them in memory only.
 # records_directory: "user://playlot/records"
 # record_replays: true
-# Whether published boards are reported to the TMC backbone.
-# report_to_backbone: false
+# Whether the boards are reported to the TMC backbone while the `stats_report` cvar is on.
+# report_to_backbone: true
 
 # --- Server
 # Player slots. Read when the roster is built, so a change takes a restart. [1..]

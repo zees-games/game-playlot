@@ -242,6 +242,10 @@ func _test_the_client_boots_4() -> void:
 		"the platform owns the pointer and the menu, and built the console after it"
 	)
 	_check(
+		plat.menu.page(&"store") != null and plat.avatar_actions != null,
+		"the menu has its Store page, and the emote and gesture keys are wired"
+	)
+	_check(
 		plat.pointer_fn.call() == true and not _tcb_client._menu_is_open(),
 		"a click may take the pointer back while no screen is up"
 	)

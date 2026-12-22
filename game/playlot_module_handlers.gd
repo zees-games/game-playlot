@@ -2,6 +2,31 @@ extends "playlot_module_cmds.gd"
 
 ## The server's tick, which is the whole game's. Driven from here, not the game's loop: it has to run between
 ## gs-net applying inputs and building the snapshot. `Playlot.external_tick` stands the game's loop down.
+
+## gs-game's app points glue, by path: an older host build has none.
+const POINTS_SCRIPT := "res://addons/gs_game/runtime/gs_game_points.gd"
+
+## The app points reporter; null until this server has an app id and a signing key (`GS_POINTS_*`).
+var _points: Node = null
+
+
+func _on_player_killed(victim: StringName, killer: StringName) -> void:
+	super(victim, killer)
+	if killer != &"" and killer != victim:
+		_report_points(killer, "kill", server.session_by_userid(_session_of(victim)) == null)
+
+
+## Files an app points event for [param player_id]. A no-op while points are off; a bot has no session, so none.
+func _report_points(player_id: StringName, event_key: String, vs_bot: bool) -> void:
+	if _points == null:
+		return
+	var session := server.session_by_userid(_session_of(player_id))
+	if session == null:
+		return
+	var meta: Dictionary[String, Variant] = {"humans": server.playing_sessions().size(), "vsBot": vs_bot}
+	var _filed: Variant = (load(POINTS_SCRIPT) as GDScript).call(&"report", _points, session, event_key, 1, meta)  # perf-lint: allow dynamic_call by path, once a kill or finish with points on
+
+
 func _physics_process(_delta: float) -> void:
 	if not loaded or bridge == null:
 		return
@@ -272,6 +297,7 @@ func _on_run_filed(
 	log_info("a run was recorded", {
 		"player": String(player_id), "time": Playlot.format_time(time), "rank": rank
 	})
+	_report_points(player_id, "finish", false)
 
 
 ## Disconnects a peer whose message schema this server cannot play with, with gs-net's

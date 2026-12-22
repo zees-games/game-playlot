@@ -131,17 +131,20 @@ func _define_boards() -> void:
 
 	var fastest := GSLeaderboardDef.make(&"fastest", GSLeaderboardDef.Kind.TIME)
 	fastest.display_name = "Fastest time"
+	fastest.publish = true
 	boards.define(fastest)
 
 	var top_speed := GSLeaderboardDef.make(&"top_speed", GSLeaderboardDef.Kind.POINTS)
 	top_speed.display_name = "Highest speed"
 	top_speed.decimals = 1
 	top_speed.unit = "m/s"
+	top_speed.publish = true
 	boards.define(top_speed)
 
 	var points := GSLeaderboardDef.make(&"points", GSLeaderboardDef.Kind.POINTS)
 	points.display_name = "Ranking points"
 	points.decimals = 1
+	points.publish = true
 	boards.define(points)
 
 

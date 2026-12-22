@@ -26,7 +26,7 @@ const PlaylotWaves := preload("../game/playlot_waves.gd")
 var _stats_errors: PackedStringArray = []
 
 const SECTIONS := 32
-const CHECKS := 301
+const CHECKS := 305
 
 ## What the run timer's checks add when `res://addons/gs_timer` is linked (and
 ## `game/hooks/pg_timer` turns it on): the records section and the timer's halves of the
@@ -134,12 +134,13 @@ func _test_stats_report() -> void:
 
 	var cv: GSConVar = server.console.find_cvar("stats_report")
 	var progress: Object = _module().get("progress")
-	_check(cv != null and cv.get_string() == "0", "stats_report is registered and off by default")
-	_check(progress != null and progress.stats != null and not progress.stats.report_to_backbone,
-		"and the tracker does not report at boot")
+	_check(cv != null and cv.get_string() == "1", "stats_report is registered and on by default")
+	_check(progress != null and progress.stats != null and not progress.stats.report_to_backbone
+		and not game.boards.report_to_backbone, "and with no backbone client nothing reports at boot")
 	if cv == null or progress == null:
 		return
-	var _off := cv.set_value("1")
+	var _off := cv.set_value("0")
+	var _on := cv.set_value("1")
 	_check(not progress.stats.report_to_backbone, "on with no backbone client stays off, not a crash")
 
 	var client := Node.new()
@@ -152,9 +153,14 @@ func _test_stats_report() -> void:
 	var _r1 := cv.set_value("1")
 	_check(progress.stats.report_to_backbone, "on with a backbone client makes the tracker report")
 	_check(progress.stats.get_node_or_null(GSGameStatsReport.TIMER_NAME) != null, "and adds the flush timer")
+	_check(progress.achievements.report_to_backbone, "the achievements follow it")
+	_check(game.boards.report_to_backbone and game.boards.reporter.client == client,
+		"and so do the leaderboards, with a client to send through")
 	var _r2 := cv.set_value("0")
-	_check(not progress.stats.report_to_backbone, "off stops it again")
+	_check(not progress.stats.report_to_backbone and not progress.achievements.report_to_backbone
+		and not game.boards.report_to_backbone, "off stops all three again")
 	GSRegistry.unregister_instance(&"gs_backbone_client", client)
+	game.boards.reporter.client = null
 	client.free()
 	_section_done()
 
@@ -235,6 +241,8 @@ func _test_tickrate_reaches_the_timer() -> void:
 	_check(_said(status, "tick rate"), "pg_status reports the tick rate", str(status))
 	var wb_status := _run_command("workbench")
 	_check(_said(wb_status, "workbench    http"), "the workbench's web interface is on by default and the console says so", str(wb_status).left(200))
+	var wb_usage := _run_command("workbench nonsense")
+	_check(_said(wb_usage, "export | import"), "and its export and import are still reachable behind it", str(wb_usage).left(200))
 	_section_done()
 
 

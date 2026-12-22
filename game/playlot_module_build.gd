@@ -351,9 +351,10 @@ func _bind_profile_edit() -> void:
 			and server.admins.uid_has_permission(actor, flag)
 	rt.actor_name = func(actor: Variant) -> String:
 		return String(actor) if actor is StringName else str(actor)
+	# Before the workbench starts: gs-game adds its own `workbench` only when nobody has.
+	add_command("workbench", _workbench_command,
+		"Show the admin workbench's state: workbench [export | import <folder or zip>]", GSAdminFlags.CVAR)
 	_start_workbench(rt)
-	add_command("workbench", func(ctx: GSCmdContext) -> void: ctx.reply_lines(_workbench_lines()),
-		"Show the admin workbench's state", GSAdminFlags.CVAR)
 	profile_link = GSNetProfileLink.attach(net, rt)
 	if profile_link == null:
 		return
@@ -399,6 +400,16 @@ func _start_workbench(rt: GSProfileRuntime) -> void:
 		game.flashlight_binder.attach(rt)
 	if ambient_set != null:
 		var _applied := GSGameWorkbench.bind_cvar_set(ambient_set, rt, console)
+
+
+## Bare `workbench` is the state; `export` and `import` are gs-game's, and stay root's.
+func _workbench_command(ctx: GSCmdContext) -> void:
+	if ctx.args.is_empty() or workbench == null:
+		ctx.reply_lines(_workbench_lines())
+	elif not ctx.has_permission(GSAdminFlags.ROOT):
+		ctx.reply("workbench export and import need root")
+	else:
+		workbench.call(&"_server_command", ctx)  # perf-lint: allow dynamic_call an operator's console command, not a tick
 
 
 func _workbench_lines() -> PackedStringArray:
@@ -632,9 +643,22 @@ func _build_progress_stage() -> GSResult:
 	_attach_stats_board()
 	# The registered tracker is what GSGameStatsReport's default apply flips.
 	GSRegistry.register(GSGameStatsFeed.SERVICE, progress.stats)
-	var _report := GSGameStatsReport.bind(self)
+	var _report := GSGameStatsReport.bind(self, _apply_stats_report)
+	if ResourceLoader.exists(POINTS_SCRIPT):
+		_points = (load(POINTS_SCRIPT) as GDScript).call(&"attach", self)
 
 	return GSResult.success(null)
+
+
+## `stats_report` carries the leaderboards with the stats and achievements; `report_to_backbone: false` keeps the boards here.
+func _apply_stats_report(on: bool) -> GSResult:
+	var boards: GSLeaderboardManager = game.boards
+	if boards != null:
+		# Unlike the stats and achievement reporters, the boards' one finds no client by itself.
+		if not is_instance_valid(boards.reporter.client):
+			boards.reporter.client = GSRegistry.get_service(&"gs_backbone_client")
+		boards.report_to_backbone = on and game.config.report_to_backbone and boards.reporter.is_available()
+	return GSGameStatsReport.apply_default(self, on)
 
 
 ## Builds the vote, its cues and the map menu.

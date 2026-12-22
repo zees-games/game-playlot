@@ -34,6 +34,8 @@ A sandbox is a room and an arena at once (people build in one corner and run the
 
 ## Statistics and achievements
 
+The `stats_report` cvar (default 1) files statistics, achievements and the leaderboards with the backbone; `report_to_backbone: false` keeps the boards on the server. App points (`kill`, `finish`) are filed once a server has `user://app_points.json` or `GS_POINTS_*`.
+
 gs-stats and gs-achievements sit beside the leaderboards (whose run boards are the timer's, when a server has one). Every stat is recorded from a signal the game already fires (a second count is a second number that can disagree), and `GSAchievementStatsLink` is a signal connection, not twenty call sites. `dedicated` checks that **every stat an achievement watches is declared**: one watching an unreported stat never unlocks and nothing errors. `dedicated` wipes the player's stored achievement progress (`user://`) before it runs, because a suite whose result depends on how many times it has been run is not a suite.
 
 ## The vote
