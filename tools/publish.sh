@@ -13,6 +13,8 @@ FAM="$(cd "$(git -C "$HERE" rev-parse --path-format=absolute --git-common-dir)/.
 CLOUD=${GS_CLOUD:-$FAM/gs-cloud}; HOSTLOCK=${GS_HOST_LOCK:-$FAM/gs-server-deploy/addons.lock}
 EX=(); for l in "$HERE"/addons/*; do [ -L "$l" ] && EX+=(--exclude-dir "$(basename "$l")"); done
 PUB="$CLOUD/tools/publish_pack.sh"; GV="$V"
+# zee's guns come from the zee pack, when a player has it (PlaylotZeeArt.art_root).
+for d in low-poly-guns ammo arms melee attachments; do EX+=(--exclude-dir "assets/$d"); done
 BASE=(publish --source "$HERE" --id game-playlot --host-addons "$HOSTLOCK" "${EX[@]}" --exclude-dir images --exclude-dir screenshots --exclude-dir maps/custom)
 # Gates before an upload: every load of the game's own files goes through the game's path rebase
 # (tools/check_pack_paths.sh), and publish_pack.sh boots the pack it builds mounted, under res://gs_cloud/<id>/<version>/,

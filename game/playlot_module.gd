@@ -1,6 +1,7 @@
 extends "playlot_module_build.gd"
 
 const PlaylotAvatarLibrary := preload("playlot_avatar_library.gd")
+const PlaylotLateArt := preload("playlot_late_art.gd")
 const PgData := preload("../maps/pg_data.gd")
 ## Binds a [Playlot] to a [GSServer]: the console commands an operator and an admin type.
 ##
@@ -35,6 +36,11 @@ func _add_delivered_maps() -> void:
 		var parts := GSGameDescriptor.split_key(key)
 		var _added := game.add_map_directory(
 			GSCloudClient.mount_prefix_for(StringName(parts[0]), parts[1]).path_join("maps"), true)
+
+
+## The fc-weapons groups a joining client downloads before it starts; one with zee-gs-weapons fetches the rest as it plays (PlaylotLateArt).
+func addon_groups() -> Dictionary[String, Array]:
+	return PlaylotLateArt.join_groups()
 
 
 func _module_description() -> String:

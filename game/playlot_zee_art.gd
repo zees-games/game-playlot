@@ -133,17 +133,19 @@ static func use_this_games_art() -> void:
 
 ## Where zee's models are: this game's vendored copy when it is in the build (a source run, the web build), else the weapons
 ## pack's own mount, which carries the same `assets/` ([code]res://gs_cloud/gamemann/zee-gs-weapons/<version>/[/code]).
-## A native build leaves the vendored copy out of its pck (export_presets.example.cfg), so the pack's is the one.
+## A native build and the published pack leave the vendored copy out (export_presets.example.cfg, release.yml's
+## `pack-exclude-dirs`), so the pack's is the one there.
 static func art_root() -> String:
 	var own := PlaylotPaths.root()
 	if ResourceLoader.exists(own.path_join("assets/low-poly-guns/battle_rifle.glb")):
 		return own
 	var base := "res://gs_cloud".path_join(PlaylotZee.WEAPONS_ID)
-	var versions := DirAccess.get_directories_at(base)
-	if versions.is_empty():
-		return own
-	versions.sort()
-	return base.path_join(versions[versions.size() - 1])
+	# Newest by number (0.1.9 is older than 0.1.78), and only one that holds the models.
+	var best := ""
+	for version in DirAccess.get_directories_at(base):
+		if version.naturalcasecmp_to(best) > 0 and ResourceLoader.exists(base.path_join(version).path_join("assets/low-poly-guns/battle_rifle.glb")):
+			best = version
+	return base.path_join(best) if best != "" else own
 
 
 ## Puts zee's art back where a built-in game keeps it, for whatever the shell loads next.

@@ -4,6 +4,8 @@ extends Node
 ## arms nobody with an fc gun at start, so only the frag is early; without the file the shell fetched all 447 MiB before starting.
 ## Run: [code]./game.sh --no-parse test headless_web_early_groups[/code]
 
+const PlaylotLateArt := preload("../game/playlot_late_art.gd")
+
 var _checks := 0
 var _failed := 0
 
@@ -17,6 +19,12 @@ func _ready() -> void:
 	_check(not named.is_empty(), "at least one group is named")
 	_check(named.all(func(g: Variant) -> bool: return all.has(str(g))), "every early group %s is one of fc_weapons'" % str(named))
 	_check(named.size() == 1 and named.has(AwWeaponGroups.group_of(&"frag")), "only the frag is early, got %s" % str(named))
+	# Without zee nothing draws the late groups, so the shell is told not to fetch them.
+	_check((data as Dictionary).get("late_with") == PlaylotLateArt.PlaylotZee.ZEE_DIR.trim_suffix("/").get_file(), "the late groups wait on zee")
+	_check(PlaylotLateArt.join_groups() == {"fc_weapons": named}, "a server names the same early groups")
+	var narrow := {"addons": {"fc_weapons": {}}, "groups": named}
+	_check(PlaylotLateArt.needed(narrow, true) and not PlaylotLateArt.needed(narrow, false), "only a player with zee fetches the rest")
+	_check(not PlaylotLateArt.needed({"addons": {"fc_weapons": {}}, "groups": ["*"]}, true) and not PlaylotLateArt.needed({}, true), "a whole overlay needs nothing more")
 	print("web_early_groups: %d checks, %d failed" % [_checks, _failed])
 	get_tree().quit(1 if _failed > 0 else 0)
 

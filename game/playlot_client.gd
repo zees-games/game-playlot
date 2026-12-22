@@ -1,7 +1,7 @@
 extends "playlot_client_fx.gd"
 
+const PlaylotLateArt := preload("playlot_late_art.gd")
 const PlaylotMapSources := preload("client/playlot_map_sources.gd")
-
 
 
 func _ready() -> void:
@@ -30,6 +30,7 @@ func _ready() -> void:
 
 	if link != null:
 		config.authoritative = false
+		PlaylotLateArt.top_up(gate)
 
 	# Before the playlot: `Playlot._ready` loads its first map inside `add_child`, and a
 	# generated map asks `GSRegistry` for a seed source then. One registered afterwards is silently
@@ -88,7 +89,6 @@ func _ready() -> void:
 		# exist until JOIN lands (HELLO names you, JOIN creates you), so add_child would run on null.
 		# In a WASM build that is a hard `RuntimeError: null function`. [method _adopt] builds it on JOIN.
 	else:
-
 		player = playlot.add_player(player_id, display_name)
 		player.samples_input = true
 		gate.freeze(player)
