@@ -21,7 +21,7 @@ func _ready() -> void:
 	_check(named.size() == 1 and named.has(AwWeaponGroups.group_of(&"frag")), "only the frag is early, got %s" % str(named))
 	# Without zee nothing draws the late groups, so the shell is told not to fetch them.
 	_check((data as Dictionary).get("late_with") == PlaylotLateArt.PlaylotZee.ZEE_DIR.trim_suffix("/").get_file(), "the late groups wait on zee")
-	_check(PlaylotLateArt.join_groups() == {"fc_weapons": named}, "a server names the same early groups")
+	_check(PlaylotLateArt.join_groups().get("fc_weapons") == named, "a server names the same early groups")
 	var narrow := {"addons": {"fc_weapons": {}}, "groups": named}
 	_check(PlaylotLateArt.needed(narrow, true) and not PlaylotLateArt.needed(narrow, false), "only a player with zee fetches the rest")
 	_check(not PlaylotLateArt.needed({"addons": {"fc_weapons": {}}, "groups": ["*"]}, true) and not PlaylotLateArt.needed({}, true), "a whole overlay needs nothing more")

@@ -6,6 +6,7 @@ extends "playlot_setup_props.gd"
 const SOLO_SERVICE := &"gs_solo"
 ## A converted map's Garry's Mod name (`meta.source_map`), its alias for `pg_map` and for a dropped .bsp.
 const PlaylotMapSources := preload("client/playlot_map_sources.gd")
+const PlaylotPackMaps := preload("playlot_pack_maps.gd")
 
 ## Whether [method add_map_docs] reads a folder's documents on the worker pool (cvar `map_docs_threaded`, set from
 ## [member PlaylotConfig.map_docs_threaded] before the catalogue is built). With the converted maps linked the serial read
@@ -335,3 +336,39 @@ static func ensure_data_scene() -> bool:
 ## base, which preloads the player, and this file is preloaded by both.
 static func _data_map_script() -> GDScript:
 	return load(PlaylotPaths.rebase("res://maps/pg_data.gd")) as GDScript
+
+
+## Marks the catalogue's maps in or out of rotation; [code]playlot.gd[/code] reads maps.yml for it.
+func apply_rotation() -> void:
+	pass
+
+
+## Adds the map documents in [param dir] to this game's live catalogue, and puts them in
+## the rotation. For a delivered maps pack see [method add_map_pack]. [param suggested]: see [method add_map_docs].
+func add_map_directory(dir: String, suggested: bool = false) -> int:
+	if maps == null or maps.catalogue == null:
+		return 0
+	var added := add_map_docs(maps.catalogue, dir, suggested)
+	if added > 0:
+		_rebuild_rotation()
+		GSLog.info(CHANNEL, "custom maps added", {"dir": dir, "maps": added})  # perf-lint: allow alloc once per map folder at load
+	return added
+
+
+## [method add_map_directory] for the delivered map pack [param key] (`id@version`): the documents that came with it, and the maps
+## whose files come when they are loaded ([PlaylotPackMaps]).
+func add_map_pack(key: String) -> int:
+	if maps == null or maps.catalogue == null:
+		return 0
+	var added := add_map_directory(PlaylotPackMaps.maps_dir(key), true)
+	var later := PlaylotPackMaps.add_undelivered(maps.catalogue, key)
+	if later > 0:
+		_rebuild_rotation()
+	return added + later
+
+
+## A new rotation over the live catalogue. It has forgotten the file's order and its in/out marks, so those are read again.
+func _rebuild_rotation() -> void:
+	maps.rotation = GSMapRotation.of(maps.catalogue)
+	maps.rotation.cooldown = 1
+	apply_rotation()

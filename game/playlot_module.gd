@@ -33,9 +33,7 @@ func _add_delivered_maps() -> void:
 		if games.has_method(method):
 			keys.append_array(games.call(method))
 	for key in keys:
-		var parts := GSGameDescriptor.split_key(key)
-		var _added := game.add_map_directory(
-			GSCloudClient.mount_prefix_for(StringName(parts[0]), parts[1]).path_join("maps"), true)
+		var _added := game.add_map_pack(key)
 
 
 ## The fc-weapons groups a joining client downloads before it starts; one with zee-gs-weapons fetches the rest as it plays (PlaylotLateArt).

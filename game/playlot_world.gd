@@ -617,27 +617,6 @@ func _follow_solo_host() -> void:
 		host.connect(&"maps_changed", on_change)
 
 
-## Marks the catalogue's maps in or out of rotation; [code]playlot.gd[/code] reads maps.yml for it.
-func apply_rotation() -> void:
-	pass
-
-
-## Adds the map documents in [param dir] to this game's live catalogue, and puts them in
-## the rotation. For a mounted maps pack: the module calls it with each dependency's mount
-## prefix on a server, the client with each pack the server told it to fetch. [param suggested]: see [method add_map_docs].
-func add_map_directory(dir: String, suggested: bool = false) -> int:
-	if maps == null or maps.catalogue == null:
-		return 0
-	var added := add_map_docs(maps.catalogue, dir, suggested)
-	if added > 0:
-		maps.rotation = GSMapRotation.of(maps.catalogue)
-		maps.rotation.cooldown = 1
-		# A new rotation object has forgotten the file's order and its in/out marks.
-		apply_rotation()
-		GSLog.info(CHANNEL, "custom maps added", {"dir": dir, "maps": added})
-	return added
-
-
 ## The content index [method _reread_solo_maps] asks where a fetched pack mounted; null is the shared one (a suite sets its own).
 var solo_index: GSContentIndex = null
 
@@ -655,9 +634,7 @@ func _reread_solo_maps() -> void:
 		var _added := add_map_directory(dir, true)
 	# A fetched pack the host's folders miss (it mounted under another root) is found where the content index says it is.
 	if adopt_indexed_downloads(maps.catalogue, solo_index if solo_index != null else GSContentIndex.shared()) > 0:
-		maps.rotation = GSMapRotation.of(maps.catalogue)
-		maps.rotation.cooldown = 1
-		apply_rotation()
+		_rebuild_rotation()
 	# The shell lists the packs' maps after the game started: they join the list here.
 	var _listed := add_solo_available(maps.catalogue)
 

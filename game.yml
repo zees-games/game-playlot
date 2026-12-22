@@ -35,7 +35,8 @@ metadata:
   # The client builds a custom map itself from its document, so a map pack the server names
   # (gs-server-deploy's cfg/content.yml) has to be on every player's machine too: `client`
   # asks a host to fetch each one before the game loads and send it to every player as a
-  # dependency. This game names no map pack itself; it ships its built-in maps, and the
+  # dependency: its list and small documents, each map's own files when that map is loaded
+  # (the pack's `groups.json`, game/playlot_pack_maps.gd). This game names no map pack itself; it ships its built-in maps, and the
   # custom ones are playlot-maps, which a server owner gets by default and can remove.
   maps_delivery: client
   map_vote:

@@ -4,6 +4,7 @@ const PlaylotGeometry := preload("../game/playlot_geometry.gd")
 const PlaylotMaterials := preload("../game/playlot_materials.gd")
 const PlaylotBoxBatch := preload("../game/playlot_box_batch.gd")
 const PlaylotBoxBodies := preload("../game/playlot_box_bodies.gd")
+const PlaylotPackMaps := preload("../game/playlot_pack_maps.gd")
 
 ## A map that is a document: the one scene every custom sandbox map is built by.
 ##
@@ -261,6 +262,10 @@ func load_world() -> GSResult:
 		_boxes_stay_drawn()
 		return read
 	var world: GSMapBspMesh = read.value
+	await PlaylotPackMaps.ensure_art(world.licence(), GSRegistry.get_service(&"gs_cloud_client"), prefix, id)
+	if not is_inside_tree():
+		_world_loading = false
+		return GSResult.success(false)
 	var wanted := float(spec["metres_per_unit"])
 	var made := float((world.manifest.get("units", {}) as Dictionary).get("metres_per_unit", 0.0))
 	if wanted > 0.0 and absf(made - wanted) > 1e-5:

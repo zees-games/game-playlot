@@ -10,9 +10,17 @@ const DIR := "fc_weapons"
 const EARLY: Array[String] = ["weapon-frag"]
 
 
-## The download groups the module tells joining clients about.
+## In zee-gs-weapons from API 20 on, which names its download groups; by path, so a server without it runs.
+const ZEE_GROUPS := "res://addons/zee_weapons/zee_weapon_groups.gd"
+
+
+## The download groups the module tells joining clients about. One list goes for every pack, so a server with zee names all of
+## zee's too: its rigs are drawn whole, and fc-weapons' name alone would leave them out.
 static func join_groups() -> Dictionary[String, Array]:
-	return {DIR: EARLY}  # perf-lint: allow alloc once, as a server starts
+	var out: Dictionary[String, Array] = {DIR: EARLY}  # perf-lint: allow alloc once, as a server starts
+	if ResourceLoader.exists(ZEE_GROUPS):
+		out[PlaylotZee.ZEE_DIR.trim_suffix("/").get_file()] = (load(ZEE_GROUPS) as Script).call(&"every_group")  # perf-lint: allow all once, as a server starts
+	return out
 
 
 ## Whether an overlay built from [param plan] left out art that zee, when [param has_zee], would draw.
