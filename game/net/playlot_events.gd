@@ -401,3 +401,17 @@ static func read_hit(r: GSNetReader) -> Dictionary:
 	var flags := r.read_uint(2)
 	return {"victim": kind * GSEntity.STRIDE + serial, "amount": amount, "point": point,
 		"killed": flags & 1 != 0, "headshot": flags & 2 != 0, "ok": r.ok()}
+
+
+## The point a client sent with an addon item, as `[x, y, z]`. Zero for anything else,
+## including NaN and infinity ("1e400" parses to it), which must never reach the world.
+static func read_point(payload: String) -> Vector3:
+	var looked: Variant = JSON.parse_string(payload) if payload != "" else null
+	if not (looked is Array) or (looked as Array).size() != 3:
+		return Vector3.ZERO
+	for axis: Variant in looked as Array:
+		if not (axis is float or axis is int):
+			return Vector3.ZERO
+	# Checked after the narrowing: a finite double can still overflow a Vector3.
+	var at := Vector3(float(looked[0]), float(looked[1]), float(looked[2]))
+	return at if at.is_finite() else Vector3.ZERO

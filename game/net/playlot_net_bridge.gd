@@ -439,10 +439,7 @@ func _on_arm(peer_id: int, session_id: int, id: StringName, arm: Dictionary) -> 
 		PlaylotEvents.ARM_LOAD_BUILD:
 			build_load_requested.emit(peer_id, String(arm["id"]))
 		PlaylotEvents.ARM_ADDON_ITEM:
-			var looked: Variant = JSON.parse_string(str(arm["payload"])) if str(arm["payload"]) != "" else null
-			var at := Vector3.ZERO
-			if looked is Array and (looked as Array).size() == 3:
-				at = Vector3(float(looked[0]), float(looked[1]), float(looked[2]))
+			var at := PlaylotEvents.read_point(str(arm["payload"]))
 			var started := game.activate_addon_item(String(arm["id"]), session_id, at, id)
 			GSLog.result(CHANNEL, "an addon item was asked for", started)
 			if not started.ok:
