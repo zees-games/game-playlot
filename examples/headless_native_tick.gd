@@ -20,7 +20,7 @@ class ModdedImpacts extends GSPropPaneImpacts:
 
 
 const SECTIONS := 5
-const CHECKS := 15
+const CHECKS := 14
 const BOTS := 32
 const DOORS := 24
 const DEBRIS := 48
@@ -103,11 +103,11 @@ func _boot() -> void:
 		var ball := playlot.props.spawn(&"ball", Playlot.MAP_OWNER, Vector3(-20.0 + 1.7 * i, 1.0, 26.0))
 		if ball != null and ball.node is RigidBody3D:
 			_balls.append(ball.node)
-	_add_pane()
+	_add_pane(Vector3(0.0, 3.0, 60.0))
 
 
 ## A sheet of glass off the bots' ground: pg_flatgrass has none, and with none no mover is looked at.
-func _add_pane() -> StaticBody3D:
+func _add_pane(at: Vector3) -> void:
 	var glass := StaticBody3D.new()
 	glass.set_meta(&"pg_box", PANE)
 	var shape := CollisionShape3D.new()
@@ -116,10 +116,9 @@ func _add_pane() -> StaticBody3D:
 	shape.shape = box
 	glass.add_child(shape)
 	playlot.add_child(glass)
-	glass.global_position = Vector3(0.0, 3.0, 60.0)
+	glass.global_position = at
 	playlot.panes[PANE] = {"node": glass, "health": 25.0, "material": &"glass"}
 	playlot._pane_hits.invalidate()
-	return glass
 
 
 ## Bots running in circles, balls thrown about, doors opened and shut, debris falling due: first on the library's answers, then with
@@ -230,7 +229,7 @@ func _settle() -> void:
 func _section_override() -> void:
 	_entered += 1
 	print("a mod's own pane impacts")
-	var _glass := _add_pane()
+	_add_pane(Vector3(0.0, 300.0, 60.0))  # out of reach: with the last pane gone nothing is noted
 	var stock := playlot._pane_hits
 	var modded := ModdedImpacts.new()
 	playlot._pane_hits = modded
@@ -249,7 +248,8 @@ func _section_cost() -> void:
 	print("the cost of the stages, alternated")
 	for i in DEBRIS:
 		playlot._debris_expiry[-1 - i] = playlot._clock_seconds() + 100000.0
-	var spent := [0, 0]
+	var native_us := PackedInt64Array()
+	var script_us := PackedInt64Array()
 	for tick in BENCH_TICKS:
 		for turn in 2:
 			var way := (turn + tick) % 2
@@ -258,12 +258,18 @@ func _section_cost() -> void:
 			playlot._expire_debris()
 			playlot._swing_doors(1.0 / 60.0)
 			playlot._pane_impacts()
-			spent[way] += Time.get_ticks_usec() - start
+			var took := Time.get_ticks_usec() - start
+			if way == 0:
+				native_us.append(took)
+			else:
+				script_us.append(took)
 	NativeTick.enabled = true
 	playlot._debris_expiry.clear()
-	print("  %d players, %d props, %d doors, %d debris: script %.1f us, native %.1f us a tick" % [playlot.players.size(),
-		playlot.props.live_props().size(), _doors.size(), DEBRIS, float(spent[1]) / BENCH_TICKS, float(spent[0]) / BENCH_TICKS])
-	_check(spent[0] > 0 and spent[1] > 0, "both ways were timed")
+	native_us.sort()
+	script_us.sort()
+	print("  %d players, %d props, %d doors, %d debris: median script %d us, native %d us a tick" % [playlot.players.size(),
+		playlot.props.live_props().size(), _doors.size(), DEBRIS, script_us[script_us.size() >> 1], native_us[native_us.size() >> 1]])
+	_check(native_us[-1] > 0 and script_us[-1] > 0, "both ways were timed")
 	_finished += 1
 
 
