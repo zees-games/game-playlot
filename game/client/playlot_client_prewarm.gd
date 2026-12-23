@@ -239,6 +239,8 @@ func _run() -> void:
 ## Asks the loader's threads for every PROPS and FX scene at once, so each item's file is read while the items before
 ## it build, not on the main thread in its own frame. Nothing is asked where reads are not threaded (the web) or with
 ## [member PlaylotConfig.prewarm_scenes_threaded] off; the items then load as before.
+## Nor headless: the dummy renderer's mesh storage is not thread safe, so a mesh the loader builds while an item builds
+## one here fails ("wrong RID") and leaks.
 func _request_scenes() -> void:
 	var paths := PackedStringArray()
 	for phase: int in [Phase.PROPS, Phase.FX]:
@@ -247,7 +249,8 @@ func _request_scenes() -> void:
 			if path != "" and not paths.has(path):
 				paths.append(path)
 	var began := Time.get_ticks_usec() if profiling else 0
-	var started := _reads.request(paths, "PackedScene", config == null or config.prewarm_scenes_threaded)
+	var threaded := (config == null or config.prewarm_scenes_threaded) and not GSPlatform.is_headless()
+	var started := _reads.request(paths, "PackedScene", threaded)
 	if profiling:
 		profile["scene_reads_request"] = Time.get_ticks_usec() - began
 		profile["scene_reads_asked"] = started * 1000
