@@ -137,7 +137,7 @@ func _build_touch() -> void:
 				if down:
 					game_menu.scoreboard.open()
 				else:
-					game_menu.scoreboard.close(),
+					game_menu.scoreboard.release(),
 		PlaylotTouch.CHAT: func(down: bool) -> void:
 			var window: GSChatWindow = presentation.chat_window if presentation != null else null
 			if down and window != null and not _menu_is_open():

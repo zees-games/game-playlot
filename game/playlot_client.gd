@@ -462,7 +462,7 @@ func _on_toggle_key(key: InputEventKey) -> bool:
 			if key.pressed:
 				game_menu.scoreboard.open()
 			else:
-				game_menu.scoreboard.close()
+				game_menu.scoreboard.release()
 		return true
 	return false
 
