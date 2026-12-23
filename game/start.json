@@ -1,5 +1,8 @@
 {
     "id": "game-playlot",
     "name": "Playlot",
-    "settings": "game_playlot"
+    "settings": "game_playlot",
+	"server_scene": "res://scenes/pg_server.tscn",
+	"module": "res://game/playlot_module.gd",
+	"max_players": 32
 }
