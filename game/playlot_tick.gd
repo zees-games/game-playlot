@@ -208,10 +208,17 @@ func _simulate_tick(step: float) -> void:
 		run_timer.call("tick", _tick)
 
 
+## The library's half of the tick, for the entities.
+func tick_native() -> PlaylotNativeTick:
+	return _tick_native
+
+
 ## Entities before players, as the timer runs after them: an NPC moved after the player lags what collided with it by a tick.
 ## Iterated over a copy because an entity may remove itself and `_on_prop_removed` erases from this list.
 func _tick_entities(step: float) -> void:
 	_entity_buf.assign(entities)
+	if npc_senses != null and npc_world != null:
+		_tick_native.sense(npc_senses, _entity_buf, npc_candidates_all, npc_world.now(), _tick)
 	for entity in _entity_buf:
 		if is_instance_valid(entity):
 			entity.entity_tick(step)

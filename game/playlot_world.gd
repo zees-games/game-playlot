@@ -239,6 +239,7 @@ func _on_unseated(
 ## of them read.
 func _build_npc_world() -> void:
 	constraints = PlaylotConstraints.new()
+	constraints.native_ropes = not GSNativeHooks.overridden(constraints, PlaylotConstraints, ["_hold_rope"], "playlot ropes")
 	constraints.name = "Constraints"
 	add_child(constraints)
 

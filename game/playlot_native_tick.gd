@@ -1,6 +1,7 @@
 extends RefCounted
 
 const PlaylotPlayerBase := preload("playlot_player_base.gd")
+const PlaylotEntity := preload("entities/playlot_entity.gd")
 
 ## Asks `GSSimPlaylot` once per stage which bodies, players, debris and doors have work this tick. It only narrows: the game
 ## repeats its own test and does the work, so with no library, [member enabled] off or a mod's [GSPropPaneImpacts] it returns
@@ -22,9 +23,22 @@ static var movers_ran := 0
 static var debris_ran := 0
 static var doors_ran := 0
 static var toys_ran := 0
+## A toy NPC's steps and searches answered by the library, and the armed NPCs whose senses went in one batch.
+static var steps_ran := 0
+static var searches_ran := 0
+static var sensed_ran := 0
+static var ropes_ran := 0
+
+## gs-npc's API level with [method GSNpcSenses.update_targets].
+const SENSES_BATCH_LEVEL := 17
 
 var _native: Object = null
 var _looked := false
+## Whether the library has the NPC calls too (gs-sim API 16).
+var _has_steps := false
+var _has_ropes := false
+var _senses_batch := -1
+var _rows: Array[GSNpcInstance] = []
 var _hits: GSPropPaneImpacts = null
 var _hits_stock := false
 var _toys: GSPropBodyBox = null
@@ -123,6 +137,76 @@ func walk_into(toys: GSPropBodyBox, players: Dictionary, mass: float) -> void:  
 		var _bore := toys.stand_on(feet, mass)
 
 
+## Looks for the armed NPCs among [param entities] in one gs-npc call, before any of them thinks, and marks each as looked for
+## at [param tick]. One that asks on another clock, or is not marked, still looks for itself.
+func sense(senses: GSNpcSenses, entities: Array[PlaylotEntity], candidates: Array, now: float, tick: int) -> void:  # perf-lint: allow untyped_array the game's own candidate list
+	if not enabled:
+		return
+	if _senses_batch < 0:
+		_senses_batch = 1 if GSAddonApi.build_level("gs_npc") >= SENSES_BATCH_LEVEL else 0
+	if _senses_batch == 0:
+		return
+	_rows.clear()
+	for entity in entities:
+		if not is_instance_valid(entity):
+			continue
+		var row := entity.row_to_sense(now, tick)
+		if row != null:
+			_rows.append(row)
+	if _rows.is_empty():
+		return
+	sensed_ran += _rows.size()
+	senses.call(&"update_targets", _rows, candidates, now, candidates.size())  # perf-lint: allow dynamic_call one call a tick; over this game's gs-npc floor
+	_rows.clear()
+
+
+## [method PlaylotEntity.drive] on the library. False when it did nothing, and the script then decides.
+func drive(body: RigidBody3D, direction: Vector3, speed: float, delta: float, grip: float) -> bool:
+	if verify or not _ready_for() or not _has_steps:
+		return false
+	steps_ran += 1
+	return _native.call(&"drive", body, direction, speed, delta, grip)  # perf-lint: allow dynamic_call one call for the whole step
+
+
+## [method PlaylotEntity.look_at_direction], as [method drive].
+func look_at(body: RigidBody3D, direction: Vector3) -> bool:
+	if verify or not _ready_for() or not _has_steps:
+		return false
+	steps_ran += 1
+	return _native.call(&"look_at", body, direction)  # perf-lint: allow dynamic_call one call for the whole step
+
+
+## The pull of one rope. True when the library answered for it, slack or not; the script then has nothing to do.
+func hold_rope(a: RigidBody3D, b: RigidBody3D, a_local: Vector3, b_local: Vector3, length: float, bias: float, delta: float) -> bool:
+	if verify or not _ready_for() or not _has_ropes:
+		return false
+	ropes_ran += 1
+	var _pulled: bool = _native.call(&"hold_rope", a, b, a_local, b_local, length, bias, delta)  # perf-lint: allow dynamic_call one call a rope
+	return true
+
+
+## Where in [param live] the bodies within [param reach] of [param centre] along the ground may be; the caller tests each again.
+func near_bodies(live: Array[GSPropInstance], centre: Vector3, reach: float) -> PackedInt32Array:
+	if _ready_for() and _has_steps:
+		searches_ran += 1
+		var found: PackedInt32Array = _native.call(&"near_bodies", live, centre, reach)  # perf-lint: allow dynamic_call one call a search
+		if not verify:
+			return found
+		_compare(found == _near_bodies_script(live, centre, reach))
+	return _near_bodies_script(live, centre, reach)
+
+
+## The positions of the [param nodes] within [param radius] of [param node], without itself.
+func near_nodes(nodes: Array[PlaylotEntity], node: Node3D, radius: float) -> PackedVector3Array:
+	if _ready_for() and _has_steps:
+		searches_ran += 1
+		var found: PackedVector3Array = _native.call(&"near_nodes", nodes, node, radius)  # perf-lint: allow dynamic_call one call a search
+		if not verify:
+			return found
+		_compare(found == _near_nodes_script(nodes, node, radius))
+	return _near_nodes_script(nodes, node, radius)
+
+
 func _ready_for() -> bool:
 	if not enabled:
 		return false
@@ -130,6 +214,8 @@ func _ready_for() -> bool:
 		_looked = true
 		if GSSim.has(MODULE):
 			_native = ClassDB.instantiate(NATIVE)
+			_has_steps = _native != null and _native.has_method(&"near_nodes")  # perf-lint: allow dynamic_call once per instance, an older library lacks it
+			_has_ropes = _native != null and _native.has_method(&"hold_rope")  # perf-lint: allow dynamic_call once per instance, an older library lacks it
 	return _native != null
 
 
@@ -171,6 +257,28 @@ static func _fast_walkers_script(players: Dictionary) -> PackedInt32Array:  # pe
 		if (players[id] as PlaylotPlayerBase).controller.state.velocity.length_squared() > GSPropPaneImpacts.FAST_SQ:
 			out.append(at)
 		at += 1
+	return out
+
+
+static func _near_bodies_script(live: Array[GSPropInstance], centre: Vector3, reach: float) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for at in live.size():
+		var body := live[at].node as RigidBody3D
+		if body == null:
+			continue
+		var away := body.global_position - centre
+		away.y = 0.0
+		var distance := away.length()
+		if not (distance < 0.01 or distance > reach):
+			out.append(at)
+	return out
+
+
+static func _near_nodes_script(nodes: Array[PlaylotEntity], node: Node3D, radius: float) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for other in nodes:
+		if other != node and is_instance_valid(other) and other.global_position.distance_to(node.global_position) <= radius:
+			out.append(other.global_position)
 	return out
 
 

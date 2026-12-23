@@ -138,14 +138,23 @@ func muzzle() -> Vector3:
 
 # --- The tick -------------------------------------------------------------------
 
+func row_to_sense(now: float, at_tick: int) -> GSNpcInstance:
+	if _dead or brain == null or npc == null or (instance != null and instance.is_held()) or _senses_now() != now:
+		return null
+	_sensed_at = at_tick
+	return npc
+
+
 func _entity_tick(delta: float) -> void:
 	if _dead or brain == null:
 		return
 
 	# Players AND the other armed NPCs, so rebels and soldiers find each other.
-	var _target := game.npc_senses.update_target(
-		npc, game.npc_candidates_all, _senses_now(), game.npc_candidates_all.size()
-	)
+	# The game looks for everybody at once before the first thinks; one it did not ask looks here.
+	if not _sensed_in(game.current_tick()):
+		var _target := game.npc_senses.update_target(
+			npc, game.npc_candidates_all, _senses_now(), game.npc_candidates_all.size()
+		)
 
 	# What the brain asks of its body every think, handed over once here rather than asked through a dynamic call each time.
 	var armed := is_armed()

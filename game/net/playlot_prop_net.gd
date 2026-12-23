@@ -115,11 +115,13 @@ func pull() -> void:
 	var listed: Variant = prop.get("ropes")
 	var ropes: Array = listed if listed is Array else []
 
-	for i in ROPE_FIELDS.size():
-		var slot: String = ROPE_FIELDS[i]
+	# Nearly every prop, every tick: no rope now and none sent before.
+	if ropes.is_empty() and net_rope_peer == -1 and net_rope1_peer == -1 and net_rope2_peer == -1:
+		return
 
+	for i in ROPE_FIELDS.size():
 		if i >= ropes.size():
-			set(slot + "_peer", -1)
+			set(ROPE_PEER[i], -1)
 			continue
 
 		var rope: Dictionary = ropes[i]
@@ -127,10 +129,10 @@ func pull() -> void:
 		var peer_id := 0
 		if other is Node and is_instance_valid(other) and net_id_of.is_valid():
 			peer_id = int(net_id_of.call(other))
-		set(slot + "_peer", peer_id)
-		set(slot + "_a", rope.get("a", Vector3.ZERO))
-		set(slot + "_b", rope.get("b", Vector3.ZERO))
-		set(slot + "_length", float(rope.get("length", 0.0)))
+		set(ROPE_PEER[i], peer_id)
+		set(ROPE_A[i], rope.get("a", Vector3.ZERO))
+		set(ROPE_B[i], rope.get("b", Vector3.ZERO))
+		set(ROPE_LENGTH[i], float(rope.get("length", 0.0)))
 
 
 func _net_simulate(_tick: int, _delta: float) -> void:

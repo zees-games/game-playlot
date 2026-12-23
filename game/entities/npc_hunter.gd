@@ -268,19 +268,7 @@ func _target_position() -> Vector3:
 
 ## Everything of this kind standing near enough to be climbed.
 func _neighbours(radius: float) -> Array:
-	var out: Array = []
-
-	if game == null:
-		return out
-
-	for other in game.entities:
-		if other == self or not is_instance_valid(other):
-			continue
-
-		if other.global_position.distance_to(global_position) <= radius:
-			out.append(other.global_position)
-
-	return out
+	return Array(game.tick_native().near_nodes(game.entities, self, radius)) if game != null else []
 
 
 func describe() -> Dictionary:

@@ -21,6 +21,7 @@ extends Node
 const CHANNEL := "playlot.constraints"
 
 const RopeView := preload("playlot_rope_view.gd")
+const PlaylotNativeTick := preload("playlot_native_tick.gd")
 
 enum Kind { WELD, NOCOLLIDE, ROPE }
 
@@ -62,6 +63,9 @@ class Constraint:
 
 var _items: Dictionary = {}
 var _next_id: int = 1
+var _tick_native := PlaylotNativeTick.new()
+## Set by the game once it knows [method _hold_rope] is not overridden: the ropes then go to gs-sim.
+var native_ropes := false
 
 ## Whether ropes are drawn here. Off on a server with no display, where nobody looks.
 var draw_ropes: bool = DisplayServer.get_name() != "headless"
@@ -308,7 +312,8 @@ func _physics_process(delta: float) -> void:
 		if con.kind != Kind.ROPE:
 			continue
 
-		_hold_rope(con, delta)
+		if not native_ropes or not _tick_native.hold_rope(con.a, con.b, con.a_local, con.b_local, con.length, ROPE_BIAS, delta):
+			_hold_rope(con, delta)
 
 		if draw_ropes:
 			if con.view == null:

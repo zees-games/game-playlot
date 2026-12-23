@@ -60,6 +60,16 @@ var npc: GSNpcInstance = null
 ## What the senses see this entity as; see [method senses_faction].
 var _senses_faction: StringName = &"hostile"
 
+const STEP_HOOKS: PackedStringArray = ["look_at_direction"]
+## Whether [method drive] may go to gs-sim: not when a subclass turns the body its own way.
+var _native_steps := false
+## Set while [method _entity_tick] runs: the candidates stand still, so [method target] looks once.
+var _ticking := false
+var _targeted := false
+var _target_id: StringName = &""
+## The tick the game already looked for this one's target in; see [method row_to_sense].
+var _sensed_at: int = -1
+
 
 # --- Called by Playlot ---------------------------------------------------
 
@@ -73,6 +83,7 @@ func bind(p_game: Playlot, p_instance: GSPropInstance) -> void:
 	instance = p_instance
 	_senses_faction = StringName(tune_string(&"faction", "hostile"))
 	npc = _make_npc()
+	_native_steps = not GSNativeHooks.overridden(self, Playlot.PlaylotEntity, STEP_HOOKS, "playlot npc step")
 	_entity_ready()
 
 
@@ -138,7 +149,23 @@ func entity_tick(delta: float) -> void:
 	if instance != null and instance.is_held():
 		return
 
+	_ticking = true
+	_targeted = false
 	_entity_tick(delta)
+	_ticking = false
+
+
+## This NPC's senses row when the game may look for its target at [param now] with everybody else's, else null. One that
+## answers takes [param tick] as looked for and must not look again in it: see [method _sensed_in].
+func row_to_sense(_now: float, _at_tick: int) -> GSNpcInstance:
+	return null
+
+
+## Whether the game already looked for this one's target this tick; true once.
+func _sensed_in(at_tick: int) -> bool:
+	var sensed := _sensed_at == at_tick
+	_sensed_at = -1
+	return sensed
 
 
 # --- Subclass interface -----------------------------------------------------
@@ -186,9 +213,11 @@ func target() -> PlaylotPlayer:
 	if game == null or npc == null or game.npc_senses == null:
 		return null
 
-	var id := game.npc_senses.update_target(
-		npc, game.npc_candidates, age, game.npc_candidates.size()
-	)
+	var id := _target_id
+	if not (_ticking and _targeted and npc.is_alive() and npc.target_id == _target_id):
+		id = game.npc_senses.update_target(npc, game.npc_candidates, age, game.npc_candidates.size())
+		_target_id = id
+		_targeted = true
 
 	if id == &"":
 		return null
@@ -257,6 +286,9 @@ func nearest_player() -> PlaylotPlayer:
 ## anything else applies, so a punted NPC would stop dead in mid-flight rather than
 ## flying. Only the two axes this entity is steering are touched.
 func drive(direction: Vector3, speed: float, delta: float, grip: float = 8.0) -> void:
+	if _native_steps and game != null and game.tick_native().drive(self, direction, speed, delta, grip):
+		return
+
 	var flat := Vector3(direction.x, 0.0, direction.z)
 
 	if flat.length_squared() < 0.0001:
@@ -283,6 +315,9 @@ func drive(direction: Vector3, speed: float, delta: float, grip: float = 8.0) ->
 
 ## Points the body along [param direction], upright.
 func look_at_direction(direction: Vector3) -> void:
+	if game != null and game.tick_native().look_at(self, direction):
+		return
+
 	var flat := Vector3(direction.x, 0.0, direction.z)
 
 	if flat.length_squared() < 0.0001:

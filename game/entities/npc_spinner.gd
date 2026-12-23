@@ -23,7 +23,9 @@ func _entity_tick(delta: float) -> void:
 	var reach := tune(&"reach", 4.0)
 	var shove := tune(&"shove", 9.0)
 
-	for other in game.props.all_props():
+	var live := game.props.live_props()
+	for at in game.tick_native().near_bodies(live, global_position, reach):
+		var other := live[at]
 		if other == instance or not other.is_alive() or other.is_held():
 			continue
 
