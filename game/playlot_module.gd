@@ -111,6 +111,8 @@ func _module_load() -> GSResult:
 	if server.chat != null:
 		server.chat.announce_joins = false
 
+	# A headless server restarts itself for a new version of a delivered pack; GSGameModule's games get this from their base.
+	var _updater := GSGameModule.start_auto_update(server)
 	_build_query_provider()
 
 	game.maps.changed.connect(_report_map)

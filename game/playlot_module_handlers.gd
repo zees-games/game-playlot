@@ -95,6 +95,7 @@ func _on_client_spawn(event: GSEvent) -> void:
 	if game.players.has(id):
 		return
 
+	_bind_store(session)
 	# Through the bridge, not through the game: the bridge is what builds the entity
 	# that replicates them and announces the join. game.add_player alone would put a
 	# player in the world that no client is ever told about.
@@ -134,6 +135,24 @@ func _on_client_spawn(event: GSEvent) -> void:
 	# would find nobody to send to. [method _on_peer_admitted] does it when READY lands.
 
 	log_info("player joined the game", {"player": String(id)})
+
+
+## Names [param session] to the site store by the key the backbone issued, so what they bought unlocks here. Saved loadouts keep their own keys.
+## Called by name: GameSpice Game takes the resolver from API 98, and an older one goes on as before.
+func _bind_store(session: GSClientSession) -> void:
+	var manager: GSLoadoutManager = arena.loadouts if arena != null else null
+	if manager == null or GSAddonApi.build_level("gs_game") < 98:
+		return
+	var store: Script = GSGameStoreEntitlements
+	store.call("attach", manager, _site_key_of)
+	store.call("read_ahead", manager, store.call("issued_key", session))
+
+
+## The site's key for the seated player behind a loadout key; "" for a guest, a bot and nobody.
+func _site_key_of(storage_key: String) -> String:
+	var session := server.session_by_userid(storage_key.right(8).to_int()) if server != null else null
+	var store: Script = GSGameStoreEntitlements
+	return str(store.call("issued_key", session)) if session != null else ""  # perf-lint: allow all once a loadout read (a join, a spawn, the menu), never per tick
 
 
 ## The bridge has admitted a peer: now they can be told what they missed. `_welcome` must not wait for READY, which a real join never reaches.
