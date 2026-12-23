@@ -519,6 +519,8 @@ func nearest_waypoint(owner: StringName, at: Vector3, radius: float = 80.0) -> N
 func register_armed_npc(entity: Node) -> void:
 	if not armed_npcs.has(entity):
 		armed_npcs.append(entity)
+	if entity is Node3D:
+		_armed_by_id[npc_id_of(entity)] = entity
 
 
 ## The candidate id an armed NPC is known by: `n` and its instance id.
@@ -530,6 +532,9 @@ static func npc_id_of(entity: Node) -> StringName:
 
 ## The armed NPC a candidate id names, or null.
 func armed_npc(id: StringName) -> Node3D:
+	var known: Variant = _armed_by_id.get(id)
+	if is_instance_valid(known):
+		return known
 	for entity in armed_npcs:
 		if is_instance_valid(entity) and npc_id_of(entity) == id:
 			return entity
@@ -578,20 +583,7 @@ func _advance_toys(step: float) -> void:
 	if toys == null or not authoritative:
 		return
 
-	for id in players:
-		var player: PlaylotPlayer = players[id]
-		if player.riding:
-			continue
-		var state := player.controller.state
-		if state == null:
-			continue
-		var tunables := player.controller.tunables
-		var radius := tunables.radius if tunables != null else 0.35
-		var height := lerpf(tunables.stand_height, tunables.crouch_height, state.crouch_fraction) if tunables != null else 1.8
-		var _pushed := toys.push_from(state.position, state.velocity, radius, height)
-		if state.is_grounded():
-			var _bore := toys.stand_on(state.position, PERSON_MASS)
-
+	_tick_native.walk_into(toys, players, PERSON_MASS)
 	toys.advance(step)
 
 
@@ -601,8 +593,8 @@ func _expire_debris() -> void:
 
 	var now := _clock_seconds()
 
-	for instance_id: int in _debris_expiry.keys():
-		if now >= float(_debris_expiry[instance_id]):
+	for instance_id in _tick_native.due(_debris_expiry, now):
+		if _debris_expiry.has(instance_id) and now >= float(_debris_expiry[instance_id]):
 			_debris_expiry.erase(instance_id)
 			var _gone := props.remove(instance_id, GSPropSpawner.REASON_CLEANUP)
 
@@ -664,7 +656,15 @@ func _swing_doors(step: float) -> void:
 	if _doors.is_empty() or props == null:
 		return
 
-	for instance_id: int in _doors.keys():
+	var ids: PackedInt64Array = _tick_native.swinging(_doors)
+	var at := 0
+	var fired := false
+
+	while at < ids.size():
+		var instance_id := ids[at]
+		at += 1
+		if not _doors.has(instance_id):
+			continue
 		var prop := props.get_prop(instance_id)
 		var state: Dictionary = _doors[instance_id]
 
@@ -686,6 +686,11 @@ func _swing_doors(step: float) -> void:
 		(prop.node as Node3D).global_transform = (state["base"] as Transform3D) * local
 
 		if is_equal_approx(t, target):
+			if not fired:
+				# What this sets off may start a door further down the table, which still swings this tick.
+				fired = true
+				ids = PackedInt64Array(_doors.keys())
+				at = ids.find(instance_id) + 1
 			var _said := io.fire(instance_id, &"opened" if target > 0.5 else &"closed")
 
 

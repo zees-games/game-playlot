@@ -13,6 +13,7 @@ const PlaylotLimits := preload("playlot_limits.gd")
 const PlaylotPickup := preload("playlot_pickup.gd")
 const PlaylotConstraints := preload("playlot_constraints.gd")
 const PlaylotNpcWorld := preload("playlot_npc_world.gd")
+const PlaylotNativeTick := preload("playlot_native_tick.gd")
 const PlaylotProjectiles := preload("playlot_projectiles.gd")
 const PlaylotMap := preload("playlot_map.gd")
 const PlaylotPlayer := preload("playlot_player.gd")
@@ -227,6 +228,9 @@ var projectiles: PlaylotProjectiles = null
 ## Every armed NPC alive — soldiers and rebels. They are perception candidates for each other.
 var armed_npcs: Array = []
 
+## Candidate id -> armed NPC, kept with [member armed_npcs], so asking where one is does not walk them all.
+var _armed_by_id: Dictionary[StringName, Node3D] = {}
+
 ## Players and armed NPCs, as candidates. See [method _rebuild_npc_candidates]; the older
 ## entities perceive [member npc_candidates], players only, and are unchanged.
 var npc_candidates_all: Array = []
@@ -377,6 +381,9 @@ var panes_break: bool = true
 ## contact that stopped it, which is the speed it hit the pane at. Swept against the panes by
 ## gs-props (natively through gs-sim when loaded; `props_native_panes`).
 var _pane_hits := GSPropPaneImpacts.new()
+
+## Which props, players, debris and doors have work this tick, from GameSpice Sim when it is there.
+var _tick_native := PlaylotNativeTick.new()
 
 
 ## Who a map's own props belong to. Not a player id (one is `u<n>`), so no player's limits,

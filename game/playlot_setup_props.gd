@@ -197,6 +197,8 @@ func _on_prop_removed(prop: GSPropInstance, _reason: StringName) -> void:
 
 func unregister_armed_npc(entity: Node) -> void:
 	armed_npcs.erase(entity)
+	if entity.has_meta(&"pg_npc_id"):
+		var _was := _armed_by_id.erase(entity.get_meta(&"pg_npc_id"))
 
 
 func _prop_catalogue() -> GSPropCatalogue:

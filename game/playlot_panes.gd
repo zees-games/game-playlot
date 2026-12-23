@@ -80,11 +80,7 @@ func _pane_impacts() -> void:
 	for i in _pane_hits.sweep(panes):
 		var _broke := hurt_pane(_pane_hits.hit_nodes[i], _pane_hits.hit_damage[i], &"")
 	_pane_hits.begin()
-	for prop: GSPropInstance in props.live_props():
-		if prop.node is RigidBody3D:
-			_pane_hits.note_body(prop.node as RigidBody3D)
-	for id: StringName in players.keys():
-		_pane_hits.note_walker(id, (players[id] as PlaylotPlayer).controller.state.velocity)
+	_tick_native.note_movers(_pane_hits, props.live_props(), players)
 
 
 ## The workbench's Match page (GSGameWorkbench), for the solo panel with no `map` command.
