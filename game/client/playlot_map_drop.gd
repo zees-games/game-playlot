@@ -16,10 +16,9 @@ const PlaylotPaths := preload("../playlot_paths.gd")
 const TAKES := "a PLAYLOT map .json, or a folder or .zip of them"
 
 
-## Adds gs-map's [GSMapImport] under [param parent] (the window drop intake, the picker, the status line) with this game's
-## acceptor, and hands it the command line (a drop on the executable).
-## [param on_result] gets each drop's result dictionary. [param converted] is `func(source: String) -> Dictionary`, the
-## `{id, title}` of the map converted from a Source map, or empty. Null, with a warning, on a gs-map older than API 52.
+## Adds gs-map's [GSMapImport] (drop intake, picker, status line) under [param parent] and hands it the command line.
+## [param on_result] gets each drop's result; [param converted] is `func(source) -> Dictionary`, the converted map's `{id, title}`
+## or empty. Null, with a warning, on a gs-map older than API 52.
 static func attach(parent: Node, into: String, taken: Callable, on_result: Callable, converted: Callable = Callable()) -> GSMapImport:
 	if GSAddonApi.build_level("gs_map") < NEEDS_LEVEL or not ResourceLoader.exists(INTAKE_SCRIPT):
 		GSLog.warn(CHANNEL, "dropped maps are off: this build's gs-map is older than API %d" % NEEDS_LEVEL)

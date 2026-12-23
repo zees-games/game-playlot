@@ -2,10 +2,9 @@ extends RefCounted
 
 const PlaylotPlayerBase := preload("playlot_player_base.gd")
 
-## Which of a tick's bodies, players, debris and doors have any work, asked of GameSpice Sim's `GSSimPlaylot` in one call per stage
-## instead of a script loop over every one of them. It only narrows: the game repeats its own test on what comes back and does the
-## work, so with no library, [member enabled] off or a mod's own [GSPropPaneImpacts], it hands back everything and the game's loops
-## are what they always were. Players walking into toys go to gs-props in one batch here too, where its version has one.
+## Asks `GSSimPlaylot` once per stage which bodies, players, debris and doors have work this tick. It only narrows: the game
+## repeats its own test and does the work, so with no library, [member enabled] off or a mod's [GSPropPaneImpacts] it returns
+## everything. Players walking into toys also go to gs-props in one batch, where its version has one.
 
 const MODULE := &"playlot"
 const NATIVE := &"GSSimPlaylot"

@@ -51,7 +51,7 @@ func _apply_bench_options() -> void:
 		if cv != null:
 			cv.set_value(kv[1])
 		else:
-			push_warning("load_server: no cvar for '%s'" % pair)
+			printerr("load_server: no cvar for '%s'" % pair)
 	var waves: Object = module.get("waves") if module != null else null
 	if _arg("--waves", "0") == "1" and waves != null:
 		waves.call("set_enabled", true)

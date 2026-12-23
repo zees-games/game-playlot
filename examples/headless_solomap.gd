@@ -211,10 +211,9 @@ func _test_mounted_elsewhere() -> void:
 	await _drop(game, host)
 
 
-## The live failure (shell 20261211-0601, "the download finished but the map was not in it") with the real pack's shape:
-## pgc_asheville@1.0.3's manifest `provides` verbatim, its mount prefix under the manifest's `mount_root` (`dot_cloud`), and a
-## trimmed copy of its document (renamed [constant ASHEVILLE]). The same pack with no `scene` in its entry, and with no entry
-## at all, is found by its prefix.
+## The live failure with the real pack's shape (shell 20261211-0601, "the map was not in it"): pgc_asheville@1.0.3's `provides`
+## verbatim, mounted under its manifest's `mount_root` (`dot_cloud`), with a trimmed copy of its document ([constant ASHEVILLE]).
+## A pack whose entry has no `scene`, or that has no entry, is located by its prefix.
 func _test_real_asheville_shape() -> void:
 	print("== the real pgc_asheville pack shape: found through the index, and through the pack's prefix without an entry")
 	var real_entry := {"id": String(ASHEVILLE), "kind": "map", "map_kind": "sandbox", "name": "Asheville", "scene": "maps/%s.json" % ASHEVILLE}

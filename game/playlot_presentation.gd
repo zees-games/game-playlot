@@ -366,10 +366,9 @@ func _local_commands() -> GSConsoleLocal:
 	return local
 
 
-## `solo_map <id>`: the M menu's solo pick ([method PlaylotClient.change_from_menu], which downloads a listed map first),
-## typed. The in-process web match has no server console, so gs-server-deploy's live sweep (a page changing maps a, b, a and
-## waiting for each "map ready" line) types this, as it does Fatal Contact's command of the same name. Connected, the
-## server's `pg_map` or vote decides, so this refuses rather than load a world nobody else is in.
+## `solo_map <id>`: the M menu's solo pick ([method PlaylotClient.change_from_menu]), typed, for gs-server-deploy's live sweep
+## (the in-process web match has no server console; Fatal Contact has the same command). Refused when connected: the server's
+## `pg_map` or vote decides.
 func _on_solo_map_command(a: PackedStringArray) -> Variant:
 	if client == null or not client.has_method(&"change_from_menu"):
 		return "no client"

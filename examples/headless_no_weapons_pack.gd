@@ -4,16 +4,9 @@ const PlaylotClient := preload("../game/playlot_client.gd")
 const PlaylotConfig := preload("../game/playlot_config.gd")
 const PlaylotZee := preload("../game/playlot_zee.gd")
 
-## The weapons pack (gamemann/zee-gs-weapons) is default-installed and uninstallable, and a native build does not bundle it.
-##
-## Two clients in one run, with the pack and without ([member GSCloudPackSwitch.force_off], the switch the Workshop toggle and
-## --no-weapons-pack set). With it: zee is found, no notice. Without it: the player spawns and walks about with the toys only, the HUD
-## says there are no weapons, zee draws nothing and no script errors. The same switch is read from the device file. The native
-## build's export filter is checked to leave the weapon models out and the game's own props in.
-##
-## [codeblock]
-## ./game.sh test headless_no_weapons_pack
-## [/codeblock]
+## The weapons pack (gamemann/zee-gs-weapons) is uninstallable: two clients, with it and with [member GSCloudPackSwitch.force_off].
+## Without it the player plays with the toys only, the HUD says so and nothing errors; the native export leaves its models out.
+## Run: ./game.sh test headless_no_weapons_pack
 
 const CHECKS := 16
 const SECTIONS := 4

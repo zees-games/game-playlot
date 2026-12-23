@@ -236,11 +236,9 @@ func _run() -> void:
 	_finish()
 
 
-## Asks the loader's threads for every PROPS and FX scene at once, so each item's file is read while the items before
-## it build, not on the main thread in its own frame. Nothing is asked where reads are not threaded (the web) or with
-## [member PlaylotConfig.prewarm_scenes_threaded] off; the items then load as before.
-## Nor headless: the dummy renderer's mesh storage is not thread safe, so a mesh the loader builds while an item builds
-## one here fails ("wrong RID") and leaks.
+## Asks loader threads for every PROPS and FX scene at once, so files are read ahead of the frame that builds each item.
+## Skipped on the web, with [member PlaylotConfig.prewarm_scenes_threaded] off, and headless (the dummy renderer's mesh
+## storage is not thread safe: "wrong RID" and a leak).
 func _request_scenes() -> void:
 	var paths := PackedStringArray()
 	for phase: int in [Phase.PROPS, Phase.FX]:

@@ -235,10 +235,9 @@ static func add_solo_available(catalogue: GSMapCatalogue) -> int:
 	return added
 
 
-## Replaces each placeholder of [method add_solo_available] whose pack [param index] says is mounted with the pack's own document,
-## found at the entry's `scene` resolved onto the prefix the pack really mounted at. The host's `map_dirs` can miss a fetched pack:
-## the shell records `res://gs_cloud/<id>/<version>`, but a pack published before the rename mounts under its manifest's
-## `mount_root` (`res://dot_cloud/...`), and that switch failed with "the map was not in it". Returns how many were replaced.
+## Replaces each [method add_solo_available] placeholder whose pack [param index] says is mounted with the pack's own document,
+## at the entry's `scene` on the really mounted prefix: the host's `map_dirs` misses a pack mounted under its manifest's
+## `mount_root` (`res://dot_cloud/...`). Returns how many were replaced.
 static func adopt_indexed_downloads(catalogue: GSMapCatalogue, index: GSContentIndex) -> int:
 	if catalogue == null or index == null:
 		return 0
@@ -290,10 +289,9 @@ static func _load_from_pack_prefixes(catalogue: GSMapCatalogue, index: GSContent
 	return adopted
 
 
-## Whether a solo picker lists [param map]: every enabled map, the ones [method add_solo_available] listed but the player has not
-## downloaded yet included. [method GSMapCatalogue.available] is the rotation's list and leaves those out (they are not in the
-## rotation until picked), so a picker built on it showed only the built-in maps and none of the playlot-maps pack.
-## [param show_suggested] false (the "Show suggested maps" setting off) leaves out the maps [GSMapSuggested] marks: the maps pack's.
+## Whether a solo picker lists [param map]: every enabled one, including those not downloaded yet, which
+## [method GSMapCatalogue.available] leaves out. [param show_suggested] false ("Show suggested maps" off) drops the
+## [GSMapSuggested] ones (the maps pack's).
 static func is_listed(map: GSMapDef, show_suggested: bool = true) -> bool:
 	return map != null and map.enabled and map.available_for_players(0) and GSMapSuggested.is_listed(map, show_suggested)
 

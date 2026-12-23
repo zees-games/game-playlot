@@ -7,13 +7,8 @@ const PlaylotMapSurvey := preload("../game/playlot_map_survey.gd")
 const PlaylotMap := preload("../game/playlot_map.gd")
 const PlaylotWorldGen := preload("../game/playlot_worldgen.gd")
 
-## A box map is drawn as one mesh per material per cell, not one per box, and nothing a player collides with or breaks changes. This is the draw budget for the web renderer.
-## Liquid and foliage volumes fold into one mesh per look per 64 m cell (`cl_liquid_merge 1`), one per box with it off,
-## counted on a synthetic set and on pgc_balkans (pgc_bigisland and pgc_valley are printed too).
-## The plain boxes share a body per material per 64 m cell (`pl_box_batch 1`, PlaylotBoxBodies), at most 256 shapes a body,
-## and a hit, the survey and the drawn meshes still find every box; the first two sections build the old body per box.
-## The last section: a body's lone-colour box is drawn with the others of its 256 m cell, the contact shade still
-## finds the drawn shared boxes, and pg_flatgrass and pg_generated share bodies too with the same survey.
+## The web renderer's draw budget: a box map is one mesh per material per cell, and nothing collided with or broken changes.
+## Sections cover liquid and foliage merging (`cl_liquid_merge`), shared box bodies (`pl_box_batch`) and the 256 m lone-box fold.
 ## Run: godot --headless --path . res://examples/headless_box_batch.tscn
 
 const CHECKS := 17 + 9 + 6

@@ -55,11 +55,9 @@ static func new_view_model() -> Node3D:
 	return PlaylotZee.make("view/zee_view_model.gd") as Node3D
 
 
-## Starts zee's weapon-view warm under [param camera] for one weapon per slot, so shaders compile under
-## [param gate]'s cover and not on the first draw (docs/comment-notes.md). With zee's `start_split` (API 13) only
-## [param held_tool]'s view (when it is a zee weapon) holds the gate; the rest load on threads and are built at
-## their first equip (`--cl_weapon_views_deferred=0` restores the full build). Older zee: `start_for` (API 8).
-## False without zee, with a zee older than the helper, headless, or with no cover to hide it.
+## Warms zee's weapon views under [param camera] behind [param gate]'s cover, one per slot, so shaders compile there
+## (docs/comment-notes.md). With `start_split` (zee API 13) only [param held_tool]'s view holds the gate; older zee uses `start_for`.
+## False without zee, with a zee older than the helper, headless, or with no cover.
 static func warm_views(gate: Object, camera: Camera3D, held_tool: StringName = &"") -> bool:
 	var warm := PlaylotZee.zee_script("view/zee_weapon_view_warm.gd")
 	if warm == null or camera == null:
@@ -131,10 +129,9 @@ static func use_this_games_art() -> void:
 	var _set: Variant = PlaylotZee.call_static("art/zee_model_cache.gd", &"set_asset_root", [art_root()])
 
 
-## Where zee's models are: this game's vendored copy when it is in the build (a source run, the web build), else the weapons
-## pack's own mount, which carries the same `assets/` ([code]res://gs_cloud/gamemann/zee-gs-weapons/<version>/[/code]).
-## A native build and the published pack leave the vendored copy out (export_presets.example.cfg, release.yml's
-## `pack-exclude-dirs`), so the pack's is the one there.
+## Where zee's models are: the vendored copy when the build has it (source run, web), else the weapons pack's mount
+## ([code]res://gs_cloud/gamemann/zee-gs-weapons/<version>/[/code]), which native builds and the published pack rely on
+## (export_presets.example.cfg, release.yml's `pack-exclude-dirs`).
 static func art_root() -> String:
 	var own := PlaylotPaths.root()
 	if ResourceLoader.exists(own.path_join("assets/low-poly-guns/battle_rifle.glb")):

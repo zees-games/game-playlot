@@ -478,10 +478,8 @@ static func validate(d: Dictionary) -> GSResult:
 	return GSResult.success(d)
 
 
-## Builds a checked document's boxes under [param parent], and returns its liquid volumes:
-## `[{box: AABB, material: StringName, index: int}]`. [param batch] puts the plain boxes on shared
-## bodies (PlaylotBoxBodies), drawn as merged meshes when [param draw]; off, every box is a body
-## with its own mesh.
+## Builds a checked document's boxes under [param parent] and returns its liquid volumes `[{box, material, index}]`.
+## [param batch] shares bodies between plain boxes (PlaylotBoxBodies), meshes merged when [param draw]; off, one body and mesh each.
 static func build_into(parent: Node3D, d: Dictionary, batch: bool = box_batch,
 		draw: bool = DisplayServer.get_name() != "headless") -> Array:
 	PlaylotGeometry.light(parent, d.get("lighting", {}))
@@ -550,10 +548,8 @@ static func build_into(parent: Node3D, d: Dictionary, batch: bool = box_batch,
 const VOLUME_CELL := 64.0
 
 
-## The volumes of one look in one cell, drawn as ONE mesh and nothing else: no body, so nothing
-## stands on it and the survey (which reads static bodies) sees the bed under it. Named for the
-## group's first box (`Liquid<index>`); the `liquid_volumes` records still list every box. The
-## faces are gs-map's `GSMapBoxWorld.add_box` (no UVs: the look is world-triplanar).
+## One look's volumes in one cell as a single mesh with no body (the survey sees the bed under it), named `Liquid<index>`
+## after the first box; `liquid_volumes` still lists every box. Faces are gs-map's `GSMapBoxWorld.add_box` (world-triplanar).
 static func _volume_batch(group: Dictionary) -> MeshInstance3D:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
