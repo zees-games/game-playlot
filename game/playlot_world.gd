@@ -285,7 +285,7 @@ func _build_maps() -> void:
 
 	maps.catalogue = _map_catalogue()
 	# Solo in the client shell: the map packs it mounted for this game (a whole maps pack, or one map's own pack for a
-	# "Play map" link), added before the first map so `start_map` can name one. See [method solo_map_dirs].
+	# "Play map" link), added before the first map so `start_map` can name one. See [GSGameMapPacks].
 	if authoritative:
 		for dir in solo_map_dirs("maps"):
 			var _added := add_map_docs(maps.catalogue, dir, true)
