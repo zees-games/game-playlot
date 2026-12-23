@@ -137,7 +137,7 @@ var _flashes: Array[Flash] = []
 ## The detonation flashes' spheres, reused through gs-fx's mesh pool (`cl_fx_pool`). Built on the first flash.
 var _flash_pool: GSFxMeshPool = null
 ## Each pooled sphere's own material: its alpha is that flash's fade.
-var _flash_materials: Dictionary[MeshInstance3D, StandardMaterial3D] = {}
+var _flash_materials: Dictionary[MeshInstance3D, StandardMaterial3D] = {}  # freed-key: allow only read by a sphere just acquired, never looped
 
 ## `cl_fx_pool`: detonation flashes reuse pooled spheres. False is the old path, a mesh,
 ## a material and a node built per blast and freed after. Set by [PlaylotPresentation].
