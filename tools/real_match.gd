@@ -34,3 +34,19 @@ func _third_person(on: bool) -> void:
 		return
 	p.detached_view = on
 	p.refresh_body()
+
+
+## Playlot has no bots offline, so the menu background still would be one figure on grass: it spawns NPCs, a crowd and props around the player, each under its own id (one id is rate limited).
+func _arm(clip: String) -> Node:
+	var me: Node = await super._arm(clip)
+	if me == null or float(background.get("--background", 0.0)) <= 0.0:
+		return me
+	var game: Object = client.get("game")
+	var body := me as Node3D
+	var ids: Array[StringName] = [&"npc_soldier", &"npc_rebel", &"barrel", &"npc_hunter", &"npc_wanderer", &"sofa", &"npc_soldier_elite",
+		&"npc_hopper", &"barrel", &"npc_rebel", &"npc_soldier", &"npc_chaser"]
+	for i in ids.size():
+		var away := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / ids.size()) * (4.0 + 2.0 * (i % 3))
+		var made: Object = game.props.spawn(ids[i], StringName("bg_%d" % i), body.global_position + away + Vector3.UP)
+		print("REALMATCH_BG spawn %s at %s: %s" % [ids[i], body.global_position + away, made != null])
+	return me
