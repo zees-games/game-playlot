@@ -208,7 +208,6 @@ static func _sweep_dead_scratch() -> void:
 ## What a sandbox makes a noise about, which is mostly other people building.
 static func sound_catalogue() -> GSAudioCatalogue:
 	var c := GSAudioCatalogue.new()
-	GSAudioStock.add_to(c)
 
 	var spawn := GSAudioDef.new()
 	spawn.id = &"prop_spawn"
@@ -268,6 +267,8 @@ static func sound_catalogue() -> GSAudioCatalogue:
 	_add_tool_cues(c)
 	_add_service_cues(c)
 	_add_body_sounds(c)
+	# Last: the stock skips an id already here, so a sound gs-audio adds later never clashes with one of ours.
+	GSAudioStock.add_to(c)
 	return c
 
 

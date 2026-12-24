@@ -289,6 +289,8 @@ func _test_every_sound_has_a_voice() -> void:
 	_section("Every sound this game declares has a noise to make")
 
 	var cat := PlaylotPresentation.sound_catalogue()
+	var valid := cat.validate()
+	_check(valid.ok, "the catalogue is valid, no id twice", "" if valid.ok else str(valid.error))
 	var recipes := PlaylotPresentation.sound_recipes()
 
 	var uncovered: Array[String] = []
