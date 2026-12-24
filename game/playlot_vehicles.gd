@@ -47,13 +47,29 @@ static func vehicle_id_of(def: GSPropDef) -> StringName:
 
 
 ## The vehicles this build ships.
+# hot-script: builds the list at startup and on menu fill, never per tick
 static func catalogue() -> GSVehicleCatalogue:
 	var out := GSVehicleCatalogue.new()
 
 	out.add(_buggy())
 	out.add(_skiff())
+	add_provided(out)
 
 	return out
+
+
+## gs-vehicle's finder of `addons/*/vehicle_provider.gd`; by path, and an older gs-vehicle has none.
+const PROVIDERS := "res://addons/gs_vehicle/core/gs_vehicle_providers.gd"
+
+
+## Adds every provider addon's vehicles. An id this build already has keeps the built one.
+# hot-script: runs once per catalogue build, never per tick
+static func add_provided(out: GSVehicleCatalogue, root: String = "res://addons") -> void:
+	if not ResourceLoader.exists(PROVIDERS):
+		return
+
+	var providers: GDScript = load(PROVIDERS)
+	providers.call("merge", out, providers.call("catalogue", root))  # perf-lint: allow dynamic_call by path for an older gs-vehicle; once per catalogue build
 
 
 ## A two-seat open car. Light, quick and deliberately a little loose at the back.

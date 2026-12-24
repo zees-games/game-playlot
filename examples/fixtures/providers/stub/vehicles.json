@@ -1,0 +1,1 @@
+{"vehicles":[{"id":"stub_car","scene":"res://examples/fixtures/providers/stub/car.tscn","seats":[{"id":"driver","drives":true}]}]}

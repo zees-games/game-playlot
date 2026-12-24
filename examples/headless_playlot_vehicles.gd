@@ -3,6 +3,8 @@ extends "res://examples/headless_playlot_spawn_menu.gd"
 ## A car spawned from the prop catalogue, driven, ridden in and got out of.
 ##
 ## A vehicle here is BOTH a vehicle and a [GSPropInstance]: on a prop budget, an undo stack, adopted rather than spawned, with wheels built by the game after the body, which no other suite runs.
+const PlaylotVehicles := preload("../game/playlot_vehicles.gd")
+
 var _v_driver: PlaylotPlayer
 var _v_at: Vector3
 var _v_spawned: GSPropInstance
@@ -12,6 +14,16 @@ var _v_passenger: PlaylotPlayer
 
 func _test_vehicles() -> void:
 	_section("vehicles")
+
+	# Another addon's vehicle, found by its provider file, spawns from its own scene.
+	var provided := GSVehicleCatalogue.new()
+	PlaylotVehicles.add_provided(provided, "res://examples/fixtures/providers")
+	_check(provided.has(&"stub_car"), "a provider addon's vehicle joins the catalogue")
+	_check(
+		provided.has(&"stub_car") and PlaylotSpawnables._vehicle_prop(provided.vehicles[0]).scene_path
+			== "res://examples/fixtures/providers/stub/car.tscn",
+		"and its prop row names its own scene"
+	)
 
 	var changed: GSResult = await playlot.change_map(&"pg_flatgrass")
 	_check(changed.ok, "the sandbox loads")

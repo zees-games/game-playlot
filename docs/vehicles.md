@@ -6,6 +6,10 @@ gs-vehicle is installed for the half this game would get wrong, and **not** for 
 
 `PlaylotVehicles` is a second catalogue, deliberately not merged with the prop one: `GSPropCatalogue` says what may be put in the world and what it costs, `GSVehicleCatalogue` says how it drives. **The prop rows are derived from the vehicle rows**, so the mass the physics gun checks and the mass the chassis puts on the body are one number.
 
+## Vehicles from another addon
+
+Any `addons/*/vehicle_provider.gd` (gs-vehicle's `GSVehicleProviders`) is merged into `PlaylotVehicles.catalogue()`, so its vehicles get a prop row and appear under Vehicles in the Q menu. They keep their own `scene_path` and chassis; this game only adopts the body. No provider, or a gs-vehicle without the finder: the two built here. An id already taken keeps the built one.
+
 ## Traps
 
 - **A wheel above the bottom of the chassis box is a car that does not move.** `PlaylotProp` centres the collision box on the origin, so a 0.9 m body reaches 0.45 m down; wheels must reach below that. `wheel_y` is negative for that reason. A raycast vehicle with no wheel in contact has no traction, steering or brakes while every tunable reads correctly. The suite counts wheels separately from the drive, because "no wheels" and "wheels touching nothing" are the same symptom.

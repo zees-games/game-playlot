@@ -570,7 +570,8 @@ static func _merged(a: Dictionary, b: Dictionary) -> Dictionary:
 ## build cannot reach. Two hand-kept copies is exactly the shape that gave gs-props a
 ## prop a gun refused for being too heavy and a gravity gun threw like a beach ball.
 static func _vehicle_prop(vehicle: GSVehicleDef) -> GSPropDef:
-	var def := GSPropDef.make(vehicle.id, PlaylotVehicles.SCENE)
+	# A provider addon's vehicle has its own scene; the built ones name PlaylotVehicles.SCENE.
+	var def := GSPropDef.make(vehicle.id, vehicle.scene_path)
 	def.display_name = vehicle.name_or_id()
 	def.category = &"vehicles"
 	def.limit_group = &"vehicles"
