@@ -211,10 +211,13 @@ func _run() -> void:
 		var began := Time.get_ticks_usec()
 		phase_name = Phase.keys()[phase]
 		var items := _items_for(phase as Phase)
-		if profiling:
-			var key := "items_for:%s" % phase_name
-			profile[key] = int(profile.get(key, 0)) + Time.get_ticks_usec() - began
+		_lap_at = began
+		_lap("items_for:%s" % phase_name)
 		for item in items:
+			# Each item is progress. The gate's time-out counts from its closing, and the map build before the first
+			# item can use most of it; a slow box still warms them all under the cover.
+			if _covering:
+				gate.advance(HOLD)
 			if phase == Phase.PROPS and _is_figure(item):
 				await _settle_figure_clips()
 			if _reads.pending() > 0 or (phase == Phase.PROPS and not _script_requests.is_empty()):
@@ -224,8 +227,7 @@ func _run() -> void:
 			_warm_one(phase as Phase, item)
 			if _slice.due():
 				_slice = null
-				if _covering:
-					cover_frames += 1
+				cover_frames += int(_covering)
 				get_tree().process_frame.connect(_frame.emit, CONNECT_ONE_SHOT)
 				var paused := Time.get_ticks_usec()
 				await _frame
