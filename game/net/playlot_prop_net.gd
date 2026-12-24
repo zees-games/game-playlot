@@ -96,7 +96,8 @@ func _register_net_vars() -> void:
 
 
 ## Authority only. The prop is moved by the physics server, and this copies where it
-## ended up into the replicated properties.
+## ended up into the replicated properties. The bridge calls it, once a tick after the game's:
+## a `_net_simulate` here would copy every prop a second time.
 func pull() -> void:
 	if prop == null or not is_instance_valid(prop):
 		return
@@ -133,11 +134,6 @@ func pull() -> void:
 		set(ROPE_A[i], rope.get("a", Vector3.ZERO))
 		set(ROPE_B[i], rope.get("b", Vector3.ZERO))
 		set(ROPE_LENGTH[i], float(rope.get("length", 0.0)))
-
-
-func _net_simulate(_tick: int, _delta: float) -> void:
-	if identity != null and identity.is_authoritative:
-		pull()
 
 
 ## A remote prop, on a snapshot. Written straight to the node: nothing here is

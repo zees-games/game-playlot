@@ -149,6 +149,9 @@ func server_tick(tick: int) -> void:
 	_tick = tick
 	_game_ticked_for = -1
 	weapon_net.watch(game.weapon_layer)
+	# With a player the game ticks inside the net tick, which pulls. Without one it ticks after the snapshot is built.
+	if _behaviours.is_empty():
+		_pull_props()
 	var _t_net := GSFrameCost.now()
 	if net != null:
 		net.server_tick(tick)
@@ -187,15 +190,21 @@ func ensure_game_ticked(tick: int) -> void:
 	# physics step would replicate where it was last tick, which is the whole family's
 	# "produced correctly and consumed by nothing" one step along: correct data, wrong
 	# instant, and nothing errors.
-	var _t_p := GSFrameCost.now()
-	for instance_id in _prop_nets:
-		(_prop_nets[instance_id] as PlaylotPropNet).pull()
-	GSFrameCost.add(&"br.prop_pull", _t_p)
+	if not _behaviours.is_empty():
+		_pull_props()
 
 	# Every bag the server changed this tick, to its owner, once. After the game ticked,
 	# because a spawn from the bag happens inside it.
 	if inventory_net != null:
 		inventory_net.flush()
+
+
+## Copies every prop, NPC and vehicle into its replicated fields, once a tick.
+func _pull_props() -> void:
+	var _t_p := GSFrameCost.now()
+	for instance_id in _prop_nets:
+		(_prop_nets[instance_id] as PlaylotPropNet).pull()
+	GSFrameCost.add(&"br.prop_pull", _t_p)
 
 
 ## Runs one player's physics gun or gravity gun from the buttons their command carried. The triggers are
