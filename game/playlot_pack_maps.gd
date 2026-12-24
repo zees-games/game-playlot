@@ -16,7 +16,7 @@ const ART_SUFFIX := "-art"
 ## Where the pack [param key] (`id@version`) keeps its map documents once it is mounted.
 static func maps_dir(key: String) -> String:
 	var parts := GSGameDescriptor.split_key(key)
-	return GSCloudClient.mount_prefix_for(StringName(parts[0]), parts[1]).path_join("maps")  # perf-lint: allow all once per map pack or map load
+	return GSGameContent.mounted_root(GSCloudClient.mount_prefix_for(StringName(parts[0]), parts[1])).path_join("maps")  # perf-lint: allow all once per map pack or map load
 
 
 ## Lists in [param catalogue] every map of the mounted pack [param key] (`id@version`) whose document is not there yet, each
