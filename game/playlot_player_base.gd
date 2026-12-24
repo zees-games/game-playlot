@@ -296,25 +296,28 @@ func refresh_body() -> void:
 		character.set_shown(body_shown())
 
 
+## What the figure is told of its movement, kept so a frame builds no dictionary.
+var _motion: Dictionary = {}  # perf-lint: allow untyped_array the native figure takes it untyped
+
+
 ## Turns the body to face where this player is looking, from the state as it is NOW.
 ##
 ## Once a frame from the client, for every player. [method drive_character] does the same
 ## once a tick, but only where the game ticks every player — the authority; a client ticks
 ## only its own, so a remote player's body kept whatever way it faced when it was built and
 ## slid across the floor sideways.
-func face_body() -> void:
+func face_body(batch: GSHumanoidFigureBatch = null) -> void:
 	if character != null and controller != null:
 		_face(controller.state.yaw)
 		var state := controller.state
-		character.move_person({
-			"speed": Vector2(state.velocity.x, state.velocity.z).length(),
-			"vertical": state.velocity.y,
-			"on_floor": state.is_grounded(),
-			"crouched": state.crouch_fraction > 0.5,
-			"downed": downed,
-			# The view's pitch: the upper body, the head and a held gun follow it.
-			"aim": deg_to_rad(state.pitch),
-		})
+		_motion["speed"] = Vector2(state.velocity.x, state.velocity.z).length()
+		_motion["vertical"] = state.velocity.y
+		_motion["on_floor"] = state.is_grounded()
+		_motion["crouched"] = state.crouch_fraction > 0.5
+		_motion["downed"] = downed
+		# The view's pitch: the upper body, the head and a held gun follow it.
+		_motion["aim"] = deg_to_rad(state.pitch)
+		character.move_person(_motion, batch)
 		character.set_hold(_hold_kind_now())
 
 

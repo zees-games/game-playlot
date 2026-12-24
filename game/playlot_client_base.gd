@@ -659,6 +659,10 @@ func note_offline(stat: StringName, n: int = 1) -> void:
 var _started_msec: int = Time.get_ticks_msec()
 
 
+## Everybody's figure of one frame, posed in one native call at the end of [method present_frame].
+static var _figures := GSHumanoidFigureBatch.new()
+
+
 ## What a frame draws that a tick does not: the netcode's interpolation, then every player's body
 ## turned the way they look. Per frame, not per tick, or remote players step at the snapshot rate.
 ## [param alpha] is how far through the tick the frame is (-1 asks the engine). Returns the body count.
@@ -687,11 +691,12 @@ static func present_frame(
 		if body == null or not is_instance_valid(body) or not body.is_inside_tree():
 			continue
 
-		body.face_body()
+		body.face_body(_figures)
 
 		if body.character != null and body.character.is_body_visible():
 			shown += 1
 
+	var _posed := _figures.flush()
 	return shown
 
 

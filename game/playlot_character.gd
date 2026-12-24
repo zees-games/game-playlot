@@ -205,10 +205,10 @@ func body() -> Node3D:
 	return _parts if _parts != null and is_instance_valid(_parts) else null
 
 
-## Tells the person how the player moves this frame and advances its clip: `speed`,
-## `vertical`, `on_floor`, `crouched`, `aim` (a seated player is drawn `seated`). Once a frame,
-## from the client, for every player; a capsule ignores it.
-func move_person(motion: Dictionary) -> void:
+## Tells the person how the player moves this frame (`speed`, `vertical`, `on_floor`, `crouched`, `aim`)
+## and advances its clip, or queues it on [param batch]. [param motion] is written to and kept.
+# hot-script: scene glue per person, the clip itself is posed by the native batch
+func move_person(motion: Dictionary, batch: GSHumanoidFigureBatch = null) -> void:
 	var person := _parts.get_node_or_null(^"Figure") as GSHumanoidFigure if _parts != null else null
 	if person == null:
 		return
@@ -220,7 +220,7 @@ func move_person(motion: Dictionary) -> void:
 		var now := Time.get_ticks_usec()
 		delta = 0.0 if _moved_usec < 0 else clampf((now - _moved_usec) / 1e6, 0.0, 0.1)
 		_moved_usec = now
-	var wanted := motion.duplicate()
+	var wanted := motion
 	if _seated_pose:
 		# The made sitting pose: thighs along the cushion, shins hanging, whatever the car's speed.
 		wanted["seated"] = true
@@ -230,7 +230,11 @@ func move_person(motion: Dictionary) -> void:
 	else:
 		wanted["seated"] = false
 	person.set_motion(wanted)
-	person.animate(float(wanted.get("speed", 0.0)), delta)
+	var speed := float(wanted.get("speed", 0.0))
+	if batch != null:
+		batch.add(person, speed, delta)
+	else:
+		person.animate(speed, delta)
 
 
 var _moved_usec: int = -1
