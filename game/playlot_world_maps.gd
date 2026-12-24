@@ -67,6 +67,9 @@ static func solo_map_dirs(subdir: String) -> PackedStringArray:
 ## older shell without `start_map`, or none asked. The first map is [member PlaylotConfig.initial_map] unless this names one
 ## the catalogue has.
 static func solo_start_map() -> StringName:
+	var path := "res://addons/gs_game/runtime/gs_game_start_options.gd"
+	if ResourceLoader.exists(path):
+		return load(path).start_map()
 	var host: Object = GSRegistry.get_service(SOLO_SERVICE)
 	if host == null or not (&"start_map" in host):
 		return &""
