@@ -1,5 +1,15 @@
 extends "playlot_player_base.gd"
 
+const ROSTER_WALK := "res://addons/gs_player_controller/fp/nodes/gs_fps_roster_walk.gd"
+
+## gs-player-controller's roster walk (its API 79), one for all players. Null on an older addon.
+static var walk: RefCounted = null
+static var _walk_looked := false
+
+## Whether the server's tick goes through [member walk]: the config's `native_walk`, set by the game each tick.
+var native_walk := false
+
+
 func set_water(boxes: Array[AABB]) -> void:
 	swim.volumes = boxes
 	if controller != null and controller.motor != null and controller.state != null \
@@ -127,24 +137,37 @@ func simulate(tick: int, delta: float) -> void:
 	if riding:
 		return
 
-	step_controller(tick, delta)
+	step_controller(tick, delta, true)
 
 
 ## The motor's tick at the weapon's ADS pace while the rig says it is aimed. The server, offline and a predicting client all come through here
 ## and read the same rig rule, so the prediction agrees. The top speed is scaled for the one tick and put back (the tunables are shared).
-func step_controller(tick: int, delta: float) -> void:
+## [param served]: the game's own tick, which may go through [member walk]. A client's replay never does.
+func step_controller(tick: int, delta: float, served: bool = false) -> void:
 	var rig: Variant = zee_rig if PlaylotZee.is_rig(zee_rig) else null
 	var tunables := controller.tunables
 	var scale: float = rig.ads_move_scale() if rig != null else 1.0
 
 	if tunables == null or scale >= 1.0:
-		controller.simulate_tick(tick, delta)
+		_tick_controller(tick, delta, served)
 		return
 
 	var kept := tunables.max_speed
 	tunables.max_speed = kept * clampf(scale, 0.05, 1.0)
-	controller.simulate_tick(tick, delta)
+	_tick_controller(tick, delta, served)
 	tunables.max_speed = kept
+
+
+func _tick_controller(tick: int, delta: float, served: bool) -> void:
+	var walking := served and native_walk
+	if walking and not _walk_looked:
+		_walk_looked = true
+		if ResourceLoader.exists(ROSTER_WALK):
+			walk = (load(ROSTER_WALK) as GDScript).new()
+	if walk == null or not walking:
+		controller.simulate_tick(tick, delta)
+		return
+	var _walked: bool = walk.call(&"tick", controller, tick, delta)  # perf-lint: allow dynamic_call an addon script older pins lack
 
 
 ## Called once per simulated tick, by the controller, after the move.

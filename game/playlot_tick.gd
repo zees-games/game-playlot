@@ -226,10 +226,12 @@ func _tick_entities(step: float) -> void:
 
 ## A body the client's load gate froze (`process_mode` DISABLED) is skipped: simulating it is how it fell through an unbuilt map.
 func _simulate_players(step: float) -> void:
+	var walking := config != null and config.native_walk
 	for id in players:
 		var body := players[id] as PlaylotPlayer
 		if body.is_inside_tree() and not body.can_process():
 			continue
+		body.native_walk = walking
 		# A mover's step against the hulls where its own view had them, when the rules ask (mp_solidplayers_unlag).
 		if hull_view != null and hull_view.live():
 			var _stepped: Variant = hull_view.around(id, _tick, body.simulate.bind(_tick, step))
