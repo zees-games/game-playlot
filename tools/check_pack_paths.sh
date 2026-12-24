@@ -20,11 +20,14 @@ const = re.compile(r"^\s*(?:static\s+)?const\s+(\w+)\s*(?::\s*\w+\s*)?:?=\s*" + 
 bad = []
 for d, dirs, files in os.walk(root):
     rel = os.path.relpath(d, root)
-    dirs[:] = [x for x in dirs if not (rel == "." and x in SKIP) and not os.path.islink(os.path.join(d, x))]
+    dirs[:] = [x for x in dirs if not (rel == "." and x in SKIP) and not x.startswith(".") and not os.path.islink(os.path.join(d, x))]  # hidden folders never ship
     for f in files:
         if not f.endswith(".gd"):
             continue
         p = os.path.join(d, f)
+        if not os.path.exists(p):  # a link whose target is not on this machine: nothing to read, nothing to ship
+            print("check_pack_paths: skipped a dangling link: %s -> %s" % (os.path.relpath(p, root), os.readlink(p)))
+            continue
         lines = open(p, encoding="utf-8", errors="replace").read().splitlines()
         consts = {m.group(1) for m in map(const.match, lines) if m}
         # A default argument (`path := CONST`) only counts when the file never rebases (it may rebase inside the body).
