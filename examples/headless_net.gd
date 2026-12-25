@@ -66,6 +66,8 @@ func _connected_sequence_one() -> void:
 	_test_clock_wire()
 	# Adds no body and moves nothing; it builds the services and takes them down again.
 	await _test_chat_end_to_end()
+	# Last: it spawns five vehicles into the shared space. Nothing without the optin addon.
+	await _test_addon_vehicles_over_the_wire()
 
 
 ## The inventory sections to the leave.

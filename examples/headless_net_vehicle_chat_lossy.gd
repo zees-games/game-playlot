@@ -237,6 +237,76 @@ func _test_vehicle_over_the_wire_4() -> void:
 	_done()
 
 
+## The fc_vehicles addon's five, each spawned by the server, seen by the client, driven by the
+## client's keys, left and removed. Skipped without the optin addon.
+func _test_addon_vehicles_over_the_wire() -> void:
+	if not ResourceLoader.exists("res://addons/fc_vehicles/vehicle_provider.gd"):
+		return
+
+	_section("the addon's five vehicles, over the socket")
+	var sea := {"material": "water", "box": AABB(Vector3(20.0, -1.0, -70.0), Vector3(50.0, 2.0, 50.0))}
+	_server_game.liquids.append(sea)
+	var id := &"u%d" % SESSION
+
+	for vehicle_id: StringName in [&"humvee", &"tank", &"motorcycle", &"jet", &"gunboat"]:
+		var at := Vector3(45.0, 1.6, -30.0) if vehicle_id == &"gunboat" else Vector3(-60.0, 2.0, -40.0)
+		var spawned := _server_game.props.spawn(vehicle_id, id, at)
+		var vehicle: GSVehicleInstance = null
+		if spawned != null:
+			vehicle = _server_game.vehicles.vehicle_for_node(spawned.node)
+		_check(vehicle != null, "%s: the server spawns it" % vehicle_id)
+		if vehicle == null:
+			continue
+
+		_exchange()
+		await _steps(8)
+		var mirror := _find_vehicle_mirror()
+		_check(mirror != null, "%s: the client builds it" % vehicle_id)
+		# Both halves share one physics space, so the copy must not be in the way.
+		if mirror is CollisionObject3D:
+			(mirror as CollisionObject3D).collision_layer = 0
+			(mirror as CollisionObject3D).collision_mask = 0
+		await _steps(80)
+
+		var beside: float = vehicle.hull().size.x * 0.5 + 1.0
+		_server_player().teleport(vehicle.position() + Vector3(beside, 0.0, 0.0), 0.0)
+		_client_bridge.ask_use_vehicle()
+		_exchange()
+		await _steps(6)
+		_check(vehicle.driver() == id and _client_player().riding, "%s: the client gets in" % vehicle_id)
+
+		var from := vehicle.position()
+		var mirror_from := mirror.global_position if mirror != null else Vector3.ZERO
+		await _steps(200, _forward())
+		var went := vehicle.position() - from
+		var seen := mirror.global_position - mirror_from if mirror != null else Vector3.ZERO
+		_check(Vector2(went.x, went.z).length() > 2.0, "%s: and drives it" % vehicle_id, "%.2f m" % went.length())
+		_check(Vector2(seen.x, seen.z).length() > 1.5, "%s: seen moving on the client" % vehicle_id, "%.2f m" % seen.length())
+
+		vehicle.body().linear_velocity = Vector3.ZERO
+		vehicle.body().angular_velocity = Vector3.ZERO
+		_client_bridge.ask_use_vehicle()
+		_exchange()
+		await _steps(6)
+		_check(not _server_player().riding and not _client_player().riding, "%s: and gets out" % vehicle_id)
+
+		_server_game.props.remove(spawned.instance_id, GSPropSpawner.REASON_ADMIN)
+		_exchange()
+		await _steps(6)
+		_check(_find_vehicle_mirror() == null, "%s: removed on both" % vehicle_id)
+
+	_server_game.liquids.erase(sea)
+
+
+## The client's copy of the one vehicle in the world, whatever scene it was built from.
+func _find_vehicle_mirror() -> Node3D:
+	for behaviour: PlaylotPropNet in _client_bridge._prop_nets.values():
+		if behaviour is PlaylotVehicleNet and is_instance_valid(behaviour.prop) \
+				and not behaviour.prop.is_queued_for_deletion():
+			return behaviour.prop as Node3D
+	return null
+
+
 ## What the driver feels: how far their own car is behind their keys. See `[veh-3]`.
 ##
 ## The mirror is drawn where [method GSNetManager.interpolate_frame] puts it, behind the newest snapshot, over a loopback with [constant VEHICLE_TRANSIT_TICKS] transit and every [constant VEHICLE_DROP_EVERY]rd snapshot dropped. Figures are printed; asserted is that the mirror follows and converges once the car stops (decision: docs/vehicles.md, "What a driver feels").

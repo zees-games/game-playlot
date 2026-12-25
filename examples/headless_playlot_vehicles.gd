@@ -270,7 +270,60 @@ func _test_vehicles_4() -> void:
 	)
 
 	playlot.remove_player(&"rider")
+	await _test_addon_vehicles()
 	_done()
+
+
+## The five vehicles of the fc_vehicles addon, each spawned, driven, got out of and removed.
+## An optin addon (CI never has it), so without it there is nothing to run.
+func _test_addon_vehicles() -> void:
+	if not ResourceLoader.exists("res://addons/fc_vehicles/vehicle_provider.gd"):
+		print("  ..    fc_vehicles is not linked; its five vehicles are not run")
+		return
+
+	# A sea off in one corner for the boat, through the same list a map fills.
+	var sea := {"material": "water", "box": AABB(Vector3(20.0, -1.0, -70.0), Vector3(50.0, 2.0, 50.0))}
+	playlot.liquids.append(sea)
+
+	for id: StringName in [&"humvee", &"tank", &"motorcycle", &"jet", &"gunboat"]:
+		var at := Vector3(45.0, 1.6, -30.0) if id == &"gunboat" else Vector3(-60.0, 2.0, -40.0)
+		var prop := playlot.props.spawn(id, &"bot", at)
+		var vehicle: GSVehicleInstance = null
+		if prop != null:
+			vehicle = playlot.vehicles.vehicle_for_node(prop.node)
+		_check(vehicle != null, "%s spawns as a prop and is adopted" % id)
+		if vehicle == null:
+			continue
+
+		for _i in range(90):
+			await get_tree().physics_frame
+
+		var beside: float = vehicle.hull().size.x * 0.5 + 1.0
+		_v_driver.teleport(vehicle.position() + Vector3(beside, 0.0, 0.0), 0.0)
+		var entered := playlot.use_vehicle(&"bot")
+		_check(entered.ok and vehicle.driver() == &"bot", "%s: the player takes the wheel" % id,
+			"" if entered.ok else entered.error.message)
+
+		var from := vehicle.position()
+		await _drive(&"bot", _v_forward, 200)
+		var went := vehicle.position() - from
+		_check(Vector2(went.x, went.z).length() > 2.0, "%s: it drives" % id, "%.2f m" % went.length())
+
+		# Stopped first: nobody may step out of a vehicle at speed.
+		vehicle.body().linear_velocity = Vector3.ZERO
+		vehicle.body().angular_velocity = Vector3.ZERO
+		_v_driver.controller.apply_command(GSFpsCommand.new())
+		await get_tree().physics_frame
+		var left := playlot.use_vehicle(&"bot")
+		_check(left.ok and not _v_driver.riding, "%s: and gets out" % id,
+			"" if left.ok else left.error.message)
+
+		var count := playlot.vehicles.world_count()
+		playlot.props.remove(prop.instance_id, GSPropSpawner.REASON_ADMIN)
+		await get_tree().physics_frame
+		_check(playlot.vehicles.world_count() == count - 1, "%s: removed" % id)
+
+	playlot.liquids.erase(sea)
 
 
 ## Metres [param vehicle] takes from 50 km/h to a standstill, put back at [param at] facing

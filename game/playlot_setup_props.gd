@@ -157,6 +157,22 @@ func _configure_vehicle(prop: GSPropInstance) -> void:
 	if body != null:
 		body.vehicle_def = vehicle.def
 
+	# A boat floats and drives only where the game says there is water: the map's own liquids.
+	if vehicle.chassis != null and &"water_height" in vehicle.chassis:
+		vehicle.chassis.water_height = water_surface
+
+
+## The swimmable surface over (x, z), or NAN where there is none. Asked every physics step by a boat.
+# hot-script: a scan of the few liquid boxes a player placed, handed to the boat as a Callable into the sandbox's own list
+func water_surface(x: float, z: float) -> float:
+	var best := NAN
+	for liquid: Dictionary in liquids:
+		var box: AABB = liquid["box"]
+		if x >= box.position.x and x <= box.end.x and z >= box.position.z and z <= box.end.z \
+				and not box.end.y <= best and PlaylotMaterials.is_swimmable(String(liquid["material"])):
+			best = box.end.y
+	return best
+
 
 ## Drops an entity from the tick list when its prop goes. Connected to the spawner's own signal rather than checked per tick;
 ## `removed` is emitted BEFORE the node is freed so a listener can let go while the reference still exists.
