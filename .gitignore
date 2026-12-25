@@ -120,3 +120,10 @@ Thumbs.db
 /addons/gs_sql
 /addons/godot-sqlite
 /local_packs/
+
+# Fatal Contact vehicles and the WW2 pack, to try in the sandbox: linked only when checked
+# out, and never fetched by CI or release builds.
+# bootstrap-optin: fc_vehicles
+addons/fc_vehicles
+# bootstrap-optin: fc_weapons_ww2
+addons/fc_weapons_ww2
