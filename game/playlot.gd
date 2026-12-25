@@ -634,14 +634,19 @@ static func format_time(seconds: float) -> String:
 
 
 ## The nearest vehicle a player could get into, or null. Measured from the eye, not the feet: a player beside a car is about 1.7 m
-## above the point their body reports, and a reach from there fails while they look straight at the door.
+## above the point their body reports. A long vehicle's centre is metres from its nose, so a hull within 2 m of the player counts too.
+# hot-script: runs on the use key only, two lookups over the few spawned vehicles, never per tick
 func vehicle_near(player_id: StringName, reach: float = 3.5) -> GSVehicleInstance:
 	var player: PlaylotPlayer = players.get(player_id)
 
 	if player == null or vehicles == null:
 		return null
 
-	return vehicles.nearest_free(player.eye_position(), reach)
+	var near := vehicles.nearest_free(player.eye_position(), reach)
+	if near != null:
+		return near
+	near = vehicles.nearest_free(player.eye_position(), 16.0)
+	return near if near != null and near.distance_to(player.global_position) <= 2.0 else null
 
 
 ## What F does: presses the button, throws the lever or swings the door in front of the player, otherwise gets in or out of a

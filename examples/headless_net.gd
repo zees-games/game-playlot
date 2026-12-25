@@ -118,7 +118,10 @@ func _connected_sequence_two() -> void:
 
 
 func _finish() -> void:
-	_report_sections(_entered, _completed, SECTIONS, CHECKS)
+	# The addon's vehicles add a section of seven checks for each of five, when linked.
+	var addon := ResourceLoader.exists("res://addons/fc_vehicles/vehicle_provider.gd")
+	_report_sections(
+		_entered, _completed, SECTIONS + (1 if addon else 0), CHECKS + (35 if addon else 0))
 
 func _test_hull_view_wire() -> void:
 	_section("a command names how the sender drew the others, and the server answers from a ring")

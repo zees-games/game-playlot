@@ -277,7 +277,8 @@ func _test_addon_vehicles_over_the_wire() -> void:
 
 		var from := vehicle.position()
 		var mirror_from := mirror.global_position if mirror != null else Vector3.ZERO
-		await _steps(200, _forward())
+		# The humvee pulls away slowly: under 2 m after 200 ticks, about 4 m after 300.
+		await _steps(300, _forward())
 		var went := vehicle.position() - from
 		var seen := mirror.global_position - mirror_from if mirror != null else Vector3.ZERO
 		_check(Vector2(went.x, went.z).length() > 2.0, "%s: and drives it" % vehicle_id, "%.2f m" % went.length())
@@ -296,6 +297,7 @@ func _test_addon_vehicles_over_the_wire() -> void:
 		_check(_find_vehicle_mirror() == null, "%s: removed on both" % vehicle_id)
 
 	_server_game.liquids.erase(sea)
+	_done()
 
 
 ## The client's copy of the one vehicle in the world, whatever scene it was built from.

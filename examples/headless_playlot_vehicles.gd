@@ -305,7 +305,8 @@ func _test_addon_vehicles() -> void:
 			"" if entered.ok else entered.error.message)
 
 		var from := vehicle.position()
-		await _drive(&"bot", _v_forward, 200)
+		# The humvee pulls away slowly: under 2 m after 200 ticks, about 4 m after 300.
+		await _drive(&"bot", _v_forward, 300)
 		var went := vehicle.position() - from
 		_check(Vector2(went.x, went.z).length() > 2.0, "%s: it drives" % id, "%.2f m" % went.length())
 

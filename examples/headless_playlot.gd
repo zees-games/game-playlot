@@ -85,6 +85,8 @@ func _run() -> void:
 
 	var sections := SECTIONS + (TIMER_SECTIONS if _timer_linked() else 0)
 	var checks := CHECKS + (TIMER_CHECKS if _timer_linked() else 0) - _tmas_unsurveyed_checks
+	# The optin fc_vehicles addon: five vehicles, five checks each, only where it is linked.
+	checks += 25 if ResourceLoader.exists("res://addons/fc_vehicles/vehicle_provider.gd") else 0
 	_report_sections(_entered, _completed, sections, checks)
 
 
