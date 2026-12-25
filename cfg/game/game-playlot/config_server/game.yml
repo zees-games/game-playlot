@@ -35,5 +35,7 @@
 # report_to_backbone: true
 
 # --- Server
+# The server's movement ticks go through gs-player-controller's roster walk, in gs-sim; off is each controlle...
+# native_walk: true
 # Player slots. Read when the roster is built, so a change takes a restart. [1..]
 # max_players: 32

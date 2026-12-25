@@ -15,7 +15,7 @@ var _v_passenger: PlaylotPlayer
 func _test_vehicles() -> void:
 	_section("vehicles")
 
-	# Another addon's vehicle, found by its provider file, spawns from its own scene.
+	# Another addon's vehicle, discovered through its provider file, spawns from its own scene.
 	var provided := GSVehicleCatalogue.new()
 	PlaylotVehicles.add_provided(provided, "res://examples/fixtures/providers")
 	_check(provided.has(&"stub_car"), "a provider addon's vehicle joins the catalogue")

@@ -63,9 +63,8 @@ static func solo_map_dirs(subdir: String) -> PackedStringArray:
 	return host.call(&"map_dirs", subdir)
 
 
-## The map the client shell was asked to start solo on (`--solo-map`, a hotspot "Play map" link), or empty with no host, an
-## older shell without `start_map`, or none asked. The first map is [member PlaylotConfig.initial_map] unless this names one
-## the catalogue has.
+## The map the shell asked to start solo on (`--solo-map`, a hotspot "Play map" link), or empty when none was asked.
+## It replaces [member PlaylotConfig.initial_map] only when the catalogue has it.
 # hot-script: read when a session opens, never per tick
 static func solo_start_map() -> StringName:
 	var path := "res://addons/gs_game/runtime/gs_game_start_options.gd"
