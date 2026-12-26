@@ -537,6 +537,7 @@ func _tcb_let_go(client: PlaylotClient, which: String) -> void:
 		# Net buttons are only sent, and so only cleared, behind a server.
 		let_go = let_go and (client.bridge == null or client._net_buttons & BITS == 0)
 	_check(let_go, "a held fire, alt, reload and aim are let go when a menu or another window takes the input (%s)" % which)
+	preload("res://examples/held_board_checks.gd").run(self, client, which)
 
 
 func _test_the_client_boots_9() -> void:

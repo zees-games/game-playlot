@@ -358,6 +358,9 @@ func _release_held() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 		_release_held()
+		# No key-up arrives after an alt-tab; release() leaves a right-clicked board up.
+		if game_menu != null:
+			game_menu.scoreboard.release()
 
 
 ## Right click in spawn mode opens the Q menu, pinned, to pick something else.
