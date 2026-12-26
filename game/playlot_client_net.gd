@@ -79,7 +79,7 @@ func _on_roster_changed(_id: int) -> void:
 	_adopt()
 
 
-func _adopt() -> void:
+func _adopt() -> void:  # hot-script: wiring once per adopted player, not per tick
 	if player != null or bridge == null or bridge.local_player_id == 0:
 		return
 
@@ -108,7 +108,7 @@ func _adopt() -> void:
 
 
 # Asked only as a step plays: only our own tool is known here, the rest keep the default.
-func _gear_of(body: Node3D) -> StringName:
+func _gear_of(body: Node3D) -> StringName:  # hot-script: asked once per audible step
 	return GSAudioStock.gear_of_weapon(tool) if body == player else &""
 
 
