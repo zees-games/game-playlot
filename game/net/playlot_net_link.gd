@@ -1,7 +1,6 @@
 extends Node
 
 const _Perf := preload("res://addons/gs_game/runtime/gs_game_profiler.gd")
-const PlaylotNetBridge := preload("playlot_net_bridge.gd")
 const PlaylotNetLink := preload("playlot_net_link.gd")
 
 ## The four remote calls this game needs, on one node that exists on both ends.
@@ -42,8 +41,9 @@ const CHANNEL_STATE := 1
 ## must not sit behind a talk spurt, and a talk spurt must not sit behind a snapshot.
 const CHANNEL_VOICE := 2
 
-## The bridge these calls are delivered to. Set by whoever creates this node.
-var bridge: PlaylotNetBridge = null
+## The bridge these calls go to, set by whoever creates this node. Untyped: a typed reference
+## back to the bridge is a script cycle GDScript never frees (24 MB).
+var bridge: Object = null
 
 ## Whether this end is the authority. Only used to refuse an obviously misrouted call
 ## early, with a log line naming the node rather than a silent no-op.
@@ -76,7 +76,7 @@ var voice_received: int = 0
 
 ## Makes the link; the caller places it (see [GSGameLink]).
 static func attached_to(
-	_parent: Node, p_bridge: PlaylotNetBridge, server: bool
+	_parent: Node, p_bridge: Object, server: bool
 ) -> PlaylotNetLink:
 	var link := PlaylotNetLink.new()
 	link.bridge = p_bridge

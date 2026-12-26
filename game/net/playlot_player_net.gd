@@ -1,6 +1,5 @@
 extends GSNetBehaviour
 
-const PlaylotNetBridge := preload("playlot_net_bridge.gd")
 const PlaylotMultitool := preload("../playlot_multitool.gd")
 const PlaylotNetCommand := preload("playlot_net_command.gd")
 const PlaylotPlayer := preload("../playlot_player.gd")
@@ -18,7 +17,8 @@ const PlaylotZee := preload("../playlot_zee.gd")
 ## across the map is not part of anybody's movement state.
 
 var player: PlaylotPlayer = null
-var bridge: PlaylotNetBridge = null
+## Untyped: a typed reference back to the bridge is a script cycle GDScript never frees (24 MB).
+var bridge: Object = null
 
 var net_position: Vector3 = Vector3.ZERO
 var net_velocity: Vector3 = Vector3.ZERO
