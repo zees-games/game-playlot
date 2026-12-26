@@ -90,6 +90,9 @@ func _adopt() -> void:
 
 	player = mine
 	gate.freeze(player)
+	if presentation != null and presentation.steps != null:
+		presentation.steps.local_body = player
+		presentation.steps.gear_of = _gear_of
 
 	# Now, and not before: this is the first moment there is a node to parent a camera
 	# to. See the note in _ready.
@@ -102,6 +105,11 @@ func _adopt() -> void:
 		_bind_look()
 
 	_sync_hud()
+
+
+# Asked only as a step plays: only our own tool is known here, the rest keep the default.
+func _gear_of(body: Node3D) -> StringName:
+	return GSAudioStock.gear_of_weapon(tool) if body == player else &""
 
 
 ## The client's tick, driven by the netcode clock rather than the engine's frame: the engine's

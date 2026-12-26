@@ -143,6 +143,7 @@ func _build_audio() -> GSResult:
 	steps = GSAudioFootsteps.new()
 	steps.name = "Footsteps"
 	steps.manager = audio
+	steps.default_gear = &"light"
 	add_child(steps)
 	ambience = GSAudioAmbience.new()
 	ambience.name = "Ambience"
