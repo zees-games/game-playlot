@@ -336,6 +336,30 @@ func _primary_up() -> void:
 	super()
 
 
+# hot-script: runs when a menu takes or gives back the input, never per tick
+func _suspend_input(blocked: bool) -> void:
+	if blocked:
+		_release_held()
+	super(blocked)
+
+
+# hot-script: runs once when a menu or focus change takes the input, never per tick
+## A menu, chat or another window eats the button's release, so what is held is let go here or it stays down (fire behind the menu).
+func _release_held() -> void:
+	_aiming = false
+	_rotating = false
+	_multi_cancel()
+	_primary_up()
+	_secondary_up()
+	_set_reload(false)
+
+
+# hot-script: runs once when a menu or focus change takes the input, never per tick
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		_release_held()
+
+
 ## Right click in spawn mode opens the Q menu, pinned, to pick something else.
 func _secondary_down() -> void:
 	if tool == &"spawn" and _zee_rig() == null and menu != null and screens != null:

@@ -463,6 +463,7 @@ func _test_the_client_boots_8() -> void:
 		await get_tree().physics_frame
 	# Closing an overlay recaptures the pointer, which moves the override; put it back.
 	_tcb_client.mouse_capture_override = true
+	_tcb_let_go(_tcb_client, "offline")
 
 	var networked := PlaylotClient.new()
 	networked.link = Node.new()
@@ -495,6 +496,7 @@ func _test_the_client_boots_8() -> void:
 		"a connected client's HUD draws the clock its bridge adopts from the server",
 		"hud %s, bridge %s" % [connected.hud != null, connected.bridge != null]
 	)
+	_tcb_let_go(connected, "connected")
 	var stub_link: Node = connected.link
 	connected.queue_free()
 	stub_link.queue_free()
@@ -513,6 +515,29 @@ func _test_the_client_boots_8() -> void:
 	# zee-gs-weapons, offline, through the client's own key handlers and its own tick.
 	_tcb_client._set_tool(&"zee_smg")
 	await get_tree().process_frame
+
+## A menu or another window eats the release: nothing held may stay down.
+func _tcb_let_go(client: PlaylotClient, which: String) -> void:
+	const BITS := GSFpsCommand.BUTTON_USER_0 | GSFpsCommand.BUTTON_USER_1 | GSFpsCommand.BUTTON_USER_2
+	var flags: Array[StringName] = [&"_aiming", &"_rotating", &"_spawn_firing", &"_multi_held"]
+	var let_go := true
+	for way in 2:
+		for flag: StringName in flags:
+			client.set(flag, true)
+		client._zee_buttons |= BITS
+		client._net_buttons |= BITS
+		if way == 0:
+			client._suspend_input(true)
+			client._suspend_input(false)
+		else:
+			client.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+		for flag: StringName in flags:
+			let_go = let_go and not bool(client.get(flag))
+		let_go = let_go and client._zee_buttons & BITS == 0
+		# Net buttons are only sent, and so only cleared, behind a server.
+		let_go = let_go and (client.bridge == null or client._net_buttons & BITS == 0)
+	_check(let_go, "a held fire, alt, reload and aim are let go when a menu or another window takes the input (%s)" % which)
+
 
 func _test_the_client_boots_9() -> void:
 	# The null sink never reaps and the ambience layer's beds are loops: room for the cue under test.
