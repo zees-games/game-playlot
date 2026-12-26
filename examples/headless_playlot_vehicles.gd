@@ -274,18 +274,18 @@ func _test_vehicles_4() -> void:
 	_done()
 
 
-## The five vehicles of the fc_vehicles addon, each spawned, driven, got out of and removed.
+## The six vehicles of the fc_vehicles addon, each spawned, driven, got out of and removed.
 ## An optin addon (CI never has it), so without it there is nothing to run.
 func _test_addon_vehicles() -> void:
 	if not ResourceLoader.exists("res://addons/fc_vehicles/vehicle_provider.gd"):
-		print("  ..    fc_vehicles is not linked; its five vehicles are not run")
+		print("  ..    fc_vehicles is not linked; its six vehicles are not run")
 		return
 
 	# A sea off in one corner for the boat, through the same list a map fills.
 	var sea := {"material": "water", "box": AABB(Vector3(20.0, -1.0, -70.0), Vector3(50.0, 2.0, 50.0))}
 	playlot.liquids.append(sea)
 
-	for id: StringName in [&"humvee", &"tank", &"motorcycle", &"jet", &"gunboat"]:
+	for id: StringName in [&"humvee", &"tank", &"motorcycle", &"jet", &"gunboat", &"heli"]:
 		var at := Vector3(45.0, 1.6, -30.0) if id == &"gunboat" else Vector3(-60.0, 2.0, -40.0)
 		var prop := playlot.props.spawn(id, &"bot", at)
 		var vehicle: GSVehicleInstance = null
@@ -306,9 +306,14 @@ func _test_addon_vehicles() -> void:
 
 		var from := vehicle.position()
 		# The humvee pulls away slowly: under 2 m after 200 ticks, about 4 m after 300.
-		await _drive(&"bot", _v_forward, 300)
+		# The helicopter's rotor takes four seconds to spool up before anything lifts it.
+		await _drive(&"bot", _v_forward, 900 if id == &"heli" else 300)
 		var went := vehicle.position() - from
-		_check(Vector2(went.x, went.z).length() > 2.0, "%s: it drives" % id, "%.2f m" % went.length())
+		# A helicopter's forward key is its collective: it goes up, and is set down again to be left.
+		var flat := Vector2(went.x, went.z).length()
+		_check((went.y if id == &"heli" else flat) > 2.0, "%s: it drives" % id, "%.2f m" % went.length())
+		if id == &"heli":
+			(vehicle.node as Node3D).global_position = from
 
 		# Stopped first: nobody may step out of a vehicle at speed.
 		vehicle.body().linear_velocity = Vector3.ZERO
