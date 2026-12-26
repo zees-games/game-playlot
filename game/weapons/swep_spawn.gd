@@ -55,7 +55,7 @@ func place(space: Variant, origin: Vector3, aim: Vector3) -> GSResult:
 		"weapon":
 			if game.weapon_def(StringName(id)) == null:
 				return GSResult.fail(GSError.CODE_INVALID, "There is no weapon '%s'." % id)
-			return _put(Playlot.pickup_id_of(StringName(id)), origin, hit, yaw)
+			return _put(game.pickup_id_of(StringName(id)), origin, hit, yaw)
 		"addon":
 			return game.activate_addon_item(id, session_id, hit["at"], wielder)
 		"build":

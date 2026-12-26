@@ -17,6 +17,7 @@ extends "playlot_entity.gd"
 ## [b]It dies.[/b] Health from the catalogue; shots from players and from other NPCs land
 ## through [method take_damage]; at zero it drops its weapon as a pickup and is removed.
 
+const PlaylotWeaponDef := preload("../weapons/playlot_weapon_def.gd")
 const PlaylotZee := preload("../playlot_zee.gd")
 const SoldierBrain := preload("soldier_brain.gd")
 const NpcHands := preload("npc_hands.gd")
@@ -74,7 +75,7 @@ func _entity_ready() -> void:
 	add_child(_hands)
 	_hands.position = Vector3(0.35, 0.25, -0.35)
 
-	var chosen := game.npc_weapon_for(instance.owner_id if instance != null else &"", StringName(tune_string(&"weapon", "")))
+	var chosen: StringName = game.npc_weapon_for(instance.owner_id if instance != null else &"", StringName(tune_string(&"weapon", "")))
 	var _armed := arm_with(chosen)
 
 	var made := SoldierBrain.new()
@@ -104,7 +105,7 @@ func arm_with(id: StringName) -> GSResult:
 		weapon_id = &""
 		return GSResult.success(&"")
 
-	var def := game.weapon_def(id) if game != null else null
+	var def: PlaylotWeaponDef = game.weapon_def(id) if game != null else null
 
 	if def == null or not PlaylotZee.npc_can_use(def):
 		return GSResult.fail(GSError.CODE_INVALID, "An NPC cannot use that.", String(id))
@@ -152,7 +153,7 @@ func _entity_tick(delta: float) -> void:
 	# Players AND the other armed NPCs, so rebels and soldiers find each other.
 	# The game looks for everybody at once before the first thinks; one it did not ask looks here.
 	if not _sensed_in(game.current_tick()):
-		var _target := game.npc_senses.update_target(
+		var _target: StringName = game.npc_senses.update_target(
 			npc, game.npc_candidates_all, _senses_now(), game.npc_candidates_all.size()
 		)
 
@@ -287,7 +288,7 @@ func take_damage(amount: float, by: StringName = &"") -> void:
 	# The shooter's hit marker and number, when the shooter is a player (the game decides).
 	# Above the middle of the body, where a number reads, rather than wherever the pellet went.
 	if game != null and is_inside_tree():
-		game.confirm_hit(by, Playlot.hit_victim_id(GSEntity.KIND_NPC, game.npc_entity_id(self)),
+		game.confirm_hit(by, game.hit_victim_id(GSEntity.KIND_NPC, game.npc_entity_id(self)),
 			taken, global_position + Vector3.UP * 1.4, health <= 0.0)
 
 	if brain != null:
@@ -311,7 +312,7 @@ func _die(by: StringName) -> void:
 		brain.died(by)
 
 	# How the body falls on every screen; the bridge sends it with the PROP_GONE.
-	var _fall := game.decide_npc_death(self, by)
+	var _fall: GSPlayerDeath = game.decide_npc_death(self, by)
 	game.props.remove(instance.instance_id, &"killed")
 
 

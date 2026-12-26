@@ -2,7 +2,6 @@ extends GSPropTool
 
 const PlaylotPaths := preload("../playlot_paths.gd")
 
-const Playlot := preload("../playlot.gd")
 const PlaylotWeaponDef := preload("playlot_weapon_def.gd")
 
 ## The base every SWEP extends: two mouse buttons and a tick.
@@ -27,7 +26,10 @@ const PlaylotWeaponDef := preload("playlot_weapon_def.gd")
 ## [/codeblock]
 
 ## The game. Weapons that spawn need a catalogue and a budget, not just a spawner.
-var game: Playlot = null
+##
+## Untyped as Node3D: naming the game class closes a script cycle whose parser data GDScript
+## never frees.
+var game: Node3D = null
 
 ## This weapon's row in the registry: its name, its tuning, its icon colour.
 var def: PlaylotWeaponDef = null
@@ -47,7 +49,7 @@ var age: float = 0.0
 
 # --- Called by the client ---------------------------------------------------
 
-func equip(p_game: Playlot, p_def: PlaylotWeaponDef) -> void:
+func equip(p_game: Node3D, p_def: PlaylotWeaponDef) -> void:
 	game = p_game
 	def = p_def
 	spawner = p_game.props if p_game != null else null

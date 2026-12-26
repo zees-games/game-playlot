@@ -2,7 +2,6 @@ extends Node
 
 const PlaylotZee := preload("playlot_zee.gd")
 
-const Playlot := preload("playlot.gd")
 const PlaylotPlayer := preload("playlot_player.gd")
 const PlaylotWeaponDef := preload("weapons/playlot_weapon_def.gd")
 
@@ -79,7 +78,9 @@ var combat: GSCombatManager = null
 var match_node: GSMatch = null
 var loadouts: GSLoadoutManager = null
 
-var game: Playlot = null
+## Untyped as Node3D: naming the game class closes a script cycle whose parser data GDScript
+## never frees.
+var game: Node3D = null
 
 ## Whether the fight is on. Off is a sandbox.
 var enabled: bool = false
@@ -184,7 +185,7 @@ static func _default_weapon(weapons: Array[PlaylotWeaponDef]) -> StringName:
 
 # --- Lifecycle -------------------------------------------------------------
 
-func setup(p_game: Playlot) -> GSResult:
+func setup(p_game: Node3D) -> GSResult:
 	game = p_game
 
 	var fought := _build_combat()
@@ -428,10 +429,10 @@ func admit(id: StringName, display_name: String) -> void:
 	# One allocator with two callers is not the bug this replaced. That bug was two
 	# ALLOCATORS -- a counter here and a name hash in the downs layer -- answering
 	# differently for one player depending on which modes were on.
-	var entity_id := game.entity_table.id_for_key(id)
+	var entity_id: int = game.entity_table.id_for_key(id)
 
 	if entity_id == 0:
-		var opened := game.entity_table.open(
+		var opened: GSResult = game.entity_table.open(
 			GSEntity.KIND_PLAYER, health, &"", id, float(_tick) / float(maxi(game.tick_rate, 1))
 		)
 
@@ -463,7 +464,7 @@ func release(id: StringName) -> void:
 	# One opened by `admit` for an id the game never saw IS this layer's. The test is
 	# whose node it is: the game opens against the player, `admit` opens against the
 	# health node.
-	var handle := game.entity_table.handle_for_key(id)
+	var handle: GSEntityHandle = game.entity_table.handle_for_key(id)
 	# `_health.get` is a Variant, so the comparison is written against a typed local:
 	# `var x := <Dictionary index>` is a parse error under these projects' settings,
 	# and a parse error in a suite scene is a HANG rather than a failure.
@@ -480,7 +481,7 @@ func release(id: StringName) -> void:
 
 
 func _forget(id: StringName) -> void:
-	var entity_id := game.entity_table.id_for_key(id)
+	var entity_id: int = game.entity_table.id_for_key(id)
 
 	if entity_id != 0 and combat != null:
 		combat.forget(entity_id)

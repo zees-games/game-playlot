@@ -196,7 +196,7 @@ func may_constrain() -> GSResult:
 	if game == null or game.constraints == null:
 		return GSResult.fail(GSError.CODE_STATE, "This world cannot tie things.")
 
-	var cap := game.spawn_limits.limit_for(wielder, PlaylotLimits.CONSTRAINTS)
+	var cap: int = game.spawn_limits.limit_for(wielder, PlaylotLimits.CONSTRAINTS)
 	var have: int = game.constraints.count_owned(wielder)
 
 	if cap > 0 and have >= cap:

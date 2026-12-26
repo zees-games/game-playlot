@@ -2,7 +2,6 @@ extends "../playlot_prop.gd"
 
 const PlaylotPaths := preload("../playlot_paths.gd")
 
-const Playlot := preload("../playlot.gd")
 const PlaylotPlayer := preload("../playlot_player.gd")
 const PlaylotProp := preload("../playlot_prop.gd")
 
@@ -36,7 +35,10 @@ const PlaylotProp := preload("../playlot_prop.gd")
 ## The same argument as the timer's, for the same reason.
 
 ## Whose simulation this is in. Set by [method bind] before [method _entity_ready].
-var game: Playlot = null
+##
+## Untyped as Node3D: naming the game class closes a script cycle whose parser data GDScript
+## never frees.
+var game: Node3D = null
 
 ## This entity's row in the prop spawner: what owns it, and whether it is held.
 var instance: GSPropInstance = null
@@ -78,12 +80,12 @@ var _sensed_at: int = -1
 ## Separate from `configure` rather than a longer signature on it, because
 ## `configure` is [PlaylotProp]'s and an override that widened it would mean an
 ## inert prop and an entity could no longer be built by the same call.
-func bind(p_game: Playlot, p_instance: GSPropInstance) -> void:
+func bind(p_game: Node3D, p_instance: GSPropInstance) -> void:
 	game = p_game
 	instance = p_instance
 	_senses_faction = StringName(tune_string(&"faction", "hostile"))
 	npc = _make_npc()
-	_native_steps = not GSNativeHooks.overridden(self, Playlot.PlaylotEntity, STEP_HOOKS, "playlot npc step")
+	_native_steps = not GSNativeHooks.overridden(self, preload("playlot_entity.gd"), STEP_HOOKS, "playlot npc step")
 	_entity_ready()
 
 

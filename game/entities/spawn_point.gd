@@ -62,7 +62,7 @@ func _entity_tick(_delta: float) -> void:
 
 ## Makes one NPC now, above this point. Null when the spawner refuses (a limit, a budget).
 func spawn_one() -> Node3D:
-	var prop := game.props.spawn(kind, instance.owner_id, global_position + Vector3.UP * 1.2)
+	var prop: GSPropInstance = game.props.spawn(kind, instance.owner_id, global_position + Vector3.UP * 1.2)
 
 	if prop == null:
 		return null

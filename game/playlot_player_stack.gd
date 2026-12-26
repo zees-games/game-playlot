@@ -1,7 +1,6 @@
 extends Node
 
-const Playlot := preload("playlot.gd")
-const PlaylotArena := preload("playlot_arena.gd")
+const PlaylotMap := preload("playlot_map.gd")
 const PlaylotPlayer := preload("playlot_player.gd")
 
 ## The player-facing addons, stood up once and bound to the sandbox.
@@ -40,7 +39,9 @@ const SERVICE := &"playground_player_stack"
 ## Whether to apply a physics profile. Off on a client: the server's rate is what counts.
 @export var apply_physics: bool = true
 
-var game: Playlot = null
+## Untyped as Node3D: naming the game class closes a script cycle whose parser data GDScript
+## never frees.
+var game: Node3D = null
 
 var physics: GSPhysicsWorld = null
 var roster: GSPlayerRoster = null
@@ -64,10 +65,10 @@ var _sites_from: StringName = &""
 ## is the module's — a sandbox is the thing that runs without it — so the stack is handed
 ## one or left with null, and null means "a sandbox", which is the answer that wants no
 ## spawn protection at all.
-var arena: PlaylotArena = null
+var arena: Node = null
 
 
-func setup(p_game: Playlot) -> GSResult:
+func setup(p_game: Node3D) -> GSResult:
 	if p_game == null:
 		return GSResult.fail(GSError.CODE_INVALID, "No game to bind to.")
 
@@ -276,7 +277,7 @@ func refresh_spawns() -> void:
 	spawns.clear_sites()
 	_sites_from = &""
 
-	var map := game.current_map_node()
+	var map: PlaylotMap = game.current_map_node()
 
 	if map == null:
 		return
@@ -285,8 +286,8 @@ func refresh_spawns() -> void:
 
 	# Every track the map has something on: the main track, and a run timer's bonuses when
 	# a server added one. The game answers both halves, so this names no timer class.
-	for track in game.tracks_on_this_map():
-		var start := game.start_for(track)
+	for track: int in game.tracks_on_this_map():
+		var start: Variant = game.start_for(track)
 
 		if start.is_empty():
 			continue
@@ -454,7 +455,7 @@ func refresh_spawn_rules() -> void:
 	if spawns == null or game == null:
 		return
 
-	var fighting := arena != null and arena.enabled
+	var fighting: bool = arena != null and arena.enabled
 	spawns.rules.protection_sec = (
 		arena.match_node.rules.spawn_protection_sec
 		if fighting and arena.match_node != null else 0.0
