@@ -59,6 +59,9 @@ var _found := Array()
 ## player id -> whether admin help was on last tick, for the edge log.
 var _assisted: Dictionary[StringName, bool] = {}
 
+## Whether the installed gs-timer (API 5) can take every player at once.
+var _batches := false
+
 var _hud: Control = null
 var _hud_block: Control = null
 var _hud_player: StringName = &""
@@ -104,6 +107,7 @@ func playlot_register(menu) -> void:
 	manager.name = "Timers"
 	manager.set("config", config)
 	add_child(manager)
+	_batches = manager.has_method("tick_movers")
 
 	var styles: Array = (load(STYLE) as GDScript).call("defaults")
 	for style in styles:
@@ -152,13 +156,13 @@ func _define_boards() -> void:
 
 ## Once a tick, after every move: the timer decides crossings from where the move put them.
 func tick(_tick: int) -> void:
+	if _batches and manager.call("tick_movers"): return
 	for id in game.players:
 		var player: Node = game.players[id]
 		var state: GSFpsState = player.controller.state
 		manager.call("tick_player",
-			game.record_key(id), state.position, state.velocity, state.is_grounded(), true,
-			state.yaw, state.pitch, state.previous_buttons, _replay_flags(player)
-		)
+			game.record_key(id), state.position, state.velocity, state.is_grounded(), true, state.yaw, state.pitch,
+			state.previous_buttons, _replay_flags(player))
 
 
 ## Holds the timer's engine-rate check while the server hibernates (the engine idles at a few Hz then).
@@ -179,6 +183,7 @@ func add_player(id: StringName, player: Node) -> void:
 		return
 
 	player.timer = manager.call("timer_for", key)
+	if _batches: manager.call("attach_mover", key, player)
 	player.post_move_fn = _post_move
 	_on_style_changed(player.movement_style, player)
 	player.style_changed.connect(_on_style_changed.bind(player))
