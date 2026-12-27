@@ -302,6 +302,12 @@ func size() -> int:
 # --- The ropes ------------------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
+	var bodies_a: Array = []
+	var bodies_b: Array = []
+	var anchors := PackedVector3Array()
+	var lengths := PackedFloat64Array()
+	var ropes: Array[Constraint] = []
+
 	for c in _items.values().duplicate():
 		var con := c as Constraint
 
@@ -312,12 +318,22 @@ func _physics_process(delta: float) -> void:
 		if con.kind != Kind.ROPE:
 			continue
 
+		ropes.append(con)
+
 		if native_ropes:
-			_tick_native.hold_rope(con.a, con.b, con.a_local, con.b_local, con.length, ROPE_BIAS, delta)
+			bodies_a.append(con.a)
+			bodies_b.append(con.b)
+			anchors.append(con.a_local)
+			anchors.append(con.b_local)
+			lengths.append(con.length)
 		else:
 			_hold_rope(con, delta)
 
-		if draw_ropes:
+	if not lengths.is_empty():
+		_tick_native.hold_ropes(bodies_a, bodies_b, anchors, lengths, ROPE_BIAS, delta)
+
+	if draw_ropes:
+		for con in ropes:
 			if con.view == null:
 				con.view = RopeView.new()
 				add_child(con.view)

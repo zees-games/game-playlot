@@ -187,6 +187,12 @@ func near_nodes(nodes: Array[PlaylotEntity], node: Node3D, radius: float) -> Pac
 
 
 # hot-script: binds the library once, then only returns the cached answer
+## Every rope of the tick at once; see [code]GSSimPlaylot.hold_ropes[/code].
+func hold_ropes(a: Array, b: Array, anchors: PackedVector3Array, lengths: PackedFloat64Array, bias: float, delta: float) -> void:  # perf-lint: allow untyped_array bodies, some null
+	if _ready_for():
+		_native.call(&"hold_ropes", a, b, anchors, lengths, bias, delta)  # perf-lint: allow dynamic_call one call a tick
+
+
 func _ready_for() -> bool:
 	if not _looked:
 		_looked = true
