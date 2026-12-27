@@ -389,14 +389,12 @@ func _player_id(session: GSClientSession) -> StringName:
 
 ## The player a command is about: a named one for an admin, otherwise the caller.
 func _target(ctx: GSCmdContext, allow_named: bool = true) -> StringName:
-	if allow_named and ctx.args.size() > 0 and ctx.session == null:
-		# Only from the server console: letting a player name somebody else would be
-		# letting them restart a stranger's run.
+	# Only the console may name a player: letting a player name somebody else would be
+	# letting them restart a stranger's run. `@me` is the console's own body.
+	if allow_named and ctx.args.size() > 0 and not (ctx.args[0] in ["@me", "@self"]) and (ctx.session == null or ctx.is_trusted()):
 		return StringName(ctx.args[0])
-
 	if ctx.session == null:
 		return &""
-
 	return _player_id(ctx.session)
 
 
