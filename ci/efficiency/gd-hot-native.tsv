@@ -281,7 +281,6 @@ game/net/playlot_net_bridge.gd::_apply_join::hot_gdscript	27
 game/net/playlot_net_bridge.gd::_apply_prop::hot_gdscript	58
 game/net/playlot_net_bridge.gd::_drive_tools::hot_gdscript	54
 game/net/playlot_net_bridge.gd::_mirror_arrived::hot_gdscript	4
-game/net/playlot_net_bridge.gd::_pull_props::hot_gdscript	4
 game/net/playlot_net_bridge.gd::ensure_game_ticked::hot_gdscript	21
 game/net/playlot_net_bridge.gd::remove_peer::hot_gdscript	3
 game/net/playlot_net_bridge.gd::remove_player::hot_gdscript	26
@@ -491,7 +490,6 @@ game/playlot.gd::tracks_on_this_map::hot_gdscript	4
 game/playlot.gd::unfollow_workshop::hot_gdscript	4
 game/playlot.gd::use_prop::hot_gdscript	28
 game/playlot.gd::use_vehicle::hot_gdscript	14
-game/playlot.gd::vehicle_near::hot_gdscript	4
 game/playlot.gd::weapon_def::hot_gdscript	1
 game/playlot_addon_check.gd::_show::hot_gdscript	14
 game/playlot_addon_check.gd::declared_addons::hot_gdscript	15
@@ -593,7 +591,6 @@ game/playlot_character.gd::figure::hot_gdscript	1
 game/playlot_character.gd::is_body_visible::hot_gdscript	4
 game/playlot_character.gd::is_on_body::hot_gdscript	1
 game/playlot_character.gd::is_seated_pose::hot_gdscript	1
-game/playlot_character.gd::move_person::hot_gdscript	20
 game/playlot_character.gd::set_hold::hot_gdscript	3
 game/playlot_character.gd::set_seated::hot_gdscript	4
 game/playlot_character.gd::set_shown::hot_gdscript	6
@@ -634,7 +631,6 @@ game/playlot_client_flash.gd::_toggle_flashlight::hot_gdscript	2
 game/playlot_client_fx.gd::_aim_may::hot_gdscript	1
 game/playlot_client_fx.gd::_aim_sent::hot_gdscript	2
 game/playlot_client_fx.gd::_look_position::hot_gdscript	6
-game/playlot_client_fx.gd::_present_splashes::hot_gdscript	19
 game/playlot_client_fx.gd::_present_zee::hot_gdscript	13
 game/playlot_client_fx.gd::_process::hot_gdscript	51
 game/playlot_client_fx.gd::_rebuild_wet_boxes::hot_gdscript	7
@@ -671,7 +667,6 @@ game/playlot_client_multi.gd::multi_held::hot_gdscript	1
 game/playlot_client_multi.gd::multi_modes::hot_gdscript	1
 game/playlot_client_multi.gd::multi_open::hot_gdscript	1
 game/playlot_client_multi.gd::open_spawn_menu::hot_gdscript	9
-game/playlot_client_net.gd::_adopt::hot_gdscript	13
 game/playlot_client_net.gd::_aim_sent::hot_gdscript	1
 game/playlot_client_net.gd::_apply_server_tool::hot_gdscript	21
 game/playlot_client_net.gd::_avatar_figure::hot_gdscript	8
@@ -1059,7 +1054,6 @@ game/playlot_native_tick.gd::_fast_walkers_script::hot_gdscript	7
 game/playlot_native_tick.gd::_near_bodies_script::hot_gdscript	11
 game/playlot_native_tick.gd::_near_nodes_script::hot_gdscript	5
 game/playlot_native_tick.gd::_note_all::hot_gdscript	5
-game/playlot_native_tick.gd::_ready_for::hot_gdscript	9
 game/playlot_native_tick.gd::_stock::hot_gdscript	4
 game/playlot_native_tick.gd::_swinging_script::hot_gdscript	6
 game/playlot_native_tick.gd::drive::hot_gdscript	4
@@ -1138,7 +1132,7 @@ game/playlot_player_base.gd::component::hot_gdscript	7
 game/playlot_player_base.gd::drive_character::hot_gdscript	14
 game/playlot_player_base.gd::enable_camera_motion::hot_gdscript	5
 game/playlot_player_base.gd::eye_position::hot_gdscript	1
-game/playlot_player_base.gd::face_body::hot_gdscript	12
+game/playlot_player_base.gd::face_body::hot_gdscript	11
 game/playlot_player_base.gd::movement_tunables::hot_gdscript	17
 game/playlot_player_base.gd::present_camera::hot_gdscript	22
 game/playlot_player_base.gd::refresh_body::hot_gdscript	2
@@ -1485,7 +1479,6 @@ game/playlot_vehicle.gd::draw_steering::hot_gdscript	3
 game/playlot_vehicle.gd::wheel_count::hot_gdscript	1
 game/playlot_vehicles.gd::_buggy::hot_gdscript	36
 game/playlot_vehicles.gd::_skiff::hot_gdscript	30
-game/playlot_vehicles.gd::catalogue::hot_gdscript	4
 game/playlot_vehicles.gd::vehicle_id_of::hot_gdscript	3
 game/playlot_view_grip.gd::add_poses::hot_gdscript	3
 game/playlot_view_grip.gd::available::hot_gdscript	1
@@ -1576,7 +1569,6 @@ game/playlot_world_maps.gd::map_catalogue::hot_gdscript	17
 game/playlot_world_maps.gd::needs_download::hot_gdscript	1
 game/playlot_world_maps.gd::shape_content_maps::hot_gdscript	20
 game/playlot_world_maps.gd::solo_map_dirs::hot_gdscript	4
-game/playlot_world_maps.gd::solo_start_map::hot_gdscript	4
 game/playlot_worldgen.gd::_wall::hot_gdscript	7
 game/playlot_worldgen.gd::generate::hot_gdscript	13
 game/playlot_worldgen.gd::pipeline::hot_gdscript	36

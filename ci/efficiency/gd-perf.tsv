@@ -81,10 +81,9 @@ game/client/playlot_voice.gd::set_talking::alloc	1
 game/entities/npc_hunter.gd::_chase::alloc	2
 game/entities/npc_hunter.gd::_entity_ready::alloc	1
 game/entities/npc_hunter.gd::_neighbours::alloc	1
-game/entities/npc_hunter.gd::_neighbours::untyped_array	2
+game/entities/npc_hunter.gd::_neighbours::untyped_array	1
 game/entities/npc_hunter.gd::describe::untyped_array	1
 game/entities/npc_soldier.gd::_die::alloc	1
-game/entities/npc_soldier.gd::_drive_weapon::dynamic_call	3
 game/entities/npc_soldier.gd::_entity_ready::alloc	3
 game/entities/npc_soldier.gd::_entity_ready::dynamic_call	1
 game/entities/npc_soldier.gd::_entity_ready::string_build	1
@@ -294,7 +293,6 @@ game/net/playlot_prop_net.gd::_draw_look::dynamic_call	4
 game/net/playlot_prop_net.gd::_draw_rope_slot::dynamic_call	1
 game/net/playlot_prop_net.gd::_note_velocity::dynamic_call	2
 game/net/playlot_prop_net.gd::pull::dynamic_call	4
-game/net/playlot_prop_net.gd::pull::string_build	5
 game/net/playlot_prop_net.gd::pull::untyped_array	2
 game/net/playlot_request.gd::_validate::string_build	1
 game/net/playlot_weapon_net.gd::_drop_body::untyped_array	1
@@ -456,11 +454,9 @@ game/playlot_builds.gd::validate::dynamic_call	2
 game/playlot_builds.gd::validate::string_build	7
 game/playlot_character.gd::_figure::node_lookup	1
 game/playlot_character.gd::_model_def::alloc	1
-game/playlot_character.gd::move_person::alloc	1
 game/playlot_character.gd::move_person::dynamic_call	1
 game/playlot_character.gd::move_person::node_lookup	1
 game/playlot_character.gd::move_person::untyped_array	1
-game/playlot_client.gd::_add_dependency_maps::alloc	1
 game/playlot_client.gd::_add_dependency_maps::dynamic_call	1
 game/playlot_client.gd::_add_dependency_maps::string_build	1
 game/playlot_client.gd::_connect_bridge_notices::alloc	1
@@ -497,7 +493,6 @@ game/playlot_client_chat.gd::_on_chat_wire::untyped_array	1
 game/playlot_client_chat.gd::_on_server_chat_state::untyped_array	1
 game/playlot_client_flash.gd::_present_flashlights::alloc	2
 game/playlot_client_fx.gd::_look_position::untyped_array	1
-game/playlot_client_fx.gd::_present_splashes::dynamic_call	2
 game/playlot_client_fx.gd::_present_zee::dynamic_call	2
 game/playlot_client_fx.gd::_process::alloc	1
 game/playlot_client_fx.gd::_process::dynamic_call	4
@@ -552,7 +547,7 @@ game/playlot_client_ui.gd::_other_players::alloc	1
 game/playlot_client_ui.gd::_other_players::untyped_array	2
 game/playlot_client_ui.gd::_present_own_held::node_lookup	1
 game/playlot_client_ui.gd::_present_tool_beam::dynamic_call	2
-game/playlot_client_ui.gd::_present_view_arms::dynamic_call	4
+game/playlot_client_ui.gd::_present_view_arms::dynamic_call	3
 game/playlot_client_ui.gd::_report::untyped_array	1
 game/playlot_client_ui.gd::_space::singleton_lookup	1
 game/playlot_client_ui.gd::_spawn::string_build	1
@@ -718,7 +713,6 @@ game/playlot_mod_tools.gd::key_of::string_build	1
 game/playlot_mod_tools.gd::unsupported::alloc	1
 game/playlot_mod_tools.gd::unsupported::untyped_array	1
 game/playlot_module.gd::_add_avatar_library_cvars::string_build	1
-game/playlot_module.gd::_add_delivered_maps::alloc	1
 game/playlot_module.gd::_add_delivered_maps::dynamic_call	3
 game/playlot_module.gd::_module_load::alloc	1
 game/playlot_module.gd::_register_addon_cvars::untyped_var	1
@@ -830,7 +824,6 @@ game/playlot_player.gd::describe::untyped_array	1
 game/playlot_player_base.gd::_hold_kind_now::dynamic_call	2
 game/playlot_player_base.gd::class_base_tunables::alloc	1
 game/playlot_player_base.gd::drive_character::alloc	1
-game/playlot_player_base.gd::face_body::alloc	1
 game/playlot_player_base.gd::set_view_mode::alloc	1
 game/playlot_player_base.gd::set_view_mode::string_build	1
 game/playlot_player_base.gd::stop_run::alloc	1
@@ -1094,12 +1087,11 @@ game/playlot_spectate.gd::_participants::untyped_array	1
 game/playlot_spectate.gd::_pose_of::alloc	1
 game/playlot_spectate.gd::set_fighting::alloc	1
 game/playlot_spectate.gd::target_of::alloc	1
-game/playlot_tick.gd::<members>::untyped_array	2
+game/playlot_tick.gd::<members>::untyped_array	1
 game/playlot_tick.gd::_apply_body_mask::dynamic_call	1
 game/playlot_tick.gd::_float_props::dynamic_call	1
 game/playlot_tick.gd::_float_props::singleton_lookup	1
 game/playlot_tick.gd::_half_height_of::dynamic_call	1
-game/playlot_tick.gd::_liquid_tick::alloc	1
 game/playlot_tick.gd::_liquid_tick::dynamic_call	1
 game/playlot_tick.gd::_physics_process::alloc	1
 game/playlot_tick.gd::_simulate_players::dynamic_call	1
@@ -1193,7 +1185,6 @@ game/playlot_world.gd::_follow_solo_host::dynamic_call	1
 game/playlot_world.gd::_reread_solo_maps::alloc	1
 game/playlot_world.gd::_set_door::alloc	1
 game/playlot_world.gd::_set_door::untyped_array	1
-game/playlot_world.gd::add_map_directory::alloc	1
 game/playlot_world.gd::download_map::alloc	1
 game/playlot_world.gd::download_map::dynamic_call	2
 game/playlot_world.gd::download_map::string_build	1
