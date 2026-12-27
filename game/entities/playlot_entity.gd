@@ -288,47 +288,18 @@ func nearest_player() -> PlaylotPlayer:
 ## anything else applies, so a punted NPC would stop dead in mid-flight rather than
 ## flying. Only the two axes this entity is steering are touched.
 func drive(direction: Vector3, speed: float, delta: float, grip: float = 8.0) -> void:
-	if _native_steps and game != null and game.tick_native().drive(self, direction, speed, delta, grip):
+	if game == null:
 		return
-
-	var flat := Vector3(direction.x, 0.0, direction.z)
-
-	if flat.length_squared() < 0.0001:
-		return
-
-	var goal := flat.normalized() * speed
-	var current := linear_velocity
-
-	# Approached rather than assigned, so a shove from a gravity gun decays over a
-	# few ticks instead of vanishing on the next one.
-	var blend := clampf(grip * delta, 0.0, 1.0)
-
-	linear_velocity = Vector3(
-		lerpf(current.x, goal.x, blend),
-		current.y,
-		lerpf(current.z, goal.z, blend)
-	)
-
-	# Faced where it is going. Angular velocity is zeroed with it: a body shoved by a
-	# gravity gun keeps spinning, and an NPC that has stopped tumbling but is still
-	# rotating reads as a bug in the movement rather than as leftover momentum.
-	look_at_direction(flat)
+	var steered: bool = game.tick_native().drive(self, direction, speed, delta, grip, _native_steps)
+	# A script with its own look_at_direction faces the way itself.
+	if steered and not _native_steps:
+		look_at_direction(Vector3(direction.x, 0.0, direction.z))
 
 
 ## Points the body along [param direction], upright.
 func look_at_direction(direction: Vector3) -> void:
-	if game != null and game.tick_native().look_at(self, direction):
-		return
-
-	var flat := Vector3(direction.x, 0.0, direction.z)
-
-	if flat.length_squared() < 0.0001:
-		return
-
-	angular_velocity = Vector3.ZERO
-	global_transform.basis = Basis(
-		Quaternion(Vector3.FORWARD, flat.normalized())
-	)
+	if game != null:
+		game.tick_native().look_at(self, direction)
 
 
 ## Whether something is directly underneath, within [param reach] of the feet.

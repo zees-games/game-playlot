@@ -684,7 +684,7 @@ func _on_map_changed(map: GSMapDef, loaded: Node) -> void:
 	if loaded != null and loaded.has_method("configure_doc"):
 		loaded.call("configure_doc", str(map.meta.get("doc", "")))
 	liquids = loaded.call("liquid_volumes") if loaded != null and loaded.has_method("liquid_volumes") else []
-	_melting.clear()
+	_tick_native.clear_melting()
 	for id in players:
 		(players[id] as PlaylotPlayer).set_water(water_boxes())
 	_index_panes(loaded)

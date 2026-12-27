@@ -409,8 +409,6 @@ var hazard_hurt: Callable = Callable()
 ## The current map's liquid volumes, `[{box: AABB, material, index}]`, from a document map.
 var liquids: Array = []
 
-## Prop instance id -> seconds it has been inside a burning liquid. See [method _liquid_tick].
-var _melting: Dictionary = {}
 
 ## Seconds a prop lasts in lava before it is gone.
 const MELT_SECONDS := 1.0

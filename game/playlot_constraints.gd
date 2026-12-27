@@ -312,7 +312,9 @@ func _physics_process(delta: float) -> void:
 		if con.kind != Kind.ROPE:
 			continue
 
-		if not native_ropes or not _tick_native.hold_rope(con.a, con.b, con.a_local, con.b_local, con.length, ROPE_BIAS, delta):
+		if native_ropes:
+			_tick_native.hold_rope(con.a, con.b, con.a_local, con.b_local, con.length, ROPE_BIAS, delta)
+		else:
 			_hold_rope(con, delta)
 
 		if draw_ropes:
@@ -329,37 +331,7 @@ func _physics_process(delta: float) -> void:
 ## fraction of the stretch as a bias, so a rope that was already too long comes back
 ## without the whole error landing in one step and flinging the crate.
 func _hold_rope(con: Constraint, delta: float) -> void:
-	var pa := con.a_point()
-	var pb := con.b_point()
-	var span := pa - pb
-	var distance := span.length()
-
-	if distance <= con.length or distance < 0.0001:
-		return
-
-	var along := span / distance
-	var inv_a := 0.0 if con.a.freeze else 1.0 / maxf(con.a.mass, 0.001)
-	var inv_b := 0.0 if con.b == null or con.b.freeze else 1.0 / maxf(con.b.mass, 0.001)
-
-	if inv_a + inv_b <= 0.0:
-		return
-
-	var va := con.a.linear_velocity + con.a.angular_velocity.cross(pa - con.a.global_position)
-	var vb := Vector3.ZERO
-
-	if con.b != null:
-		vb = con.b.linear_velocity + con.b.angular_velocity.cross(pb - con.b.global_position)
-
-	var separating := (va - vb).dot(along)
-	var stretch := distance - con.length
-	var wanted := maxf(separating, 0.0) + stretch * ROPE_BIAS / maxf(delta, 0.0001)
-	var impulse := wanted / (inv_a + inv_b)
-
-	if inv_a > 0.0:
-		con.a.apply_impulse(-along * impulse, pa - con.a.global_position)
-
-	if inv_b > 0.0:
-		con.b.apply_impulse(along * impulse, pb - con.b.global_position)
+	_tick_native.hold_rope(con.a, con.b, con.a_local, con.b_local, con.length, ROPE_BIAS, delta)
 
 
 func describe_lines() -> PackedStringArray:

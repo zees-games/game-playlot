@@ -232,7 +232,7 @@ static func _add_props(out: GSPropCatalogue) -> void:
 		}
 		# Densities the solver's masses do not give: these are tuned for a physics gun, and by
 		# them a 3 m boulder is lighter than water. What a liquid floats or sinks is asked of
-		# this when it is there (Playlot._float_props).
+		# this when it is there (Playlot._liquid_tick).
 		if DENSE.has(row[0]):
 			prop.meta["density"] = DENSE[row[0]]
 		if row[0] == &"barrel":

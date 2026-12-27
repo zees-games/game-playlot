@@ -203,9 +203,7 @@ func ensure_game_ticked(tick: int) -> void:
 # native-twin: GSSimPlaylot.pull_props
 func _pull_props() -> void:
 	var _t_p := GSFrameCost.now()
-	if not game.tick_native().pull_props(_prop_nets):
-		for instance_id in _prop_nets:
-			(_prop_nets[instance_id] as PlaylotPropNet).pull()
+	game.tick_native().pull_props(_prop_nets)
 	GSFrameCost.add(&"br.prop_pull", _t_p)
 
 
