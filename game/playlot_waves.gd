@@ -44,6 +44,9 @@ static var WAVE_BRAIN := PlaylotPaths.rebase("res://game/entities/wave_brain.gd"
 ## another one.
 const PLAYER_PREFIX := "p:"
 
+## The players as the wave NPCs see them, refilled every tick.
+var _candidate_rows: Array = []
+
 ## How far a shot is heard by a wave NPC of alertness 1, in metres.
 const GUNFIRE_RADIUS := 30.0
 
@@ -270,7 +273,8 @@ func tick(current_tick: int, delta: float) -> void:
 	# eight players is three hundred allocations a tick for a list that does not differ
 	# between them — and *before* rather than after, because a list built at the end of a
 	# tick is a list of where everybody was.
-	spawner.set_candidates(_candidates())
+	game.tick_native().wave_candidates(_candidate_rows, game.players, PLAYER_PREFIX)
+	spawner.set_candidates(_candidate_rows)
 	_report_players()
 	_learn(delta)
 
@@ -315,30 +319,6 @@ func note_fire(player_id: StringName, origin: Vector3) -> void:
 		GSNpcAiSounds.Kind.COMBAT, origin, GUNFIRE_RADIUS, spawner.now(), 0.5,
 		StringName("%s%s" % [PLAYER_PREFIX, player_id])
 	)
-
-
-func _candidates() -> Array:
-	var out: Array = []
-
-	for id in game.players.keys():
-		var found: Variant = game.players[id]
-		var player := found as PlaylotPlayer
-
-		if player == null or player.controller == null \
-				or player.controller.state == null:
-			continue
-
-		out.append(GSNpcSenses.Candidate.new(
-			StringName("%s%s" % [PLAYER_PREFIX, id]),
-			player.controller.state.position,
-			&"player",
-			# Loudness scaled by speed: somebody sprinting past is harder to miss than
-			# somebody standing still building, which is the one thing a sandbox wants
-			# hearing for.
-			clampf(player.speed() / 12.0, 0.0, 1.0)
-		))
-
-	return out
 
 
 ## What the director measures its phases against.

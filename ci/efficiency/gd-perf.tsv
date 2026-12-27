@@ -1127,9 +1127,6 @@ game/playlot_view_grip.gd::add_poses::alloc	1
 game/playlot_view_grip.gd::add_poses::dynamic_call	1
 game/playlot_vote.gd::_is_admin::dynamic_call	1
 game/playlot_vote.gd::submit::alloc	2
-game/playlot_waves.gd::_candidates::alloc	2
-game/playlot_waves.gd::_candidates::string_build	1
-game/playlot_waves.gd::_candidates::untyped_array	2
 game/playlot_waves.gd::_learn::alloc	1
 game/playlot_waves.gd::_learn::untyped_array	1
 game/playlot_waves.gd::_seed_spawn_points::alloc	1

@@ -83,6 +83,12 @@ func rebuild_candidates(seen: Array, all: Array, players: Dictionary, armed: Arr
 		_ticks.call(&"rebuild_candidates", seen, all, players, armed, GSNpcSenses.Candidate)  # perf-lint: allow dynamic_call one call a tick
 
 
+## The players as wave NPC candidates into [param out], their ids behind [param prefix].
+func wave_candidates(out: Array, players: Dictionary, prefix: String) -> void:
+	if _ready_for():
+		_ticks.call(&"wave_candidates", out, players, GSNpcSenses.Candidate, prefix)
+
+
 ## Buoyancy, lava damage and melting for one step. [param surface] answers a material's surface.
 func liquid_tick(game: Node, liquids: Array, surface: Callable, step: float, gravity: float, melt_seconds: float) -> void:  # perf-lint: allow untyped_array the host's own liquids list
 	if _ready_for():

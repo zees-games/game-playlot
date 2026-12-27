@@ -1474,7 +1474,6 @@ game/playlot_vote.gd::vote_rules::hot_gdscript	33
 game/playlot_wallet.gd::_store::hot_gdscript	1
 game/playlot_wallet.gd::join::hot_gdscript	2
 game/playlot_wallet.gd::leave::hot_gdscript	3
-game/playlot_waves.gd::_candidates::hot_gdscript	14
 game/playlot_waves.gd::_learn::hot_gdscript	7
 game/playlot_waves.gd::_seed_spawn_points::hot_gdscript	12
 game/playlot_waves.gd::catalogue::hot_gdscript	5
