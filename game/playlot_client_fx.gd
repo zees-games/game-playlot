@@ -1,6 +1,12 @@
 extends "playlot_client_flash.gd"
 
 const _PropNet := preload("net/playlot_prop_net.gd")
+const _NativeTick := preload("playlot_native_tick.gd")
+## A game's own splash test keeps the whole check in script.
+const _SPLASH_HOOKS: PackedStringArray = ["_splash_check", "_rebuild_wet_boxes"]
+
+var _splash_native: _NativeTick = null
+var _splash_stock := -1
 
 
 ## Chat and voice, once the bridge exists.
@@ -326,13 +332,20 @@ func _look_position(row: Dictionary) -> Variant:
 ## A splash where a player or a prop crosses into a liquid, from this end's own copy of the
 ## map's liquids (both ends build them from the document): nothing on the wire, and a mirror's
 ## drawn position is what is checked, so a connected client hears what it sees.
+# native-twin: GSSimPlaylot.splashes
 func _present_splashes() -> void:
 	if presentation == null or playlot == null or playlot.liquids.is_empty():
 		_wet.clear()
+		if _splash_native != null:
+			_splash_native.forget_liquids()
 		return
 	# Two dictionaries swapped each frame and no list of bodies: this ran every frame and its allocations were half its cost.
 	if _wet_index == null or not _wet_index.is_for(playlot.liquids):
 		_rebuild_wet_boxes()
+		if _splash_native != null:
+			_splash_native.forget_liquids()
+	if _splash_in_library():
+		return
 	var now := _wet_next
 	now.clear()
 	for id: Variant in playlot.players:
@@ -347,6 +360,27 @@ func _present_splashes() -> void:
 				_splash_check(net.prop, now)
 	_wet_next = _wet
 	_wet = now
+
+
+## The splash check in one library call. False when the script has to make it.
+# native-twin: GSSimPlaylot.splashes
+func _splash_in_library() -> bool:
+	if _splash_stock < 0:
+		var base: Script = get_script()
+		while base.get_base_script() != null and not base.resource_path.ends_with("playlot_client_fx.gd"):
+			base = base.get_base_script()
+		_splash_stock = 0 if GSNativeHooks.overridden(self, base, _SPLASH_HOOKS, "playlot splashes") else 1
+	if _splash_stock == 0:
+		return false
+	if _splash_native == null:
+		_splash_native = _NativeTick.new()
+	var nets := bridge._prop_nets if bridge != null else {}
+	var found: Variant = _splash_native.splashes(_wet_boxes, _wet_tops, playlot.players, playlot.props.live_props(), nets)
+	if found == null:
+		return false
+	for at: Vector3 in found:
+		presentation.on_splash(at)
+	return true
 
 
 ## Whether [param body] is in a liquid now, into [param now]; a splash where it was dry last frame.

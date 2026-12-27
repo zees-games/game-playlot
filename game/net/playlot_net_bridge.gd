@@ -200,10 +200,12 @@ func ensure_game_ticked(tick: int) -> void:
 
 
 ## Copies every prop, NPC and vehicle into its replicated fields, once a tick.
+# native-twin: GSSimPlaylot.pull_props
 func _pull_props() -> void:
 	var _t_p := GSFrameCost.now()
-	for instance_id in _prop_nets:
-		(_prop_nets[instance_id] as PlaylotPropNet).pull()
+	if not game.tick_native().pull_props(_prop_nets):
+		for instance_id in _prop_nets:
+			(_prop_nets[instance_id] as PlaylotPropNet).pull()
 	GSFrameCost.add(&"br.prop_pull", _t_p)
 
 

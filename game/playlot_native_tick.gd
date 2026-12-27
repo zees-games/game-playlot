@@ -2,6 +2,7 @@ extends RefCounted
 
 const PlaylotPlayerBase := preload("playlot_player_base.gd")
 const PlaylotEntity := preload("entities/playlot_entity.gd")
+const PlaylotPropNet := preload("net/playlot_prop_net.gd")
 
 ## Asks `GSSimPlaylot` once per stage which bodies, players, debris and doors have work this tick. It only narrows: the game
 ## repeats its own test and does the work, so with no library, [member enabled] off or a mod's [GSPropPaneImpacts] it returns
@@ -28,6 +29,9 @@ static var steps_ran := 0
 static var searches_ran := 0
 static var sensed_ran := 0
 static var ropes_ran := 0
+## Ticks whose prop pull, and frames whose splash check, the library made.
+static var pulls_ran := 0
+static var splashes_ran := 0
 
 ## gs-npc's API level with [method GSNpcSenses.update_targets].
 const SENSES_BATCH_LEVEL := 17
@@ -37,6 +41,8 @@ var _looked := false
 ## Whether the library has the NPC calls too (gs-sim API 16).
 var _has_steps := false
 var _has_ropes := false
+var _has_frame := false
+var _liquids_sent := false
 var _senses_batch := -1
 var _rows: Array[GSNpcInstance] = []
 var _hits: GSPropPaneImpacts = null
@@ -137,6 +143,37 @@ func walk_into(toys: GSPropBodyBox, players: Dictionary, mass: float) -> void:  
 		var _bore := toys.stand_on(feet, mass)
 
 
+## [method PlaylotPropNet.pull] for every behaviour in [param nets], the stock ones in one library call; one with its own
+## script, or with ropes, still pulls itself. False when the library did nothing, and the caller then pulls them all.
+# native-twin: GSSimPlaylot.pull_props
+func pull_props(nets: Dictionary) -> bool:  # perf-lint: allow untyped_array the bridge's own behaviour table
+	if verify or not _ready_for() or not _has_frame:
+		return false
+	pulls_ran += 1
+	var left: PackedInt64Array = _native.call(&"pull_props", nets, PlaylotPropNet)  # perf-lint: allow dynamic_call one call a tick
+	for instance_id in left:
+		(nets[instance_id] as PlaylotPropNet).pull()
+	return true
+
+
+## Has [method splashes] take the liquids' boxes again, and forget who was wet.
+# native-twin: GSSimPlaylot.set_liquids
+func forget_liquids() -> void:
+	_liquids_sent = false
+
+
+## Where a player, live prop or mirrored prop crossed into a liquid since the last frame, or null when the library cannot say.
+# native-twin: GSSimPlaylot.splashes
+func splashes(boxes: Array[AABB], tops: PackedFloat32Array, players: Dictionary, live: Array[GSPropInstance], nets: Dictionary) -> Variant:  # perf-lint: allow untyped_array the game's own tables
+	if verify or not _ready_for() or not _has_frame:
+		return null
+	if not _liquids_sent:
+		_liquids_sent = true
+		_native.call(&"set_liquids", boxes, tops)  # perf-lint: allow dynamic_call once a map
+	splashes_ran += 1
+	return _native.call(&"splashes", players, live, nets)  # perf-lint: allow dynamic_call one call a frame
+
+
 ## Looks for the armed NPCs among [param entities] in one gs-npc call, before any of them thinks, and marks each as looked for
 ## at [param tick]. One that asks on another clock, or is not marked, still looks for itself.
 func sense(senses: GSNpcSenses, entities: Array[PlaylotEntity], candidates: Array, now: float, tick: int) -> void:  # perf-lint: allow untyped_array the game's own candidate list
@@ -207,6 +244,7 @@ func near_nodes(nodes: Array[PlaylotEntity], node: Node3D, radius: float) -> Pac
 	return _near_nodes_script(nodes, node, radius)
 
 
+# hot-script: binds the library once, then only returns the cached answer
 func _ready_for() -> bool:
 	if not enabled:
 		return false
@@ -216,6 +254,7 @@ func _ready_for() -> bool:
 			_native = ClassDB.instantiate(NATIVE)
 			_has_steps = _native != null and _native.has_method(&"near_nodes")  # perf-lint: allow dynamic_call once per instance, an older library lacks it
 			_has_ropes = _native != null and _native.has_method(&"hold_rope")  # perf-lint: allow dynamic_call once per instance, an older library lacks it
+			_has_frame = _native != null and _native.has_method(&"pull_props")  # perf-lint: allow dynamic_call once per instance, an older library lacks it
 	return _native != null
 
 
