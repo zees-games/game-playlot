@@ -106,12 +106,16 @@ func _search(ctx: GSNpcAiContext) -> GSNpcAiNode.Status:
 
 
 func _wander(ctx: GSNpcAiContext) -> GSNpcAiNode.Status:
-	var angle := float(blackboard.get_value(&"angle", ctx.now, 0.0))
-	angle = GSNpcAiSteering.wander(angle, 0.3, npc.seed + int(ctx.now * 2.0))
-	blackboard.put(&"angle", angle, ctx.now, 0.0)
+	var steering := GSNpcAiSteering.native()
+	if steering == null:
+		return GSNpcAiNode.Status.RUNNING
+	var out: PackedFloat64Array = steering.wander(
+		float(blackboard.get_value(&"angle", ctx.now, 0.0)), 0.3, npc.seed + int(ctx.now * 2.0)
+	)
+	blackboard.put(&"angle", out[0], ctx.now, 0.0)
 
 	steer_toward(
-		npc.position() + GSNpcAiSteering.angle_to_direction(angle) * 6.0,
+		npc.position() + Vector3(out[1], 0.0, out[2]) * 6.0,
 		speed * 0.4,
 		ctx.delta
 	)

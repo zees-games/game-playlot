@@ -143,11 +143,16 @@ func _patrol(ctx: GSNpcAiContext) -> void:
 	# Wandered rather than re-rolled. A direction chosen fresh every tick is Brownian
 	# motion: it averages to standing still, and an NPC that never goes anywhere is one
 	# players never meet.
-	var angle := GSNpcAiSteering.wander(
+	var steering := GSNpcAiSteering.native()
+
+	if steering == null:
+		return
+
+	var out: PackedFloat64Array = steering.wander(
 		atan2(_heading.z, _heading.x), 0.35,
 		(npc.seed if npc != null else 0) + int(ctx.now * 3.0)
 	)
-	_heading = GSNpcAiSteering.angle_to_direction(angle)
+	_heading = Vector3(out[1], 0.0, out[2])
 
 	# Slower than a chase. An NPC that patrols at full speed cannot be crept up on and
 	# cannot be outrun, which removes both halves of the encounter.
@@ -186,12 +191,14 @@ func _chase(ctx: GSNpcAiContext) -> void:
 	# horizontal offset of nothing from the one below — so it chases perfectly at a dead
 	# stop with every number about it correct.
 	var here := global_position
-	var apart := GSNpcAiSteering.separate(
-		here, _neighbours(2.4), 2.4, global_basis.x
+	var steering := GSNpcAiSteering.native()
+
+	if steering == null or game == null:
+		return
+
+	var wanted: Vector3 = steering.chase(
+		here, here + to, game.tick_native().near_nodes(game.entities, self, 2.4), 2.4, global_basis.x
 	)
-	var wanted := GSNpcAiSteering.blend([
-		[GSNpcAiSteering.seek(here, here + to), 1.0], [apart, 0.6]
-	])
 
 	if wanted.length() < 0.001:
 		return
@@ -267,10 +274,6 @@ func _target_position() -> Vector3:
 
 
 ## Everything of this kind standing near enough to be climbed.
-func _neighbours(radius: float) -> Array:
-	return Array(game.tick_native().near_nodes(game.entities, self, radius)) if game != null else []
-
-
 func describe() -> Dictionary:
 	var out := super.describe()
 	out["state"] = String(machine.current()) if machine != null else "?"
