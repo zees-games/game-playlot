@@ -1,5 +1,6 @@
 extends CharacterBody3D
 
+const PlaylotFaces := preload("playlot_faces.gd")
 const PlaylotZee := preload("playlot_zee.gd")
 
 const PlaylotMaterials := preload("playlot_materials.gd")
@@ -127,7 +128,7 @@ var zee_quiet: float = 0.0
 ## Built on a client from the server's WEAPON event by [method PlaylotZee.Art.show_held].
 var zee_world: Node3D = null
 
-## The weapon [method _hold_kind_now] last looked up, and the arms it is held with.
+## The weapon [method _look_up_hold] last looked up, and the arms it is held with.
 var _hold_id: StringName = &"-"
 var _hold_kind: int = GSHumanoidFigure.Hold.NONE
 
@@ -296,57 +297,28 @@ func refresh_body() -> void:
 		character.set_shown(body_shown())
 
 
-## What the figure is told of its movement, kept so a frame builds no dictionary.
-var _motion: Dictionary = {}  # perf-lint: allow untyped_array the native figure takes it untyped
-
-
 ## Turns the body to face where this player is looking, from the state as it is NOW.
 ##
 ## Once a frame from the client, for every player. [method drive_character] does the same
 ## once a tick, but only where the game ticks every player — the authority; a client ticks
 ## only its own, so a remote player's body kept whatever way it faced when it was built and
 ## slid across the floor sideways.
-func face_body(batch: GSHumanoidFigureBatch = null) -> void:
-	if character != null and controller != null:
-		_face(controller.state.yaw)
-		var state := controller.state
-		_motion["speed"] = Vector2(state.velocity.x, state.velocity.z).length()
-		_motion["vertical"] = state.velocity.y
-		_motion["on_floor"] = state.is_grounded()
-		_motion["crouched"] = state.crouch_fraction > 0.5
-		_motion["downed"] = downed
-		# The view's pitch: the upper body, the head and a held gun follow it.
-		_motion["aim"] = deg_to_rad(state.pitch)
-		character.move_person(_motion, batch)
-		character.set_hold(_hold_kind_now())
+func face_body(_batch: GSHumanoidFigureBatch = null) -> void:
+	var _shown := PlaylotFaces.present({player_id: self}, true)
 
 
-## The arms the body holds [member zee_world]'s weapon with: a gun's, a blade's, or empty hands for a
-## thrown weapon, fists, nothing or a weapon put away mid-switch.
-##
-## [b]Nothing set it, so a watcher saw every gun float.[/b] The figure draws its held-gun arms only when
-## told the hand holds a gun ([method GSHumanoidFigure.set_hold]); with the default the arms hung at the
-## sides and the gun hung off a hand at the hip (the third-person sheets of tools/anim_review.sh).
-## Looked up once per weapon, as FC does.
-func _hold_kind_now() -> int:
-	# The selector's raised arm: the gun hold, so the avatar shows the bracelet lifted to be read.
-	if multi_raised and multi_mode >= 0:
-		return GSHumanoidFigure.Hold.GUN
-	var model: Variant = zee_world if PlaylotZee.is_world_model(zee_world) else null
-	if model == null or not model.visible:
-		return GSHumanoidFigure.Hold.NONE
-	var id: StringName = model.equipped()
-	if id != _hold_id:
-		_hold_id = id
-		var art := PlaylotZee.Art.art_for(id)
-		var pose: StringName = art.get(&"pose") if art != null else &""
-		if pose == &"" or not bool(art.call(&"has_model")) or pose == PlaylotZee.POSE_THROWN:
-			_hold_kind = GSHumanoidFigure.Hold.NONE
-		elif pose == PlaylotZee.POSE_MELEE:
-			_hold_kind = GSHumanoidFigure.Hold.MELEE
-		else:
-			_hold_kind = GSHumanoidFigure.Hold.GUN
-	return _hold_kind
+## The arms [param id] is held with, once a weapon: a gun's, a blade's, or none for a thrown one. Read by the frame's
+## native call, which then tells the figure ([method GSHumanoidFigure.set_hold]).
+func _look_up_hold(id: StringName) -> void:
+	_hold_id = id
+	_hold_kind = GSHumanoidFigure.Hold.NONE
+	if not PlaylotZee.is_world_model(zee_world):
+		return
+	var art := PlaylotZee.Art.art_for(id)
+	var pose: StringName = art.get(&"pose") if art != null else &""
+	if pose == &"" or not bool(art.call(&"has_model")) or pose == PlaylotZee.POSE_THROWN:
+		return
+	_hold_kind = GSHumanoidFigure.Hold.MELEE if pose == PlaylotZee.POSE_MELEE else GSHumanoidFigure.Hold.GUN
 
 
 ## A rider's body faces the vehicle, whoever is looking where. Everybody else's faces where

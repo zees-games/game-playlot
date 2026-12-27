@@ -320,30 +320,22 @@ func pending_command() -> GSFpsCommand:
 ## on the local player and the interpolated one on a remote player, both written into
 ## `controller.state` once a frame.
 func present_beacon(delta: float, local_view: bool) -> bool:
-	if not beacon:
-		if beacon_marker != null:
-			beacon_marker.queue_free()
-			beacon_marker = null
-		return false
+	return not PlaylotFaces.beacons({player_id: self}, self if local_view else null, delta, true).is_empty()
 
-	if beacon_marker == null:
-		beacon_marker = GSFxBeacon.new()
-		beacon_marker.name = "Beacon"
-		# Red-orange, the colour nothing in a grey dev-textured sandbox is, and brighter than
-		# the warm props a player spawns. Ping off: the game plays its own catalogue ping
-		# (BEACON_SOUND) from advance()'s return, so the node's would be heard twice.
-		beacon_marker.colour = Color(1.0, 0.24, 0.14)
-		beacon_marker.ring_radius = 0.78
-		beacon_marker.column_height = 14.0
-		beacon_marker.column_base = 2.1
-		beacon_marker.ping_enabled = false
-		add_child(beacon_marker)
 
-	beacon_marker.local_view = local_view
-	beacon_marker.global_position = controller.state.position if controller != null \
-		else global_position
-
-	return beacon_marker.advance(delta)
+## Builds [member beacon_marker], once, the first frame this player is beaconed.
+func _new_beacon_marker() -> void:
+	beacon_marker = GSFxBeacon.new()
+	beacon_marker.name = "Beacon"
+	# Red-orange, the colour nothing in a grey dev-textured sandbox is, and brighter than
+	# the warm props a player spawns. Ping off: the game plays its own catalogue ping
+	# (BEACON_SOUND), so the node's would be heard twice.
+	beacon_marker.colour = Color(1.0, 0.24, 0.14)
+	beacon_marker.ring_radius = 0.78
+	beacon_marker.column_height = 14.0
+	beacon_marker.column_base = 2.1
+	beacon_marker.ping_enabled = false
+	add_child(beacon_marker)
 
 
 func describe() -> Dictionary:

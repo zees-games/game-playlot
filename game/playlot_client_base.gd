@@ -19,6 +19,7 @@ const PlaylotSpawnMenu := preload("playlot_spawn_menu.gd")
 const PlaylotVoice := preload("client/playlot_voice.gd")
 const PlaylotWeapon := preload("weapons/playlot_weapon.gd")
 const PlaylotWeapons := preload("playlot_weapons.gd")
+const PlaylotFaces := preload("playlot_faces.gd")
 const PlaylotZee := preload("playlot_zee.gd")
 const PlaylotWeaponDef := preload("weapons/playlot_weapon_def.gd")
 const PlaylotTouch := preload("client/playlot_touch.gd")
@@ -659,10 +660,6 @@ func note_offline(stat: StringName, n: int = 1) -> void:
 var _started_msec: int = Time.get_ticks_msec()
 
 
-## Everybody's figure of one frame, posed in one native call at the end of [method present_frame].
-static var _figures := GSHumanoidFigureBatch.new()
-
-
 ## What a frame draws that a tick does not: the netcode's interpolation, then every player's body
 ## turned the way they look. Per frame, not per tick, or remote players step at the snapshot rate.
 ## [param alpha] is how far through the tick the frame is (-1 asks the engine). Returns the body count.
@@ -683,21 +680,7 @@ static func present_frame(
 	if p_game == null:
 		return 0
 
-	var shown := 0
-
-	for id: Variant in p_game.players:
-		var body: PlaylotPlayer = p_game.players[id]
-
-		if body == null or not is_instance_valid(body) or not body.is_inside_tree():
-			continue
-
-		body.face_body(_figures)
-
-		if body.character != null and body.character.is_body_visible():
-			shown += 1
-
-	var _posed := _figures.flush()
-	return shown
+	return PlaylotFaces.present(p_game.players)
 
 
 ## Draws every beaconed player's marker for one frame, and plays each ripple's ping, this client's
@@ -706,19 +689,14 @@ func _present_beacons(delta: float) -> void:
 	if playlot == null:
 		return
 
-	for id: Variant in playlot.players:
-		var body: PlaylotPlayer = playlot.players[id]
-
-		if body == null or not body.is_inside_tree():
-			continue
-
-		# The column is hidden for the one player the camera is behind, and only in first
-		# person: from behind a third-person rig the column is a mark over your own head
-		# like anybody else's, and a camera outside it sees no smear.
-		var own_eyes := body == player and body.view_mode() != &"tp"
-
-		if body.present_beacon(delta, own_eyes) and presentation != null:
-			var _voice := presentation.on_beacon(body.controller.state.position)
+	# The column is hidden for the one player the camera is behind, and only in first
+	# person: from behind a third-person rig the column is a mark over your own head
+	# like anybody else's, and a camera outside it sees no smear.
+	var eyes := player if player != null and player.view_mode() != &"tp" else null
+	var started := PlaylotFaces.beacons(playlot.players, eyes, delta)
+	if presentation != null:
+		for at in started:
+			var _voice := presentation.on_beacon(at)
 
 
 ## Whether a menu is up, in which case the mouse belongs to it.

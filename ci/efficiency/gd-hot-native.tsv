@@ -588,7 +588,6 @@ game/playlot_character.gd::figure::hot_gdscript	1
 game/playlot_character.gd::is_body_visible::hot_gdscript	4
 game/playlot_character.gd::is_on_body::hot_gdscript	1
 game/playlot_character.gd::is_seated_pose::hot_gdscript	1
-game/playlot_character.gd::set_hold::hot_gdscript	3
 game/playlot_character.gd::set_seated::hot_gdscript	4
 game/playlot_character.gd::set_shown::hot_gdscript	6
 game/playlot_client.gd::_add_dependency_maps::hot_gdscript	4
@@ -1099,7 +1098,6 @@ game/playlot_player.gd::_ride_prop::hot_gdscript	18
 game/playlot_player.gd::_tick_controller::hot_gdscript	9
 game/playlot_player.gd::adopt_ride::hot_gdscript	2
 game/playlot_player.gd::pending_command::hot_gdscript	1
-game/playlot_player.gd::present_beacon::hot_gdscript	18
 game/playlot_player.gd::set_held::hot_gdscript	3
 game/playlot_player.gd::set_riding::hot_gdscript	11
 game/playlot_player.gd::set_water::hot_gdscript	4
@@ -1107,7 +1105,6 @@ game/playlot_player.gd::simulate::hot_gdscript	5
 game/playlot_player.gd::step_controller::hot_gdscript	10
 game/playlot_player.gd::take_teleported::hot_gdscript	3
 game/playlot_player_base.gd::_face::hot_gdscript	4
-game/playlot_player_base.gd::_hold_kind_now::hot_gdscript	17
 game/playlot_player_base.gd::_kick_landing::hot_gdscript	6
 game/playlot_player_base.gd::_tunables::hot_gdscript	1
 game/playlot_player_base.gd::aim_direction::hot_gdscript	1
@@ -1120,7 +1117,6 @@ game/playlot_player_base.gd::component::hot_gdscript	7
 game/playlot_player_base.gd::drive_character::hot_gdscript	14
 game/playlot_player_base.gd::enable_camera_motion::hot_gdscript	5
 game/playlot_player_base.gd::eye_position::hot_gdscript	1
-game/playlot_player_base.gd::face_body::hot_gdscript	11
 game/playlot_player_base.gd::movement_tunables::hot_gdscript	17
 game/playlot_player_base.gd::present_camera::hot_gdscript	22
 game/playlot_player_base.gd::refresh_body::hot_gdscript	2
