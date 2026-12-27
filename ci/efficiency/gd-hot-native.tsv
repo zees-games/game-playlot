@@ -539,7 +539,6 @@ game/playlot_arena.gd::item_catalogue::hot_gdscript	13
 game/playlot_arena.gd::player_for_entity::hot_gdscript	1
 game/playlot_arena.gd::release::hot_gdscript	10
 game/playlot_arena.gd::set_enabled::hot_gdscript	14
-game/playlot_arena.gd::tick::hot_gdscript	17
 game/playlot_avatar_library.gd::apply_loadout_limits::hot_gdscript	5
 game/playlot_avatar_library.gd::client_for::hot_gdscript	3
 game/playlot_avatar_library.gd::equip_actions::hot_gdscript	5
