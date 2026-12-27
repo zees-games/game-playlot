@@ -919,8 +919,6 @@ game/playlot_progress.gd::end::alloc	1
 game/playlot_projectiles.gd::<members>::untyped_array	3
 game/playlot_projectiles.gd::_apply::dynamic_call	1
 game/playlot_projectiles.gd::_apply::untyped_array	1
-game/playlot_projectiles.gd::_cast::alloc	3
-game/playlot_projectiles.gd::_cast::untyped_array	1
 game/playlot_projectiles.gd::_detonate::alloc	1
 game/playlot_projectiles.gd::_detonate::dynamic_call	6
 game/playlot_projectiles.gd::_detonate::singleton_lookup	1

@@ -1232,7 +1232,6 @@ game/playlot_projectiles.gd::_age_flashes::hot_gdscript	11
 game/playlot_projectiles.gd::_announce_danger::hot_gdscript	2
 game/playlot_projectiles.gd::_apply::hot_gdscript	9
 game/playlot_projectiles.gd::_blast_def::hot_gdscript	10
-game/playlot_projectiles.gd::_cast::hot_gdscript	6
 game/playlot_projectiles.gd::_centre::hot_gdscript	1
 game/playlot_projectiles.gd::_def_of::hot_gdscript	2
 game/playlot_projectiles.gd::_detonate::hot_gdscript	21
@@ -1240,17 +1239,12 @@ game/playlot_projectiles.gd::_draw::hot_gdscript	15
 game/playlot_projectiles.gd::_expire_predicted::hot_gdscript	6
 game/playlot_projectiles.gd::_flash::hot_gdscript	38
 game/playlot_projectiles.gd::_flash_material::hot_gdscript	5
-game/playlot_projectiles.gd::_fly_grenade::hot_gdscript	11
-game/playlot_projectiles.gd::_fly_rocket::hot_gdscript	15
-game/playlot_projectiles.gd::_follow::hot_gdscript	5
 game/playlot_projectiles.gd::_hear::hot_gdscript	5
 game/playlot_projectiles.gd::_place::hot_gdscript	2
 game/playlot_projectiles.gd::_retire::hot_gdscript	6
 game/playlot_projectiles.gd::_shove::hot_gdscript	6
 game/playlot_projectiles.gd::_sphere::hot_gdscript	7
-game/playlot_projectiles.gd::_stick_to::hot_gdscript	4
 game/playlot_projectiles.gd::_sticks::hot_gdscript	4
-game/playlot_projectiles.gd::_tracer::hot_gdscript	3
 game/playlot_projectiles.gd::_undraw::hot_gdscript	3
 game/playlot_projectiles.gd::_victims::hot_gdscript	6
 game/playlot_projectiles.gd::accept::hot_gdscript	8
