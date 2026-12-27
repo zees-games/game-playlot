@@ -434,9 +434,6 @@ game/net/playlot_toy_net.gd::_net_interpolated::hot_gdscript	1
 game/net/playlot_toy_net.gd::_net_simulate::hot_gdscript	2
 game/net/playlot_toy_net.gd::_net_state_applied::hot_gdscript	2
 game/net/playlot_toy_net.gd::pull::hot_gdscript	7
-game/net/playlot_vehicle_net.gd::_draw::hot_gdscript	11
-game/net/playlot_vehicle_net.gd::pull::hot_gdscript	3
-game/net/playlot_vehicle_net.gd::seat_occupied::hot_gdscript	1
 game/net/playlot_weapon_net.gd::_drop_body::hot_gdscript	10
 game/net/playlot_weapon_net.gd::_read_pose::hot_gdscript	2
 game/net/playlot_weapon_net.gd::_write_pose::hot_gdscript	2
