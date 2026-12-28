@@ -380,7 +380,7 @@ var panes_break: bool = true
 
 ## The movers that were fast as the last tick left them: what a body was doing BEFORE the
 ## contact that stopped it, which is the speed it hit the pane at. Swept against the panes by
-## gs-props (natively through gs-sim when loaded; `props_native_panes`).
+## gs-props in gs-sim.
 var _pane_hits := GSPropPaneImpacts.new()
 
 ## Which props, players, debris and doors have work this tick, from GameSpice Sim when it is there.
