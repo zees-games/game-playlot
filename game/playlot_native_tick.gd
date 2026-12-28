@@ -172,6 +172,28 @@ func soldier_row(entity: PlaylotEntity, now: float, tick: int) -> GSNpcInstance:
 	return _entities.call(&"soldier_row", entity, now, tick) as GSNpcInstance if _ready_for() else null  # perf-lint: allow dynamic_call one call for the whole answer
 
 
+## The armed NPC's `_entity_tick`, for a subclass that calls it; gs-sim ticks the stock one inside [method tick_entities].
+func soldier_tick(entity: PlaylotEntity, step: float) -> void:
+	if _ready_for():
+		_entities.call(&"soldier_tick", entity, step)
+
+
+## The armed NPC's `_drive_weapon`.
+func drive_weapon(entity: PlaylotEntity) -> void:
+	if _ready_for():
+		_entities.call(&"drive_weapon", entity)
+
+
+## The armed NPC's `holds_melee`.
+func soldier_holds_melee(entity: PlaylotEntity) -> bool:
+	return _ready_for() and bool(_entities.call(&"soldier_holds_melee", entity))
+
+
+## Sets an armed NPC's weapon context back to a new one's values.
+func soldier_context(ctx: GSWeaponContext) -> Object:
+	return _entities.call(&"soldier_context", ctx) if _ready_for() else ctx
+
+
 ## [method PlaylotEntity.drive] on the library. False when it left the body alone, or turned it and could not face it:
 ## [param turn] is false for an entity with its own [method PlaylotEntity.look_at_direction].
 func drive(body: RigidBody3D, direction: Vector3, speed: float, delta: float, grip: float, turn: bool) -> bool:
