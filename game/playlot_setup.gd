@@ -14,6 +14,7 @@ const PlaylotPickup := preload("playlot_pickup.gd")
 const PlaylotConstraints := preload("playlot_constraints.gd")
 const PlaylotNpcWorld := preload("playlot_npc_world.gd")
 const PlaylotNativeTick := preload("playlot_native_tick.gd")
+const PlaylotRows := preload("playlot_rows.gd")
 const PlaylotProjectiles := preload("playlot_projectiles.gd")
 const PlaylotMap := preload("playlot_map.gd")
 const PlaylotPlayer := preload("playlot_player.gd")
@@ -384,6 +385,9 @@ var _pane_hits := GSPropPaneImpacts.new()
 
 ## Which props, players, debris and doors have work this tick, from GameSpice Sim when it is there.
 var _tick_native := PlaylotNativeTick.new()
+
+## The players' movement, everybody in one native loop.
+var player_rows := PlaylotRows.new(self)
 
 
 ## Who a map's own props belong to. Not a player id (one is `u<n>`), so no player's limits,

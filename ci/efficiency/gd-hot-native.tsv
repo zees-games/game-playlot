@@ -1092,9 +1092,6 @@ game/playlot_pickup.gd::tick::hot_gdscript	21
 game/playlot_platform.gd::avatar_schema::hot_gdscript	34
 game/playlot_platform.gd::guest_auth_config::hot_gdscript	4
 game/playlot_platform.gd::key_for_session::hot_gdscript	8
-game/playlot_player.gd::_launch_from_toy::hot_gdscript	10
-game/playlot_player.gd::_ride_prop::hot_gdscript	18
-game/playlot_player.gd::_tick_controller::hot_gdscript	9
 game/playlot_player.gd::adopt_ride::hot_gdscript	2
 game/playlot_player.gd::pending_command::hot_gdscript	1
 game/playlot_player.gd::set_held::hot_gdscript	3
@@ -1407,13 +1404,10 @@ game/playlot_spectate.gd::tick::hot_gdscript	1
 game/playlot_tick.gd::_advance_flashlights::hot_gdscript	13
 game/playlot_tick.gd::_advance_toys::hot_gdscript	4
 game/playlot_tick.gd::_apply_body_mask::hot_gdscript	9
-game/playlot_tick.gd::_carry_riders::hot_gdscript	10
-game/playlot_tick.gd::_drive_vehicles::hot_gdscript	11
 game/playlot_tick.gd::_expire_debris::hot_gdscript	7
 game/playlot_tick.gd::_liquid_tick::hot_gdscript	35
 game/playlot_tick.gd::_physics_process::hot_gdscript	15
 game/playlot_tick.gd::_rebuild_npc_candidates::hot_gdscript	18
-game/playlot_tick.gd::_simulate_players::hot_gdscript	10
 game/playlot_tick.gd::_simulate_tick::hot_gdscript	50
 game/playlot_tick.gd::_swing_doors::hot_gdscript	31
 game/playlot_tick.gd::_tick_entities::hot_gdscript	6
@@ -1423,7 +1417,6 @@ game/playlot_tick.gd::armed_npc::hot_gdscript	7
 game/playlot_tick.gd::candidate_position::hot_gdscript	5
 game/playlot_tick.gd::current_tick::hot_gdscript	1
 game/playlot_tick.gd::decide_npc_death::hot_gdscript	12
-game/playlot_tick.gd::drive_command::hot_gdscript	10
 game/playlot_tick.gd::flashlight_conf::hot_gdscript	5
 game/playlot_tick.gd::flashlight_map_id::hot_gdscript	1
 game/playlot_tick.gd::nearest_waypoint::hot_gdscript	14

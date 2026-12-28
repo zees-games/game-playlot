@@ -95,6 +95,21 @@ func liquid_tick(game: Node, liquids: Array, surface: Callable, step: float, gra
 		_ticks.call(&"liquid_tick", game, liquids, surface, step, gravity, melt_seconds, GSPropSpawner.REASON_CLEANUP)  # perf-lint: allow dynamic_call one call a tick
 
 
+## Turns each driver's movement keys into what their vehicle is asked for, before the chassis tick. The mapping is the game's,
+## not gs-vehicle's, which has no input at all: W and S throttle (S brakes while the car still rolls forward), A and D steer,
+## crouch brakes and jump is the handbrake. A passenger's keys do nothing.
+func drive_vehicles(vehicles: Object, players: Dictionary) -> void:  # perf-lint: allow untyped_array the game's own player table
+	if _ready_for():
+		_ticks.call(&"drive_vehicles", vehicles, players, GSVehicleCommand)  # perf-lint: allow dynamic_call one call a tick
+
+
+## Keeps each riding player's movement state on the seat they are in. gs-vehicle carries the rider's NODE; the timer, the NPC
+## list, the HUD and [PlaylotPlayerNet] read [code]controller.state.position[/code]. After the vehicles tick, before the timers.
+func carry_riders(vehicles: Object, players: Dictionary) -> void:  # perf-lint: allow untyped_array the game's own player table
+	if _ready_for():
+		_ticks.call(&"carry_riders", vehicles, players)  # perf-lint: allow dynamic_call one call a tick
+
+
 ## Forgets what was burning, for a new map.
 func clear_melting() -> void:
 	if _ready_for():

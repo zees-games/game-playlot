@@ -1,13 +1,7 @@
 extends "playlot_player_base.gd"
 
-const ROSTER_WALK := "res://addons/gs_player_controller/fp/nodes/gs_fps_roster_walk.gd"
-
-## gs-player-controller's roster walk (its API 79), one for all players. Null on an older addon.
-static var walk: RefCounted = null
-static var _walk_looked := false
-
-## Whether the server's tick goes through [member walk]: the config's `native_walk`, set by the game each tick.
-var native_walk := false
+## What runs after a player's move: gs-sim's `GSSimPlaylotTick.after_move`, one for all players (a Callable keeps nothing alive).
+static var _after: Object = ClassDB.instantiate(&"GSSimPlaylotTick") if ClassDB.class_exists(&"GSSimPlaylotTick") else null
 
 
 func set_water(boxes: Array[AABB]) -> void:
@@ -50,7 +44,13 @@ func _ready() -> void:
 
 	add_child(controller)
 
-	controller.simulated.connect(_on_simulated)
+	# Straight to the library, a prediction replay's ticks included; a subclass with its own `_on_simulated` is asked instead.
+	# Loaded here, not preloaded: a script that preloads itself is never freed.
+	var stock := load("res://game/playlot_player.gd") as Script
+	if _after == null or GSNativeHooks.overridden(self, stock, ["_on_simulated"], "playlot after-move"):
+		var _own := controller.simulated.connect(_on_simulated)
+	else:
+		var _native := controller.simulated.connect(Callable(_after, &"after_move").bind(self))
 
 	if samples_input:
 		sampler = GSFpsSampler.new(controller.tunables)
@@ -132,42 +132,30 @@ func simulate(tick: int, delta: float) -> void:
 	# writes its own answer into the state every tick while the vehicle carries the node
 	# somewhere else — two authorities over one transform, which reads as the car shaking
 	# itself apart at speed. Sampled anyway, because those same keys are what the car is
-	# being driven with: `Playlot._drive_vehicles` reads the pending command and turns
+	# being driven with: `GSSimPlaylotTick.drive_vehicles` reads the pending command and turns
 	# it into throttle and steering.
 	if riding:
 		return
 
-	step_controller(tick, delta, true)
+	step_controller(tick, delta)
 
 
 ## The motor's tick at the weapon's ADS pace while the rig says it is aimed. The server, offline and a predicting client all come through here
 ## and read the same rig rule, so the prediction agrees. The top speed is scaled for the one tick and put back (the tunables are shared).
-## [param served]: the game's own tick, which may go through [member walk]. A client's replay never does.
-func step_controller(tick: int, delta: float, served: bool = false) -> void:
+## The game's own tick walks everybody at once instead ([PlaylotRows]), at the same pace.
+func step_controller(tick: int, delta: float) -> void:
 	var rig: Variant = zee_rig if PlaylotZee.is_rig(zee_rig) else null
 	var tunables := controller.tunables
 	var scale: float = rig.ads_move_scale() if rig != null else 1.0
 
 	if tunables == null or scale >= 1.0:
-		_tick_controller(tick, delta, served)
+		controller.simulate_tick(tick, delta)
 		return
 
 	var kept := tunables.max_speed
 	tunables.max_speed = kept * clampf(scale, 0.05, 1.0)
-	_tick_controller(tick, delta, served)
+	controller.simulate_tick(tick, delta)
 	tunables.max_speed = kept
-
-
-func _tick_controller(tick: int, delta: float, served: bool) -> void:
-	var walking := served and native_walk
-	if walking and not _walk_looked:
-		_walk_looked = true
-		if ResourceLoader.exists(ROSTER_WALK):
-			walk = (load(ROSTER_WALK) as GDScript).new()
-	if walk == null or not walking:
-		controller.simulate_tick(tick, delta)
-		return
-	var _walked: bool = walk.call(&"tick", controller, tick, delta)  # perf-lint: allow dynamic_call an addon script older pins lack
 
 
 ## Called once per simulated tick, by the controller, after the move.
@@ -176,73 +164,12 @@ func _tick_controller(tick: int, delta: float, served: bool) -> void:
 ## the player ends up this tick, and a run timer decides whether the player crossed a line
 ## from where they were and where they now are — so it has to see the position the move
 ## produced, not the one it started from.
-func _on_simulated(_tick: int, state: GSFpsState) -> void:
-	global_position = state.position
-
-	# Into the water once the waist is in it. Here because this runs on every simulated tick,
-	# a prediction replay's included, so a client and the server enter on the same tick.
-	if not riding and controller.motor != null:
-		swim.update(controller.motor, state)
-
-	if post_move_fn.is_valid():
-		post_move_fn.call(self, state)
-
-	_launch_from_toy(state)
-	_ride_prop(state)
-
-
-## A trampoline or a bounce pad under the feet throws them, after the move, on every end that
-## simulates this player (a predicting client's replays included): gs-props' `launch_for` is a
-## pure function of where the toys stand, so the client is thrown on the tick the server is.
-## AIR at once, as a jump leaves the ground, or the motor's ground snap holds them down.
-func _launch_from_toy(state: GSFpsState) -> void:
-	if toys == null or riding or not state.is_grounded():
-		return
-	var thrown := toys.launch_for(state.position, state.velocity)
-	if thrown.is_empty():
-		return
-	state.velocity = thrown["velocity"]
-	state.mode = GSFpsState.Mode.AIR
-	state.time_since_grounded = 1000.0
-	if bounced_fn.is_valid():
-		bounced_fn.call(int(thrown["index"]))
-
-
-## Carried by the prop underfoot, after the move (mg-buses-from-hell's shape).
 ##
-## [b]`ground_id` is a local physics handle, not simulation state[/b], so riding is
-## resolved on each machine from its own bodies. Written into the state as well as the
-## node: the next move starts from `state.position`, and a lift applied to the node alone
-## is undone by it, so the player would ride one frame a tick and stand still overall.
-func _ride_prop(state: GSFpsState) -> void:
-	if carry == null or not state.is_grounded() or riding:
-		return
-
-	var step := 1.0 / float(maxi(1, controller.tick_rate))
-	var surfing := not carry_enabled_fn.is_valid() or bool(carry_enabled_fn.call())
-	var lift := Vector3.ZERO
-
-	# A prop underfoot (prop surfing), and a turning roundabout through the same call
-	# (`GSPropCarry.toys`). With prop surfing off, the roundabout still carries: it is a toy
-	# on the map, not a prop somebody spawned to ride.
-	if surfing:
-		lift = carry.ride(state.ground_id, state.position, MASS_KG, step)
-	elif carry.toys != null:
-		lift = carry.toys.carry_for(state.position, step, state.ground_id).get("offset", Vector3.ZERO)
-
-	# A connected client's ground is a mirror, which its spawner does not know and whose body
-	# is frozen: its velocity is the one its net behaviour measured (PlaylotPropNet).
-	if surfing and lift == Vector3.ZERO and state.ground_id != 0:
-		var ground: Object = instance_from_id(state.ground_id)
-		if ground is Node and (ground as Node).has_meta(&"mirror_velocity"):
-			lift = ((ground as Node).get_meta(&"mirror_velocity") as Vector3) * step
-
-	if lift == Vector3.ZERO:
-		return
-
-	state.position += lift
-	global_position = state.position
-	carried_metres += lift.length()
+## The node put on the state, the water, [member post_move_fn], a toy's throw, then the prop underfoot: all of it in gs-sim,
+## which the signal reaches directly. This is for a subclass's `super` and for a caller that ticks nothing.
+func _on_simulated(tick: int, state: GSFpsState) -> void:
+	if _after != null:
+		_after.call(&"after_move", tick, state, self)  # perf-lint: allow dynamic_call only for a subclass with its own; the stock signal goes straight to the library
 
 
 ## Gets in or out of a vehicle. Called by the ride's `on_seated` / `on_unseated`.

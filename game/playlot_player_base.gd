@@ -90,7 +90,7 @@ var _class_base: GSFpsTunables = null
 ## `game/hooks/pg_timer`'s manager, untyped because the addon may be absent. Null otherwise.
 var timer: Object = null
 
-## Standing on a moving prop. Set by the game on join; see [method _ride_prop].
+## Standing on a moving prop. Set by the game on join; see `GSSimPlaylotTick.after_move`.
 var carry: GSPropCarry = null
 var carry_enabled_fn: Callable = Callable()
 

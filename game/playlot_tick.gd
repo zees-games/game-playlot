@@ -141,7 +141,7 @@ func _simulate_tick(step: float) -> void:
 
 	# Drivers' intent, then the chassis, before the players move: a rider's own move is skipped.
 	var _t_vehicles := GSFrameCost.now()
-	_drive_vehicles()
+	_tick_native.drive_vehicles(vehicles, players)
 	vehicles.tick(step)
 	GSFrameCost.add(&"tick.vehicles", _t_vehicles)
 
@@ -164,7 +164,7 @@ func _simulate_tick(step: float) -> void:
 		_sync_noclip_permits()
 
 	var _t_players_simulate := GSFrameCost.now()
-	_simulate_players(step)
+	player_rows.tick(players, _tick, step)
 	GSFrameCost.add(&"tick.players_simulate", _t_players_simulate)
 
 	# The toys after everybody moved: a walk into a ball pushes it, weight tips a see-saw.
@@ -195,7 +195,7 @@ func _simulate_tick(step: float) -> void:
 	# After the moves and before the timers, which is the same ordering rule: a rider's
 	# position for this tick is where the vehicle carried them, not where they were.
 	var _t_riders := GSFrameCost.now()
-	_carry_riders()
+	_tick_native.carry_riders(vehicles, players)
 	GSFrameCost.add(&"tick.riders", _t_riders)
 
 	# Locomotion state from the movement just done: fed last tick's position it animates a tick late.
@@ -223,21 +223,6 @@ func _tick_entities(step: float) -> void:
 	for entity in _entity_buf:
 		if is_instance_valid(entity):
 			entity.entity_tick(step)
-
-
-## A body the client's load gate froze (`process_mode` DISABLED) is skipped: simulating it is how it fell through an unbuilt map.
-func _simulate_players(step: float) -> void:
-	var walking := config != null and config.native_walk
-	for id in players:
-		var body := players[id] as PlaylotPlayer
-		if body.is_inside_tree() and not body.can_process():
-			continue
-		body.native_walk = walking
-		# A mover's step against the hulls where its own view had them, when the rules ask (mp_solidplayers_unlag).
-		if hull_view != null and hull_view.live():
-			var _stepped: Variant = hull_view.around(id, _tick, body.simulate.bind(_tick, step))
-		else:
-			body.simulate(_tick, step)
 
 
 ## One authoritative tick driven from outside, at a tick number the driver chose. The net bridge calls this instead of
@@ -302,27 +287,6 @@ func _liquid_tick(step: float) -> void:
 ## The water step's volume of one prop, m3.
 func _volume_of(prop: GSPropInstance) -> float:
 	return _tick_native.volume_of(prop)
-
-
-## Keeps a riding player's movement state on the seat they are in. The rider's NODE is carried by gs-vehicle, but everything
-## reads [code]controller.state.position[/code] (timer, NPC list, HUD, [PlaylotPlayerNet]): without this a passenger is drawn
-## elsewhere at the spot they got in. Run AFTER the vehicles tick and before the timers are fed, as the players' own rule.
-func _carry_riders() -> void:
-	if vehicles == null or vehicles.ride.rider_count() == 0:
-		return
-
-	for id in players:
-		var player: PlaylotPlayer = players[id]
-
-		if not player.riding:
-			continue
-
-		var vehicle := vehicles.vehicle_of_rider(id)
-
-		if vehicle == null:
-			continue
-
-		player.adopt_ride(player.global_position, vehicle.velocity())
 
 
 ## The players as perception candidates. See [member npc_candidates]. A player's loudness is its own speed along the ground.
@@ -440,57 +404,6 @@ func _expire_debris() -> void:
 		return
 
 	_tick_native.expire_debris(_debris_expiry, props, _clock_seconds())
-
-
-## Turns each driver's movement keys into what their vehicle is being asked for. The mapping is here, not in gs-vehicle, which has no
-## input at all: a [GSVehicleCommand] is built from a keyboard, pad, touch layout or bot. Reuses [GSFpsCommand] rather than a second
-## wire format: a client already sends one per tick, sanitised, replayed by the predictor and quantised.
-func _drive_vehicles() -> void:
-	if vehicles == null or vehicles.ride.rider_count() == 0:
-		return
-
-	for id in players:
-		var player: PlaylotPlayer = players[id]
-
-		if not player.riding:
-			continue
-
-		var vehicle := vehicles.vehicle_of_rider(id)
-
-		if vehicle == null or vehicle.driver() != id:
-						# A passenger's keys do nothing, and the refusal is gs-vehicle's anyway: `set_command` checks the driver on the server
-						# every command, because a client can be edited and driving from the back seat is the hole that would give.
-			continue
-
-				# S brakes while the car still rolls forward and reverses once stopped (gs-vehicle's `brake_then_reverse`); reverse thrust alone
-				# took about three times the brake's distance. Here and not in `drive_command`, which has no vehicle to read a speed from.
-		var cmd := drive_command(player.pending_command())
-		vehicles.set_command(vehicle.instance_id, id, cmd.brake_then_reverse(vehicle.forward_speed()))
-
-
-## One tick of driving, from one tick of movement input. Static and public because it is the whole mapping, and a suite that had
-## to build a player to test it would be testing something else.
-static func drive_command(move: GSFpsCommand) -> GSVehicleCommand:
-	var cmd := GSVehicleCommand.new()
-
-	if move == null:
-		return cmd
-
-	# W and S. `move.y` is forward in GSFpsCommand and +1 is forward in
-	# GSVehicleCommand, so this is not a coincidence worth inverting.
-	cmd.throttle = move.move.y
-	# A and D. `move.x` strafes right and +1 steers right.
-	cmd.steer = move.move.x
-
-	# Crouch brakes and jump is the handbrake. Both are chosen so a player who gets into
-	# a car with their fingers where they were still has a brake under one of them.
-	cmd.brake = 1.0 if move.is_pressed(GSFpsCommand.BUTTON_CROUCH) else 0.0
-	cmd.handbrake = move.is_pressed(GSFpsCommand.BUTTON_JUMP)
-
-	cmd.aim_yaw = deg_to_rad(move.yaw)
-	cmd.aim_pitch = deg_to_rad(move.pitch)
-
-	return cmd.sanitise()
 
 
 ## Every door moving toward where it was told, about the hinge on its left edge, written as a

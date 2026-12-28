@@ -73,6 +73,16 @@ func _sent(mover: Variant) -> Variant:
 	return [behaviour.last_view_q, behaviour.last_view_tick, behaviour.last_view_back, behaviour.last_view_span]
 
 
+## [method _sent] for each of [param movers], four ints a row: lag, tick, back, span. -1 lag is nothing sent.
+# hot-script: gathers the view each command named, only while hulls are lagged; the rewind is gs-sim's
+func sent_rows(movers: Array) -> PackedInt64Array:  # perf-lint: allow untyped_array the game's own ids
+	var out := PackedInt64Array()  # perf-lint: allow alloc one column for everybody, once a tick
+	for mover: Variant in movers:
+		var seen: Variant = _sent(mover)
+		out.append_array(seen if seen != null else [-1, 0, 0, 0])  # perf-lint: allow alloc only with lagged hulls on
+	return out
+
+
 func _drawn(other: Variant, older: int, span: int, render: float) -> Variant:
 	var theirs: Object = _bridge.call(&"behaviour_for", session_of(other))
 	var net: Object = _bridge.get(&"net")

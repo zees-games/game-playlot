@@ -172,7 +172,7 @@ func _draw() -> void:
 
 
 ## The mirror's velocity, kept as the node's `mirror_velocity` meta for whoever stands on it
-## ([method PlaylotPlayer._ride_prop]). A mirror is frozen and moved by writing its
+## (`GSSimPlaylotTick.after_move`). A mirror is frozen and moved by writing its
 ## position, so its own `linear_velocity` is zero, and a client's rider would otherwise stand
 ## still on a moving deck and be pulled along only by the server's corrections: one a
 ## snapshot, measured.

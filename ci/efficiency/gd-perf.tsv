@@ -815,8 +815,6 @@ game/playlot_platform.gd::avatar_schema::alloc	10
 game/playlot_platform.gd::avatar_schema::untyped_array	1
 game/playlot_platform.gd::key_for_session::dynamic_call	2
 game/playlot_platform.gd::key_for_session::string_build	3
-game/playlot_player.gd::_launch_from_toy::dynamic_call	1
-game/playlot_player.gd::_ride_prop::dynamic_call	2
 game/playlot_player.gd::describe::untyped_array	1
 game/playlot_player_base.gd::class_base_tunables::alloc	1
 game/playlot_player_base.gd::drive_character::alloc	1
@@ -1085,7 +1083,6 @@ game/playlot_tick.gd::<members>::untyped_array	1
 game/playlot_tick.gd::_apply_body_mask::dynamic_call	1
 game/playlot_tick.gd::_liquid_tick::dynamic_call	1
 game/playlot_tick.gd::_physics_process::alloc	1
-game/playlot_tick.gd::_simulate_players::dynamic_call	1
 game/playlot_tick.gd::_simulate_tick::dynamic_call	1
 game/playlot_tick.gd::_swing_doors::untyped_array	1
 game/playlot_tick.gd::_volume_of::dynamic_call	1
