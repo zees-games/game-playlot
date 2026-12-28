@@ -1,6 +1,7 @@
 extends CharacterBody3D
 
 const PlaylotFaces := preload("playlot_faces.gd")
+const PlaylotPlayers := preload("playlot_players_native.gd")
 const PlaylotZee := preload("playlot_zee.gd")
 
 const PlaylotMaterials := preload("playlot_materials.gd")
@@ -321,39 +322,13 @@ func _look_up_hold(id: StringName) -> void:
 	_hold_kind = GSHumanoidFigure.Hold.MELEE if pose == PlaylotZee.POSE_MELEE else GSHumanoidFigure.Hold.GUN
 
 
-## A rider's body faces the vehicle, whoever is looking where. Everybody else's faces where
-## they look.
-func _face(yaw_degrees: float) -> void:
-	if riding and ride_node != null and is_instance_valid(ride_node) and ride_node.is_inside_tree():
-		character.face_basis(ride_node.global_basis)
-	else:
-		character.face(deg_to_rad(yaw_degrees))
-
-
 ## Advances the locomotion state from the movement that just happened.
 ##
 ## Called from the game's tick, after the controller has simulated, for the ordering
 ## reason every other consumer here follows: a state machine fed the position a player
 ## was at is a state machine one tick behind the player.
 func drive_character(delta: float) -> void:
-	if anim == null or controller == null:
-		return
-
-	var state := controller.state
-	var _clip := anim.drive({
-		"speed": Vector2(state.velocity.x, state.velocity.z).length(),
-		"vertical": state.velocity.y,
-		"on_floor": state.is_grounded(),
-		"crouched": state.crouch_fraction > 0.5,
-		"facing": deg_to_rad(state.yaw),
-		"alive": true,
-	}, delta)
-
-	if character != null:
-		character.set_stance(state.crouch_fraction > 0.5)
-		# The body faces where the player is looking. Without this the capsule keeps the rotation it was built with and a
-		# third-person camera orbiting a player shows a character who never turns, which reads as the model being broken.
-		_face(state.yaw)
+	PlaylotPlayers.drive_characters({player_id: self}, delta, true)
 
 
 ## Switches between the first- and third-person controllers.

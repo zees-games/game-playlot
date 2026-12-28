@@ -1,5 +1,7 @@
 extends "playlot_panes.gd"
 
+const PlaylotPlayers := preload("playlot_players_native.gd")
+
 ## Reused per-tick buffers; none escapes the function that fills it.
 var _entity_buf: Array[PlaylotEntity] = []
 ## Asked by [method _liquid_tick]'s library call for a material's surface.
@@ -200,8 +202,7 @@ func _simulate_tick(step: float) -> void:
 
 	# Locomotion state from the movement just done: fed last tick's position it animates a tick late.
 	var _t_drive_character := GSFrameCost.now()
-	for id in players:
-		(players[id] as PlaylotPlayer).drive_character(step)
+	PlaylotPlayers.drive_characters(players, step)
 	GSFrameCost.add(&"tick.drive_character", _t_drive_character)
 
 	# The run timer last, with the positions every move above produced.

@@ -1,6 +1,7 @@
 extends RefCounted
 
 const PlaylotNetCommand := preload("playlot_net_command.gd")
+const PlaylotPlayers := preload("../playlot_players_native.gd")
 
 ## Where every other player stood on a mover's screen, for lag-compensated hulls (`mp_solidplayers_unlag`): this game's half of [GSPlayerHullView]. The addon owns the ring, the resolve rule and the fill maths; this class only says where Playlot keeps things.
 ## A command carries `view_lag_q`, `view_back` and `view_span` ([PlaylotNetCommand]), the behaviour keeps the last heard ([PlaylotPlayerNet]), the server records feet after each tick, the client answers from the interpolator. The hulls are the players' own bodies ([GSPlayerBodyRules.apply_hull] adds the capsule), so `game.players` is the body table.
@@ -41,12 +42,7 @@ func record(tick: int) -> void:
 		return
 	var net: Object = _bridge.get(&"net")
 	view.capacity = ceili(net.config.max_rewind_sec * float(_game.tick_rate)) + 4
-	var positions := {}
-	for id: Variant in _game.players:
-		var body: Object = _game.players[id]
-		if body != null and is_instance_valid(body) and body.get(&"controller") != null:
-			positions[id] = body.controller.state.position
-	view.record(tick, positions)
+	view.record(tick, PlaylotPlayers.positions(_game.players))
 
 
 ## Sets the lag and bracket on [param command] for [param tick] as this client draws the others now. Leaves none when the interpolator is not running yet.
@@ -74,13 +70,8 @@ func _sent(mover: Variant) -> Variant:
 
 
 ## [method _sent] for each of [param movers], four ints a row: lag, tick, back, span. -1 lag is nothing sent.
-# hot-script: gathers the view each command named, only while hulls are lagged; the rewind is gs-sim's
 func sent_rows(movers: Array) -> PackedInt64Array:  # perf-lint: allow untyped_array the game's own ids
-	var out := PackedInt64Array()  # perf-lint: allow alloc one column for everybody, once a tick
-	for mover: Variant in movers:
-		var seen: Variant = _sent(mover)
-		out.append_array(seen if seen != null else [-1, 0, 0, 0])  # perf-lint: allow alloc only with lagged hulls on
-	return out
+	return PlaylotPlayers.sent_rows(_bridge.get(&"_behaviours"), movers)  # perf-lint: allow dynamic_call the bridge, held untyped to keep the scripts apart; once a tick
 
 
 func _drawn(other: Variant, older: int, span: int, render: float) -> Variant:
