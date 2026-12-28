@@ -89,7 +89,7 @@ func _give_weapon(session_id: int, id: StringName, weapon_id: StringName) -> voi
 
 	# [b]The gun already in hand, asked for again, is ammunition[/b], not a fresh rig: a fresh
 	# one would redraw it and say nothing. The client's drawn gun is not told; it takes the
-	# count from the owner's snapshot once quiet (`PlaylotPlayerNet._correct_drawn`).
+	# count from the owner's snapshot once quiet (`PlaylotPlayerNet._net_state_applied`).
 	if PlaylotZee.is_zee(def) and _tool_of.get(session_id, &"") == weapon_id \
 			and PlaylotZee.is_rig(player.zee_rig):
 		if PlaylotZee.refill(player.zee_rig):

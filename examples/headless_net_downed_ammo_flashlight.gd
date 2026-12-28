@@ -2,7 +2,7 @@ extends "res://examples/headless_net_join_riding_grenades.gd"
 
 ## The gun a connected client draws takes the server's count once it has gone quiet.
 ##
-## The drawn rig fires shots the server never hears, then both fire and the gun is refilled; armed without `PlaylotPlayerNet._correct_drawn`, the "takes the server's count" and refill checks fail.
+## The drawn rig fires shots the server never hears, then both fire and the gun is refilled; armed without `PlaylotPlayerNet._net_state_applied`, the "takes the server's count" and refill checks fail.
 
 ## A downed player is the server's (`PlaylotDowns` sets `PlaylotPlayer.downed` every
 ## tick); the client draws them crawling.

@@ -600,38 +600,6 @@ static func note_drawn(player: Node, rig: Node, command: GSWeaponCommand, delta:
 	player.set("zee_quiet", 0.0 if busy else quiet + maxf(delta, 0.0))
 
 
-## Brings a connected client's drawn [param rig] to the server's count ([param magazine],
-## [param reserve], for [param slot]) once it has been quiet [constant SETTLE_SEC]. True when it
-## changed anything.
-##
-## [b]The drawn gun predicts, so it can be wrong, and nothing used to put it right.[/b] A shot the
-## server refused, a refill, a fresh rig on the server: each left the HUD on the client's own
-## sum for good. Correcting on every snapshot instead would undo the shots still in flight and
-## make the counter flicker up while you fire.
-static func correct(rig: Node, magazine: int, reserve: int, slot: int, server_busy: bool, quiet: float) -> bool:
-	var arsenal := arsenal_of(rig)
-	if arsenal == null or server_busy or quiet < SETTLE_SEC:
-		return false
-
-	var held := arsenal.current()
-
-	if held == null or slot != arsenal.current_slot() or arsenal.is_reloading() or arsenal.is_switching():
-		return false
-
-	var changed := false
-
-	if held.def.uses_magazine() and held.magazine != magazine:
-		held.magazine = clampi(magazine, 0, held.def.magazine)
-		changed = true
-
-	if held.def.ammo_type != &"" and not held.def.infinite_reserve \
-			and arsenal.ammo().count(held.def.ammo_type) != reserve:
-		arsenal.ammo().set_count(held.def.ammo_type, maxi(reserve, 0))
-		changed = true
-
-	return changed
-
-
 static func rig_is_melee(rig: Node) -> bool:
 	var def := current_def(rig)
 	return def != null and def.tags.has(TAG_MELEE)
