@@ -1,7 +1,6 @@
 extends GSNetBehaviour
 
 const PlaylotMultitool := preload("../playlot_multitool.gd")
-const PlaylotNetCommand := preload("playlot_net_command.gd")
 const PlaylotPlayer := preload("../playlot_player.gd")
 const PlaylotZee := preload("../playlot_zee.gd")
 
@@ -80,7 +79,39 @@ var last_view_tick: int = -1
 var last_state_tick: int = -1
 
 
+## A command onto the behaviour, for gs-sim's [code]GSSimNetPlayerWork[/code]: `[target, op, source, bits]`.
+const INPUTS: Array[Array] = [
+	["last_move", "copy", "move"],
+	["last_aim", "copy", "aim"],
+	["last_view_q", "copy", "view_lag_q"],
+	["last_view_back", "copy", "view_back"],
+	["last_view_span", "copy", "view_span"],
+	["last_view_tick", "copy", "tick"],
+]
+
+static var _shared_work: RefCounted = null
+
+## Both halves of a tick, a peer's command and the step, in gs-sim. The server and the predictor call it directly; the two
+## methods below are for a script that calls or extends them.
+var _work: RefCounted = _player_work()
+
+
+## One object for every behaviour, or null without the library.
+static func _player_work() -> RefCounted:
+	if _shared_work == null:
+		var native := GSNativeHooks.make(&"GSSimPlaylotPlayerWork", "players do not tick")
+		var work := GSNativeHooks.make(&"GSSimNetPlayerWork", "players take no input and do not tick")
+
+		if native != null and work != null:
+			work.setup(INPUTS, [], &"step_controller", true, false, false)
+			work.step_by(native, &"simulate", GSFpsNetSync)
+			_shared_work = work
+
+	return _shared_work
+
+
 func _register_net_vars() -> void:
+	use_net_work(_work, "playlot_player_net.gd")
 	for spec in GSFpsNetSync.state_specs():
 		var declaration := replicate(spec["property"], GSNetVar.Type[spec["type"]])
 		if int(spec["bits"]) > 0:
@@ -131,14 +162,8 @@ func _register_net_vars() -> void:
 
 
 func _net_apply_input(input: GSNetInput, _tick: int) -> void:
-	var command := input as PlaylotNetCommand
-	if command != null:
-		last_move = command.move
-		last_aim = command.aim
-		last_view_q = command.view_lag_q
-		last_view_back = command.view_back
-		last_view_span = command.view_span
-		last_view_tick = command.tick
+	if _work != null:
+		_work.apply_input(self, input)
 
 
 ## On the authority the whole game ticks as one — every entity moves, then every player,
@@ -147,30 +172,8 @@ func _net_apply_input(input: GSNetInput, _tick: int) -> void:
 ## predicted player, and simulating it directly is the whole of what a client may
 ## compute: the props are rigid bodies and a client cannot reproduce them.
 func _net_simulate(tick: int, delta: float) -> void:
-	if player == null:
-		return
-
-	if identity != null and identity.is_authoritative:
-		if bridge != null:
-			bridge.ensure_game_ticked(tick)
-	elif player.riding:
-		# A rider is not predicted, because a rider is not walking. The controller is the
-		# thing that would be predicting, and while its owner is in a vehicle it has no
-		# answer to predict: the vehicle's position comes from the server, it is not
-		# reproducible across machines, and a controller simulating on top of it fights
-		# every snapshot at a metre a time. The command is still applied so the driver's
-		# keys are in the input the predictor sends — which is the whole of what a
-		# driving client does.
-		player.controller.apply_command(last_move.duplicate_command())
-	else:
-		player.controller.apply_command(last_move.duplicate_command())
-		var hulls: Object = bridge.game.hull_view if bridge != null and bridge.game != null else null
-		if hulls != null and hulls.live():
-			hulls.around(player.player_id, tick, player.step_controller.bind(tick, delta))
-		else:
-			player.step_controller(tick, delta)
-
-	pull()
+	if _work != null:
+		_work.simulate(self, tick, delta)
 
 
 func pull() -> void:
