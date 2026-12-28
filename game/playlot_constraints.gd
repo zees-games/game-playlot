@@ -20,7 +20,6 @@ extends Node
 
 const CHANNEL := "playlot.constraints"
 
-const RopeView := preload("playlot_rope_view.gd")
 const PlaylotNativeTick := preload("playlot_native_tick.gd")
 
 enum Kind { WELD, NOCOLLIDE, ROPE }
@@ -64,8 +63,8 @@ class Constraint:
 var _items: Dictionary = {}
 var _next_id: int = 1
 var _tick_native := PlaylotNativeTick.new()
-## Set by the game once it knows [method _hold_rope] is not overridden: the ropes then go to gs-sim.
-var native_ropes := false
+## Whether a class that extends this one has a [method _hold_rope] of its own, which then gets every rope.
+var _own_hold := GSNativeHooks.overridden(self, load("res://game/playlot_constraints.gd") as Script, ["_hold_rope"], "playlot ropes")
 
 ## Whether ropes are drawn here. Off on a server with no display, where nobody looks.
 var draw_ropes: bool = DisplayServer.get_name() != "headless"
@@ -157,6 +156,11 @@ func _add(
 	c.b_local = b_local
 	c.length = length
 	_items[c.id] = c
+	_tick_native.keep_constraint(c.id, a, b, a_local, b_local, length, kind == Kind.ROPE)
+
+	if kind == Kind.ROPE and draw_ropes:
+		_show_rope(c)
+
 	GSLog.debug(CHANNEL, "constraint made", {
 		"kind": KIND_NAMES[kind], "owner": String(owner), "id": c.id,
 	})
@@ -191,6 +195,7 @@ func remove(c: Constraint) -> void:
 		return
 
 	_items.erase(c.id)
+	_tick_native.drop_constraint(c.id)
 
 	if c.joint != null and is_instance_valid(c.joint):
 		c.joint.queue_free()
@@ -302,43 +307,30 @@ func size() -> int:
 # --- The ropes ------------------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
-	var bodies_a: Array = []
-	var bodies_b: Array = []
-	var anchors := PackedVector3Array()
-	var lengths := PackedFloat64Array()
-	var ropes: Array[Constraint] = []
+	if _items.is_empty():
+		return
 
-	for c in _items.values().duplicate():
-		var con := c as Constraint
+	for id in _tick_native.hold_ropes(ROPE_BIAS, delta, not _own_hold):
+		remove(_items.get(id) as Constraint)
 
-		if not is_instance_valid(con.a) or (con.b != null and not is_instance_valid(con.b)):
-			remove(con)
-			continue
+	if _own_hold:
+		for c: Constraint in _items.values():
+			if c.kind == Kind.ROPE:
+				_hold_rope(c, delta)
 
-		if con.kind != Kind.ROPE:
-			continue
 
-		ropes.append(con)
+## The line a rope is drawn as. It follows its two ends by itself.
+func _show_rope(c: Constraint) -> void:
+	if not ClassDB.class_exists(&"GSSimRopeView"):
+		return
 
-		if native_ropes:
-			bodies_a.append(con.a)
-			bodies_b.append(con.b)
-			anchors.append(con.a_local)
-			anchors.append(con.b_local)
-			lengths.append(con.length)
-		else:
-			_hold_rope(con, delta)
+	c.view = ClassDB.instantiate(&"GSSimRopeView")
+	add_child(c.view)
 
-	if not lengths.is_empty():
-		_tick_native.hold_ropes(bodies_a, bodies_b, anchors, lengths, ROPE_BIAS, delta)
-
-	if draw_ropes:
-		for con in ropes:
-			if con.view == null:
-				con.view = RopeView.new()
-				add_child(con.view)
-
-			(con.view as RopeView).draw_between(con.a_point(), con.b_point(), con.length)
+	if c.b != null:
+		c.view.call(&"follow", c.a, c.a_local, c.b, c.b_local, c.length)  # perf-lint: allow dynamic_call once per rope
+	else:
+		c.view.call(&"hang", c.a, c.a_local, c.b_local, c.length)  # perf-lint: allow dynamic_call once per rope
 
 
 ## Pulls the ends of a stretched rope back toward its length. Nothing at all while slack.

@@ -200,10 +200,12 @@ func ensure_game_ticked(tick: int) -> void:
 
 
 ## Copies every prop, NPC and vehicle into its replicated fields, once a tick.
-# native-twin: GSSimPlaylot.pull_props
 func _pull_props() -> void:
 	var _t_p := GSFrameCost.now()
-	game.tick_native().pull_props(_prop_nets)
+	var native := PlaylotPropNet.mirror()
+	if native != null:
+		native.call(&"pull_all", _prop_nets)  # perf-lint: allow dynamic_call one call a tick
+		native.call(&"pull_list", _toy_nets)  # perf-lint: allow dynamic_call one call a tick
 	GSFrameCost.add(&"br.prop_pull", _t_p)
 
 
@@ -723,5 +725,6 @@ func _exit_tree() -> void:
 func _mirror_arrived(net_id: int, behaviour: PlaylotPropNet) -> void:
 	if behaviour != null:
 		behaviour.mirror_of = _mirror_node
-	for other: PlaylotPropNet in _prop_nets.values():
-		other.peer_arrived(net_id)
+	var native := PlaylotPropNet.mirror()
+	if native != null:
+		native.call(&"peer_came", _prop_nets, net_id)  # perf-lint: allow dynamic_call once per mirror

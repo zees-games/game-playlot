@@ -121,17 +121,6 @@ func volume_of(prop: GSPropInstance) -> float:
 	return float(_ticks.call(&"volume_of", prop)) if _ready_for() else 1.0  # perf-lint: allow dynamic_call for a suite, not the tick
 
 
-## [method PlaylotPropNet.pull] for every behaviour in [param nets], the stock ones in one library call; one with its own
-## script, or with ropes, still pulls itself.
-# native-twin: GSSimPlaylot.pull_props
-func pull_props(nets: Dictionary) -> void:  # perf-lint: allow untyped_array the bridge's own behaviour table
-	if not _ready_for():
-		return
-	var left: PackedInt64Array = _native.call(&"pull_props", nets, PlaylotPropNet)  # perf-lint: allow dynamic_call one call a tick
-	for instance_id in left:
-		(nets[instance_id] as PlaylotPropNet).pull()
-
-
 ## Has [method splashes] take the liquids' boxes again, and forget who was wet.
 # native-twin: GSSimPlaylot.set_liquids
 func forget_liquids() -> void:
@@ -202,10 +191,23 @@ func near_nodes(nodes: Array[PlaylotEntity], node: Node3D, radius: float) -> Pac
 
 
 # hot-script: binds the library once, then only returns the cached answer
-## Every rope of the tick at once; see [code]GSSimPlaylot.hold_ropes[/code].
-func hold_ropes(a: Array, b: Array, anchors: PackedVector3Array, lengths: PackedFloat64Array, bias: float, delta: float) -> void:  # perf-lint: allow untyped_array bodies, some null
+## Every constraint, once when it is made; see [code]GSSimPlaylot.keep_constraint[/code].
+func keep_constraint(id: int, a: RigidBody3D, b: RigidBody3D, a_local: Vector3, b_local: Vector3, length: float, rope: bool) -> void:
 	if _ready_for():
-		_native.call(&"hold_ropes", a, b, anchors, lengths, bias, delta)  # perf-lint: allow dynamic_call one call a tick
+		_native.call(&"keep_constraint", id, a, b, a_local, b_local, length, rope)  # perf-lint: allow dynamic_call once per constraint
+
+
+func drop_constraint(id: int) -> void:
+	if _ready_for():
+		_native.call(&"drop_constraint", id)  # perf-lint: allow dynamic_call once per constraint
+
+
+# hot-script: binds the library once, then only returns the cached answer
+## Pulls every rope of the tick at once unless [param pull] is false; returns the constraints whose body has gone.
+func hold_ropes(bias: float, delta: float, pull: bool) -> PackedInt64Array:
+	if not _ready_for():
+		return PackedInt64Array()
+	return _native.call(&"hold_ropes", bias, delta, pull)  # perf-lint: allow dynamic_call one call a tick
 
 
 func _ready_for() -> bool:

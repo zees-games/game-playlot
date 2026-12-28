@@ -34,7 +34,7 @@ The files of [CLAUDE.md](../CLAUDE.md)'s layout, one by one.
 | `game/weapons/`, `game/toolgun/`, `playlot_weapons.gd`, `playlot_zee.gd`, `playlot_projectiles.gd` | the toys, the tool gun's modes, zee-gs-weapons, grenades and rockets |
 | `game/playlot_arena.gd`, `playlot_waves.gd`, `playlot_downs.gd`, `playlot_shop.gd`, `playlot_spectate.gd`, `playlot_party.gd`, `playlot_npc_world.gd` | the modes |
 | `game/playlot_inventory.gd` | the bag |
-| `game/playlot_client.gd`, `playlot_hud.gd`, `playlot_spawn_menu.gd`, `playlot_icons.gd`, `playlot_presentation.gd`, `playlot_rope_view.gd`, `game/client/` | the client: not headless |
+| `game/playlot_client.gd`, `playlot_hud.gd`, `playlot_spawn_menu.gd`, `playlot_icons.gd`, `playlot_presentation.gd`, `game/client/` | the client: not headless |
 | `game/net/` | the gs-net bridge, link, per-kind net classes, events and requests, the bag's wire |
 | `game/playlot_map.gd`, `playlot_geometry.gd`, `playlot_lighting.gd`, `playlot_map_survey.gd`, `playlot_materials.gd`, `playlot_worldgen.gd` | the map base, box building and the palette, each map's gs-lighting, the survey, materials, the generator |
 | `maps/` | `pg_flatgrass` (hand-built, the default), `pg_generated`, `pg_data` (builds a JSON map), `custom/` (playlot-maps, linked) |
