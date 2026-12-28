@@ -243,7 +243,7 @@ func _process(_delta: float) -> void:
 	# After the interpolation, so a remote player's marker is placed where this frame
 	# draws them rather than where the last frame did.
 	_present_beacons(_delta)
-	_present_flashlights(_delta)
+	_present_flashlights()
 
 	# `is_inside_tree`, not just null: a camera whose parent was freed is live but out of the
 	# scene, and writing its transform errors every frame.

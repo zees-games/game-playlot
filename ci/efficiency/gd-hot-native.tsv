@@ -621,7 +621,7 @@ game/playlot_client_base.gd::rise::hot_gdscript	3
 game/playlot_client_chat.gd::_follow_chat_client::hot_gdscript	3
 game/playlot_client_chat.gd::_wire_chat_window::hot_gdscript	12
 game/playlot_client_flash.gd::_flash_audio_ref::hot_gdscript	3
-game/playlot_client_flash.gd::_present_flashlights::hot_gdscript	37
+game/playlot_client_flash.gd::_present_flashlights::hot_gdscript	22
 game/playlot_client_flash.gd::_toggle_flashlight::hot_gdscript	2
 game/playlot_client_fx.gd::_aim_may::hot_gdscript	1
 game/playlot_client_fx.gd::_aim_sent::hot_gdscript	2
