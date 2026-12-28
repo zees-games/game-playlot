@@ -139,11 +139,9 @@ func muzzle() -> Vector3:
 
 # --- The tick -------------------------------------------------------------------
 
+## gs-sim answers this for every armed NPC at once, and calls it only on a class that overrides it.
 func row_to_sense(now: float, at_tick: int) -> GSNpcInstance:
-	if _dead or brain == null or npc == null or (instance != null and instance.is_held()) or _senses_now() != now:
-		return null
-	_sensed_at = at_tick
-	return npc
+	return game.tick_native().soldier_row(self, now, at_tick) if game != null else null
 
 
 func _entity_tick(delta: float) -> void:

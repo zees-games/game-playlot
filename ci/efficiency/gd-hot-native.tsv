@@ -108,7 +108,7 @@ game/entities/npc_soldier.gd::arm_with::hot_gdscript	13
 game/entities/npc_soldier.gd::holds_melee::hot_gdscript	5
 game/entities/npc_soldier.gd::is_armed::hot_gdscript	1
 game/entities/npc_soldier.gd::muzzle::hot_gdscript	1
-game/entities/npc_soldier.gd::row_to_sense::hot_gdscript	4
+game/entities/npc_soldier.gd::row_to_sense::hot_gdscript	1
 game/entities/npc_soldier.gd::take_damage::hot_gdscript	11
 game/entities/npc_spinner.gd::_entity_tick::hot_gdscript	23
 game/entities/npc_wanderer.gd::_entity_ready::hot_gdscript	3

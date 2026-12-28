@@ -10,6 +10,7 @@ const PlaylotPropNet := preload("net/playlot_prop_net.gd")
 const MODULE := &"playlot"
 const NATIVE := &"GSSimPlaylot"
 const TICKS := &"GSSimPlaylotTick"
+const ENTITIES := &"GSSimPlaylotEntities"
 const PANE_HOOKS: PackedStringArray = ["note_body", "note_walker", "place_walker"]
 const PANE_SYSTEM := "playlot pane impacts"
 
@@ -18,6 +19,7 @@ const SENSES_BATCH_LEVEL := 17
 
 var _native: Object = null
 var _ticks: Object = null
+var _entities: Object = null
 var _looked := false
 var _liquids_sent := false
 var _senses_batch := -1
@@ -143,19 +145,31 @@ func splashes(boxes: Array[AABB], tops: PackedFloat32Array, players: Dictionary,
 func sense(senses: GSNpcSenses, entities: Array[PlaylotEntity], candidates: Array, now: float, tick: int) -> void:  # perf-lint: allow untyped_array the game's own candidate list
 	if _senses_batch < 0:
 		_senses_batch = 1 if GSAddonApi.build_level("gs_npc") >= SENSES_BATCH_LEVEL else 0
-	if _senses_batch == 0:
+	if _senses_batch == 0 or not _ready_for():
 		return
 	_rows.clear()
-	for entity in entities:
-		if not is_instance_valid(entity):
-			continue
-		var row := entity.row_to_sense(now, tick)
-		if row != null:
-			_rows.append(row)
+	_entities.call(&"rows_to_sense", entities, now, tick, _rows)  # perf-lint: allow dynamic_call one call a tick
 	if _rows.is_empty():
 		return
 	senses.call(&"update_targets", _rows, candidates, now, candidates.size())  # perf-lint: allow dynamic_call one call a tick; over this game's gs-npc floor
 	_rows.clear()
+
+
+## Every entity's tick; a script is called only for a class with an `_entity_tick` or [method PlaylotEntity.entity_tick] of its own.
+func tick_entities(entities: Array[PlaylotEntity], step: float) -> void:
+	if _ready_for():
+		_entities.call(&"tick", entities, step)  # perf-lint: allow dynamic_call one call a tick
+
+
+## The stock [method PlaylotEntity.entity_tick], for an override that calls it.
+func tick_entity(entity: PlaylotEntity, step: float) -> void:
+	if _ready_for():
+		_entities.call(&"tick_entity", entity, step)  # perf-lint: allow dynamic_call one call for the whole step
+
+
+## The stock `row_to_sense` of an armed NPC, for an override that calls it.
+func soldier_row(entity: PlaylotEntity, now: float, tick: int) -> GSNpcInstance:
+	return _entities.call(&"soldier_row", entity, now, tick) as GSNpcInstance if _ready_for() else null  # perf-lint: allow dynamic_call one call for the whole answer
 
 
 ## [method PlaylotEntity.drive] on the library. False when it left the body alone, or turned it and could not face it:
@@ -216,9 +230,10 @@ func _ready_for() -> bool:
 		if GSSim.has(MODULE):
 			_native = ClassDB.instantiate(NATIVE)
 			_ticks = ClassDB.instantiate(TICKS)
-		if _native == null or _ticks == null:
+			_entities = ClassDB.instantiate(ENTITIES)
+		if _native == null or _ticks == null or _entities == null:
 			push_error("playlot: gs-sim's playlot module is missing; the tick cannot run")
-	return _native != null and _ticks != null
+	return _native != null and _ticks != null and _entities != null
 
 
 ## Whether [param hits] notes movers as gs-props does; a mod's own is shown every one of them.

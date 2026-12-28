@@ -3,7 +3,6 @@ extends "playlot_panes.gd"
 const PlaylotPlayers := preload("playlot_players_native.gd")
 
 ## Reused per-tick buffers; none escapes the function that fills it.
-var _entity_buf: Array[PlaylotEntity] = []
 ## Asked by [method _liquid_tick]'s library call for a material's surface.
 var _surface_of: Callable = func(material: Variant) -> Variant: return PlaylotMaterials.surface(String(material))
 var _gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
@@ -216,14 +215,10 @@ func tick_native() -> PlaylotNativeTick:
 
 
 ## Entities before players, as the timer runs after them: an NPC moved after the player lags what collided with it by a tick.
-## Iterated over a copy because an entity may remove itself and `_on_prop_removed` erases from this list.
 func _tick_entities(step: float) -> void:
-	_entity_buf.assign(entities)
 	if npc_senses != null and npc_world != null:
-		_tick_native.sense(npc_senses, _entity_buf, npc_candidates_all, npc_world.now(), _tick)
-	for entity in _entity_buf:
-		if is_instance_valid(entity):
-			entity.entity_tick(step)
+		_tick_native.sense(npc_senses, entities, npc_candidates_all, npc_world.now(), _tick)
+	_tick_native.tick_entities(entities, step)
 
 
 ## One authoritative tick driven from outside, at a tick number the driver chose. The net bridge calls this instead of

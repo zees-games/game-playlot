@@ -140,21 +140,11 @@ func senses_faction() -> StringName:
 	return _senses_faction
 
 
-## One simulated tick. Called by [Playlot], at the game's tick rate.
+## One simulated tick, at the game's tick rate: ages the entity and, unless something is holding it, runs
+## [method _entity_tick]. gs-sim does this for every entity in one call and calls this only on a class that overrides it.
 func entity_tick(delta: float) -> void:
-	age += delta
-
-	# A held entity is furniture. Without this it fights the physics gun's spring —
-	# the gun writes a velocity toward the goal and the NPC writes one toward wherever
-	# it was walking, so the prop shudders between them and the player concludes the
-	# gun is broken.
-	if instance != null and instance.is_held():
-		return
-
-	_ticking = true
-	_targeted = false
-	_entity_tick(delta)
-	_ticking = false
+	if game != null:
+		game.tick_native().tick_entity(self, delta)
 
 
 ## This NPC's senses row when the game may look for its target at [param now] with everybody else's, else null. One that
