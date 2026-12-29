@@ -138,6 +138,8 @@ var _flashes: Array[Flash] = []
 var _native: Object = null
 ## The flights [method _apply_flight] is working through, taken before any leaves [member _live].
 var _due: Array[Flying] = []
+## The numbers the flight is stepped by, refilled each tick.
+var _rules_now := PackedFloat64Array()
 ## The detonation flashes' spheres, reused through gs-fx's mesh pool (`cl_fx_pool`). Built on the first flash.
 var _flash_pool: GSFxMeshPool = null
 ## Each pooled sphere's own material: its alpha is that flash's fade.
@@ -312,8 +314,14 @@ func tick(delta: float) -> void:
 
 	if not _live.is_empty():
 		var space := get_world_3d().direct_space_state if is_inside_tree() else null
-		var rules_now := PackedFloat64Array([_gravity, delta, rate, THROWER_GRACE_TICKS, DANGER_EVERY_TICKS, THROWER_GRACE_TICKS * 8])
-		var events: PackedInt32Array = _native.call(&"fly", _live, space, rules_now, authority)
+		_rules_now.resize(6)
+		_rules_now[0] = _gravity
+		_rules_now[1] = delta
+		_rules_now[2] = rate
+		_rules_now[3] = THROWER_GRACE_TICKS
+		_rules_now[4] = DANGER_EVERY_TICKS
+		_rules_now[5] = THROWER_GRACE_TICKS * 8
+		var events: PackedInt32Array = _native.fly(_live, space, _rules_now, authority)
 		if not events.is_empty():
 			_apply_flight(events)
 

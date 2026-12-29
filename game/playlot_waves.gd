@@ -331,7 +331,7 @@ func _report_players() -> PackedVector3Array:
 			push_error("playlot: gs-sim's director stress is missing; players are not reported")
 			return PackedVector3Array()
 
-	var found: Array = _gather.call(&"gather", game.players, PLAYER_PREFIX, &"", _names)  # perf-lint: allow dynamic_call one call a tick
+	var found: Array[Variant] = _gather.call(&"gather", game.players, PLAYER_PREFIX, &"", _names)  # perf-lint: allow dynamic_call one call a tick
 	_names = found[0]
 	var positions: PackedVector3Array = found[1]
 
@@ -343,7 +343,7 @@ func _report_players() -> PackedVector3Array:
 	health.fill(1.0)
 
 	if health_fn.is_valid():
-		var ids: Array = found[3]
+		var ids: Array[Variant] = found[3]
 
 		for i in ids.size():
 			health[i] = health_fn.call(ids[i])

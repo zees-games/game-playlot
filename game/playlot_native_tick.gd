@@ -86,7 +86,7 @@ func rebuild_candidates(seen: Array, all: Array, players: Dictionary, armed: Arr
 
 
 ## The players as wave NPC candidates into [param out], their ids behind [param prefix].
-func wave_candidates(out: Array[Variant], players: Dictionary, prefix: String) -> void:
+func wave_candidates(out: Array[Variant], players: Dictionary[Variant, Variant], prefix: String) -> void:
 	if _ready_for():
 		_ticks.wave_candidates(out, players, GSNpcSenses.Candidate, prefix)
 
