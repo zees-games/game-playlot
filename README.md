@@ -172,6 +172,8 @@ Each player has a limit for each kind of thing. A limit of 0 means no limit. A r
 | `pg_max_vehicles` | 4 | Vehicles |
 | `pg_max_balloons` | 30 | Balloons |
 | `pg_max_weapons` | 20 | Weapons |
+| `pg_max_waypoints` | 40 | NPC patrol waypoints |
+| `pg_max_spawners` | 6 | NPC spawn points |
 | `pg_max_constraints` | 100 | Welds, ropes and no-collides |
 
 ```
