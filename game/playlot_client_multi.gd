@@ -9,6 +9,8 @@ const MULTI_ROW_PIXELS := 24.0
 const MULTI_STICK_DEADZONE := 0.6
 const MULTI_RELOAD_TAP := 0.1
 
+static var _multi_crowd: RefCounted = GSNativeHooks.make(&"GSSimPlaylotCrowd", "nobody holds a multitool")
+
 var _multi_held := false
 var _multi_open := false
 var _multi_held_for := 0.0
@@ -265,15 +267,14 @@ func _multi_present() -> void:
 		return
 	var modes := multi_modes()
 	_multi_feed_view()
-	for who: Variant in playlot.players.values():
-		var other := who as PlaylotPlayer
-		if other == null or not is_instance_valid(other):
-			continue
-		var mine := other == player
-		# Offline there is no server to say which mode: this client's own tool is the answer.
-		if mine and bridge == null:
-			other.multi_mode = PlaylotMultitool.index_of(tool)
-		_multi_mount(other, modes, mine)
+	# Offline there is no server to say which mode: this client's own tool is the answer.
+	if bridge == null and is_instance_valid(player):
+		player.multi_mode = PlaylotMultitool.index_of(tool)
+	if _multi_crowd == null:
+		return
+	# Only those with the tool out, or with one to put away.
+	for other: PlaylotPlayer in _multi_crowd.with_multitool(playlot.players):
+		_multi_mount(other, modes, other == player)
 
 
 var _multi_last_look := Vector2.ZERO

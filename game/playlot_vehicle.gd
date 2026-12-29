@@ -119,16 +119,3 @@ func _build_wheels(p_def: GSPropDef) -> void:
 ## "the car has no wheels" are the same symptom and different bugs.
 func wheel_count() -> int:
 	return _wheels.size()
-
-
-## The wheels' steering angle, drawn from what the server sent. Client side only.
-##
-## It cannot be derived from anything else replicated: a client watching a car go round
-## a corner knows the body is turning and not which way the wheels point, and a drifting
-## car has them on opposite lock. Without this every mirrored vehicle drives with its
-## wheels straight ahead, which is the single most noticeable thing wrong with a
-## networked car.
-func draw_steering(radians: float) -> void:
-	for wheel in _wheels:
-		if wheel.use_as_steering:
-			wheel.steering = radians

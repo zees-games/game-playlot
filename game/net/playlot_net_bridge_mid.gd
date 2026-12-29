@@ -152,7 +152,10 @@ func _on_prop_spawned(prop: GSPropInstance) -> void:
 
 	_prop_nets[prop.instance_id] = behaviour
 	behaviour.net_id_of = net_id_of_node
-	behaviour.pull()
+	if as_vehicle != null:
+		PlaylotVehicleNet.pull_now(behaviour)
+	else:
+		behaviour.pull()
 
 	_broadcast(PlaylotEvents.Kind.PROP, PlaylotEvents.write_prop(
 		identity.net_id,

@@ -24,11 +24,15 @@ var net_switching: bool = false
 
 var _seen_fire_seq: int = 0
 var _shown_weapon: String = ""
+## The reloading and switching last shown, as gs-sim packs them.
+var _shown_busy: int = 0
 var _hands: Node3D = null
 var _model: Node3D = null
 
 
 func _register_net_vars() -> void:
+	# Before the prop's own, which would claim this script as a plain prop.
+	_mirrored_as(&"playlot_npc", "playlot_npc_net.gd")
 	super()
 	replicate(&"net_weapon", GSNetVar.Type.STRING)
 
@@ -46,31 +50,16 @@ func _register_net_vars() -> void:
 			field.bits(int(spec["bits"]))
 
 
-func pull() -> void:
-	super()
-
-	if prop == null or not is_instance_valid(prop):
-		return
-
-	var held: Variant = prop.get("weapon_id")
-	net_weapon = String(held) if held != null else ""
-
-	var rig: Variant = prop.get("zee_rig")
-
-	PlaylotZee.net_pull(rig, self)
-
-
-func _net_state_applied(tick: int) -> void:
-	super(tick)
-
-	if identity != null and identity.is_authoritative:
-		return
-
+## Called by gs-sim on a snapshot that changed the weapon or what it is doing, never for each one.
+func _show_weapon_state() -> void:
 	_show_weapon()
 
-	if _model != null:
-		var answer := PlaylotZee.net_apply(self, _model, _seen_fire_seq)
-		_seen_fire_seq = int(answer["seq"])
+	if _model == null:
+		_seen_fire_seq = net_fire_seq
+		return
+
+	var answer := PlaylotZee.net_apply(self, _model, _seen_fire_seq)
+	_seen_fire_seq = int(answer["seq"])
 
 
 func _show_weapon() -> void:

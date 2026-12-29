@@ -598,11 +598,13 @@ func _test_avatars_over_the_wire() -> void:
 	if person != null and GSAddonApi.build_level("gs_player_char") >= 11:
 		var has_clip: bool = person.has_method("_clip_position")
 		Engine.time_scale = 0.05
-		mine.character.move_person({"speed": 3.0})
+		person.set_motion({"speed": 3.0})
+		person.animate(3.0, person.frame_delta())
 		await get_tree().process_frame
 		var before := float(person.call("_clip_position")) if has_clip else 0.0
 		OS.delay_msec(80)
-		mine.character.move_person({"speed": 3.0})
+		person.set_motion({"speed": 3.0})
+		person.animate(3.0, person.frame_delta())
 		var moved := absf(float(person.call("_clip_position")) - before) if has_clip else 0.0
 		Engine.time_scale = 1.0
 		_check(has_clip and moved < 0.04, "a figure posed in slow motion moves its clip by under half the wall time",

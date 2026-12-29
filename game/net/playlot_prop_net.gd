@@ -20,7 +20,7 @@ extends GSNetBehaviour
 var prop: Node3D = null
 
 
-## [method _note_velocity] measures the motion between two snapshots, so it needs the hook on
+## gs-sim measures the motion between two snapshots, so it needs the hook on
 ## every one: skipped while a prop rests (gs-net API 26), a stopped prop would keep its last
 ## velocity and carry its rider on. Set before registration, where the native batch reads it.
 func _init() -> void:
@@ -61,18 +61,12 @@ var net_rope2_length: float = 0.0
 
 ## The field-name prefix of each slot.
 const ROPE_FIELDS := ["net_rope", "net_rope1", "net_rope2"]
-const ROPE_PEER: Array[StringName] = [&"net_rope_peer", &"net_rope1_peer", &"net_rope2_peer"]
-const ROPE_A: Array[StringName] = [&"net_rope_a", &"net_rope1_a", &"net_rope2_a"]
-const ROPE_B: Array[StringName] = [&"net_rope_b", &"net_rope1_b", &"net_rope2_b"]
-const ROPE_LENGTH: Array[StringName] = [&"net_rope_length", &"net_rope1_length", &"net_rope2_length"]
 
 ## `func(node: Node) -> int`: a body's net id. Set by the server's bridge, which knows them.
 var net_id_of: Callable = Callable()
 
 ## `func(net_id: int) -> Node3D`: the mirror a net id draws. Set by a client's bridge.
 var mirror_of: Callable = Callable()
-
-const RopeView := preload("../playlot_rope_view.gd")
 
 ## One view per slot, null where nothing is drawn.
 var _rope_views: Array = [null, null, null]
@@ -81,6 +75,8 @@ var _applied_tint: int = 0
 
 
 func _register_net_vars() -> void:
+	_mirrored_as(&"playlot_prop", "playlot_prop_net.gd")
+
 	replicate(&"net_position", GSNetVar.Type.VECTOR3_POSITION).interpolated()
 	# Smallest-three, nine bits an element. A prop's orientation does not need more:
 	# the error is under a degree and nobody aligns a barrel to a degree.
@@ -95,112 +91,14 @@ func _register_net_vars() -> void:
 		replicate(StringName(slot + "_length"), GSNetVar.Type.FLOAT_RANGE).range_of(0.0, 64.0).bits(10)
 
 
-## Authority only. The prop is moved by the physics server, and this copies where it
-## ended up into the replicated properties. The bridge calls it, once a tick after the game's:
-## a `_net_simulate` here would copy every prop a second time.
+## Authority only: where the physics server left the prop, its look and its ropes, into the replicated fields. The bridge
+## has every one read at once each tick; this is for a script that extends this one.
 func pull() -> void:
-	if prop == null or not is_instance_valid(prop):
-		return
-	net_position = prop.global_position
-	net_rotation = prop.global_basis.get_rotation_quaternion()
-	var body := prop as RigidBody3D
-	if body != null:
-		net_frozen = body.freeze
-
-	# Duck-typed: a vehicle is not a PlaylotProp and has neither.
-	var scale_value: Variant = prop.get("size_scale")
-	net_scale = float(scale_value) if scale_value != null else 1.0
-	var tint_value: Variant = prop.get("tint")
-	net_tint = (tint_value as Color).to_rgba32() if tint_value is Color and (tint_value as Color).a > 0.0 else 0
-
-	var listed: Variant = prop.get("ropes")
-	var ropes: Array = listed if listed is Array else []
-
-	# Nearly every prop, every tick: no rope now and none sent before.
-	if ropes.is_empty() and net_rope_peer == -1 and net_rope1_peer == -1 and net_rope2_peer == -1:
-		return
-
-	for i in ROPE_FIELDS.size():
-		if i >= ropes.size():
-			set(ROPE_PEER[i], -1)
-			continue
-
-		var rope: Dictionary = ropes[i]
-		var other: Variant = rope.get("peer")
-		var peer_id := 0
-		if other is Node and is_instance_valid(other) and net_id_of.is_valid():
-			peer_id = int(net_id_of.call(other))
-		set(ROPE_PEER[i], peer_id)
-		set(ROPE_A[i], rope.get("a", Vector3.ZERO))
-		set(ROPE_B[i], rope.get("b", Vector3.ZERO))
-		set(ROPE_LENGTH[i], float(rope.get("length", 0.0)))
+	pull_now(self)
 
 
-## A remote prop, on a snapshot. Written straight to the node: nothing here is
-## predicted, so there is no reconciliation to spoil by moving it — the reason
-## [PlaylotPlayerNet] guards this line does not apply.
-func _net_state_applied(tick: int) -> void:
-	_note_velocity(tick)
-	_draw()
-
-
-## Every frame between snapshots. Without this a prop steps at the snapshot rate however
-## smoothly the interpolator did its work — the family's own "produced correctly and
-## consumed by nothing", which cost gs-net two bugs.
-func _net_interpolated(_tick: int) -> void:
-	_draw()
-
-
-func _draw() -> void:
-	if prop == null or not is_instance_valid(prop):
-		return
-	if identity != null and identity.is_authoritative:
-		return
-
-	prop.global_position = net_position
-	prop.global_basis = Basis(net_rotation)
-
-	# A mirrored prop must not be simulated locally as well. Freezing it is not
-	# cosmetic: an unfrozen RigidBody3D fights every position written into it, and the
-	# result is a prop that jitters against gravity while the packets say it is still.
-	var body := prop as RigidBody3D
-	if body != null and not body.freeze:
-		body.freeze = true
-
-	_draw_look()
-	_draw_rope()
-
-
-## The mirror's velocity, kept as the node's `mirror_velocity` meta for whoever stands on it
-## ([method PlaylotPlayer._ride_prop]). A mirror is frozen and moved by writing its
-## position, so its own `linear_velocity` is zero, and a client's rider would otherwise stand
-## still on a moving deck and be pulled along only by the server's corrections: one a
-## snapshot, measured.
-##
-## [b]From the server's positions and the ticks they were taken on, never from a clock.[/b]
-## It was the drawn position over `Time.get_ticks_usec()` between draws, and the rider feeds
-## it into a PREDICTED tick, so the prediction depended on how far apart in wall time two
-## frames happened to land: `headless_net`'s moving deck cost 7 to 12 corrections on an idle
-## machine and up to 16 under load, against a limit of 12, for identical ticks. The baseline
-## (what the server last sent, not the interpolator's blend the property holds between
-## snapshots) at two snapshot ticks is the server's own motion, the same on every machine.
-func _note_velocity(tick: int) -> void:
-	if prop == null or not is_instance_valid(prop):
-		return
-	if identity != null and identity.is_authoritative:
-		return
-	var sent: Variant = received_values().get(&"net_position")
-	if not (sent is Vector3):
-		return
-	var at := sent as Vector3
-	var seconds := float(tick_seconds_fn.call()) if tick_seconds_fn.is_valid() else 0.0
-	if _sent_tick >= 0 and tick > _sent_tick and seconds > 0.0:
-		prop.set_meta(&"mirror_velocity", (at - _sent_position) / (float(tick - _sent_tick) * seconds))
-	_sent_tick = tick
-	_sent_position = at
-
-
-## `func() -> float`: seconds per server tick, for [method _note_velocity]. Set by a client's
+## `func() -> float`: seconds per server tick, for the `mirror_velocity` meta gs-sim keeps on the node, which whoever
+## stands on the mirror moves with (from two snapshots, never a clock). Set by a client's
 ## bridge on every mirror; unset, a mirror reports no velocity.
 var tick_seconds_fn: Callable = Callable()
 
@@ -209,65 +107,39 @@ var _sent_tick: int = -1
 var _sent_position: Vector3 = Vector3.ZERO
 
 
-## The resize and the paint, applied to the mirror only when they changed: a resize
-## rebuilds the shape and the mesh, which is not a thing to do every frame.
-func _draw_look() -> void:
-	if not is_equal_approx(net_scale, _applied_scale) and prop.has_method("set_size_scale"):
-		_applied_scale = float(prop.call("set_size_scale", net_scale))
-
-	if net_tint != _applied_tint and prop.has_method("set_tint"):
-		_applied_tint = net_tint
-		prop.call("set_tint", Color.hex(net_tint) if net_tint != 0 else Color(0, 0, 0, 0))
-
-
-func _draw_rope() -> void:
-	for i in ROPE_FIELDS.size():
-		_draw_rope_slot(i)
-
-
-func _draw_rope_slot(i: int) -> void:
-	var peer := int(get(ROPE_PEER[i]))
-	var view: RopeView = _rope_views[i]
-
-	if peer < 0:
-		if view != null:
-			view.queue_free()
-			_rope_views[i] = null
-		return
-
-	if view == null:
-		view = RopeView.new()
-		prop.add_child(view)
-		_rope_views[i] = view
-
-	var a: Vector3 = get(ROPE_A[i])
-	var b: Vector3 = get(ROPE_B[i])
-	var length := float(get(ROPE_LENGTH[i]))
-
-	if peer > 0:
-		# Null while the peer's mirror is not built yet: [method peer_arrived] hands it over then.
-		var other: Variant = mirror_of.call(peer) if mirror_of.is_valid() else null
-		var node: Node3D = other as Node3D if other is Node3D and is_instance_valid(other) else null
-		view.follow(prop, a, node, b, length)
-		return
-
-	view.set_process(false)
-	view.draw_between(prop.to_global(a), b, length)
-
-
-## A client built the mirror for [param net_id]: draw every rope of this prop's that ties to it.
-## Told by the bridge, because gs-net skips [method _net_state_applied] while a snapshot changes
-## none of this prop's values, so a rope replicated before its peer arrived was never drawn.
-func peer_arrived(net_id: int) -> void:
-	for i in ROPE_PEER.size():
-		if int(get(ROPE_PEER[i])) == net_id:
-			_draw_rope_slot(i)
-
-
 ## How many ropes this mirror draws. For a check.
 func ropes_drawn() -> int:
 	var drawn := 0
-	for view: RopeView in _rope_views:
-		if view != null and view.drawn:
+	for view: Object in _rope_views:
+		if view != null and bool(view.get(&"drawn")):
 			drawn += 1
 	return drawn
+
+
+## `GSSimBodyMirror`: reads every body into its behaviour before a snapshot and draws a client's from it. Null
+## without a gs-sim that has it.
+static var _mirror: Object = null
+
+
+static func mirror() -> Object:
+	if _mirror == null and ClassDB.class_exists(&"GSSimBodyMirror"):
+		_mirror = ClassDB.instantiate(&"GSSimBodyMirror")
+
+	return _mirror
+
+
+## Names what gs-sim does for this script: where the body is and how it is drawn. A script that extends it and has a
+## `pull` or a `_draw` of its own keeps it.
+func _mirrored_as(shape: StringName, stock: String) -> void:
+	var native := mirror()
+
+	if native != null:
+		native.call(&"bind", self, stock, shape)  # perf-lint: allow dynamic_call once per body
+
+
+## Reads one body now, for its announcement; the bridge reads all of them every tick.
+static func pull_now(behaviour: GSNetBehaviour) -> void:
+	var native := mirror()
+
+	if native != null:
+		native.call(&"pull", behaviour)  # perf-lint: allow dynamic_call once per spawn

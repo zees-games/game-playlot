@@ -14,6 +14,7 @@ const PlaylotPickup := preload("playlot_pickup.gd")
 const PlaylotConstraints := preload("playlot_constraints.gd")
 const PlaylotNpcWorld := preload("playlot_npc_world.gd")
 const PlaylotNativeTick := preload("playlot_native_tick.gd")
+const PlaylotRows := preload("playlot_rows.gd")
 const PlaylotProjectiles := preload("playlot_projectiles.gd")
 const PlaylotMap := preload("playlot_map.gd")
 const PlaylotPlayer := preload("playlot_player.gd")
@@ -379,11 +380,14 @@ var panes_break: bool = true
 
 ## The movers that were fast as the last tick left them: what a body was doing BEFORE the
 ## contact that stopped it, which is the speed it hit the pane at. Swept against the panes by
-## gs-props (natively through gs-sim when loaded; `props_native_panes`).
+## gs-props in gs-sim.
 var _pane_hits := GSPropPaneImpacts.new()
 
 ## Which props, players, debris and doors have work this tick, from GameSpice Sim when it is there.
 var _tick_native := PlaylotNativeTick.new()
+
+## The players' movement, everybody in one native loop.
+var player_rows := PlaylotRows.new(self)
 
 
 ## Who a map's own props belong to. Not a player id (one is `u<n>`), so no player's limits,
@@ -409,8 +413,6 @@ var hazard_hurt: Callable = Callable()
 ## The current map's liquid volumes, `[{box: AABB, material, index}]`, from a document map.
 var liquids: Array = []
 
-## Prop instance id -> seconds it has been inside a burning liquid. See [method _liquid_tick].
-var _melting: Dictionary = {}
 
 ## Seconds a prop lasts in lava before it is gone.
 const MELT_SECONDS := 1.0

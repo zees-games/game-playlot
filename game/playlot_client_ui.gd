@@ -1,6 +1,9 @@
 extends "playlot_client_profiles.gd"
 
 
+static var _who: RefCounted = GSNativeHooks.make(&"GSSimSides", "the camera fades no other player's body")
+
+
 ## Shows the arms only while downed in first person, and drives them at the player's speed.
 ## The bracelet worn on the view arms this frame, or null.
 func _worn_device() -> Node3D:
@@ -777,14 +780,7 @@ func _guard_rig() -> void:
 
 ## Everybody but this player, for the camera fades.
 func _other_players() -> Array:
-	var out: Array = []
-	if playlot == null:
-		return out
-	for id in playlot.players:
-		var other: Node3D = playlot.players[id]
-		if other != player and is_instance_valid(other):
-			out.append(other)
-	return out
+	return _who.others(playlot.players, player) if playlot != null and _who != null else []
 
 
 ## Solo: [param id] now. A client does not change the map when connected: one client loading

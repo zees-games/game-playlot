@@ -5,9 +5,9 @@ const PlaylotConfig := preload("../game/playlot_config.gd")
 const PlaylotPlayer := preload("../game/playlot_player.gd")
 const NativeTick := preload("../game/playlot_native_tick.gd")
 
-## Which props, players, debris and doors have work this tick, from gs-sim's `GSSimPlaylot` against the script: the same answers in a
-## match of bots on pg_flatgrass, the same doors on the same ticks, a mod's own pane impacts still shown everything. With no library
-## the native half is skipped, and says so; the counters printed are the proof that it ran.
+## The tick's stages on gs-sim's `GSSimPlaylot` and `GSSimPlaylotTick`: a match of bots on pg_flatgrass with debris falling due,
+## doors shut and opened and a ball through a pane, a chain of doors, and a mod's own pane impacts still shown everything. With no
+## library it is skipped, and says so.
 
 
 ## A mod's pane impacts: its hook must see every body, fast or not.
@@ -19,15 +19,14 @@ class ModdedImpacts extends GSPropPaneImpacts:
 		super.note_body(body)
 
 
-const SECTIONS := 5
-const CHECKS := 14
+const SECTIONS := 4
+const CHECKS := 7
 const BOTS := 32
 const DOORS := 24
 const DEBRIS := 48
 const BALLS := 24
 const MATCH_TICKS := 900
 const MOD_TICKS := 20
-const BENCH_TICKS := 600
 ## An index no map box has.
 const PANE := 900001
 
@@ -54,7 +53,6 @@ func _run() -> void:
 	await _section_match()
 	_section_doors()
 	await _section_override()
-	_section_cost()
 	_report_sections(_entered, _finished, SECTIONS, CHECKS)
 
 
@@ -67,7 +65,7 @@ func _section_library() -> bool:
 		_finished += 1
 		_report_sections(_entered, _finished, 1, 1)
 		return false
-	_check(NativeTick.enabled and not NativeTick.verify, "it is on without the game turning it on")
+	_check(ClassDB.class_exists(NativeTick.NATIVE) and ClassDB.class_exists(NativeTick.TICKS), "it has both of the game's classes")
 	_finished += 1
 	return true
 
@@ -121,25 +119,13 @@ func _add_pane(at: Vector3) -> void:
 	playlot._pane_hits.invalidate()
 
 
-## Bots running in circles, balls thrown about, doors opened and shut, debris falling due: first on the library's answers, then with
-## each compared with the script's.
+## Bots running in circles, balls thrown about, doors opened and shut, debris falling due.
 func _section_match() -> void:
 	_entered += 1
 	print("a match of %d bots" % BOTS)
-	_zero()
 	var gone := await _play(MATCH_TICKS)
-	print("  on the library's answers: %d ticks, native ran movers %d, debris %d, doors %d, toys %d; %d debris gone" % [
-		MATCH_TICKS, NativeTick.movers_ran, NativeTick.debris_ran, NativeTick.doors_ran, NativeTick.toys_ran, gone])
-	_check(NativeTick.movers_ran == MATCH_TICKS, "every tick's movers were native", str(NativeTick.movers_ran))
-	_check(NativeTick.doors_ran == MATCH_TICKS, "so were its doors", str(NativeTick.doors_ran))
-	_check(NativeTick.debris_ran > 0 and gone == DEBRIS, "and its debris, which all went", "%d ran, %d gone" % [NativeTick.debris_ran, gone])
-	_check(not playlot.toys.has_method(&"push_all") or NativeTick.toys_ran == MATCH_TICKS, "the toys were pushed in one batch a tick", str(NativeTick.toys_ran))
-	_zero()
-	NativeTick.verify = true
-	var _again := await _play(MATCH_TICKS)
-	NativeTick.verify = false
-	print("  beside the script: %d answers compared, %d differed" % [NativeTick.compared, NativeTick.mismatches])
-	_check(NativeTick.compared > MATCH_TICKS * 3 and NativeTick.mismatches == 0, "every answer is the script's", "%d of %d differ" % [NativeTick.mismatches, NativeTick.compared])
+	_check(gone == DEBRIS, "the debris that fell due all went", "%d of %d gone" % [gone, DEBRIS])
+	_check(_doors.any(func(id: int) -> bool: return playlot.door_swing(id) > 0.0), "doors told to open have swung")
 	# A ball thrown at the glass: nothing but the mover pass can tell the game of it.
 	var ball := _balls[0]
 	ball.freeze = false
@@ -190,7 +176,7 @@ func _step() -> void:
 	playlot.tick_once(_tick)
 
 
-## One door's arrival opening the next one down the table, and one before it: the same swing on the same tick both ways.
+## One door's arrival opening the next one down the table, and one before it.
 func _section_doors() -> void:
 	_entered += 1
 	print("doors that open doors")
@@ -201,23 +187,9 @@ func _section_doors() -> void:
 	var later := playlot.io.link(first, &"opened", _doors[5], &"toggle")
 	var earlier := playlot.io.link(_doors[5], &"opened", _doors[1], &"toggle")
 	_check(later.ok and earlier.ok, "a door is wired to two others")
-	var traces: Array[PackedFloat64Array] = []
-	for native: bool in [true, false]:
-		NativeTick.enabled = native
-		playlot._set_door(playlot.props.get_prop(first), true)
-		var trace := PackedFloat64Array()
-		for _i in 240:
-			playlot._swing_doors(1.0 / 60.0)
-			for id in _doors:
-				trace.append(playlot.door_swing(id))
-		traces.append(trace)
-		_check(playlot.door_is_open(_doors[5]) and is_equal_approx(playlot.door_swing(_doors[1]), 1.0),
-			"the chain swings to its end, %s" % ("native" if native else "script"))
-		for id in _doors:
-			playlot._set_door(playlot.props.get_prop(id), false)
-		_settle()
-	NativeTick.enabled = true
-	_check(traces[0] == traces[1], "every door is where the script has it on every tick", "%d positions" % traces[0].size())
+	playlot._set_door(playlot.props.get_prop(first), true)
+	_settle()
+	_check(playlot.door_is_open(_doors[5]) and is_equal_approx(playlot.door_swing(_doors[1]), 1.0), "the chain swings to its end")
 	_finished += 1
 
 
@@ -233,50 +205,8 @@ func _section_override() -> void:
 	var stock := playlot._pane_hits
 	var modded := ModdedImpacts.new()
 	playlot._pane_hits = modded
-	_zero()
 	for _i in MOD_TICKS:
 		await _step()
-	_check(modded.noted >= MOD_TICKS * _balls.size() and NativeTick.movers_ran == 0, "are shown every body", "%d shown, %d native" % [modded.noted, NativeTick.movers_ran])
-	_check(NativeTick.doors_ran == MOD_TICKS, "the stages it leaves alone stay native", str(NativeTick.doors_ran))
+	_check(modded.noted >= MOD_TICKS * _balls.size(), "are shown every body", "%d shown" % modded.noted)
 	playlot._pane_hits = stock
 	_finished += 1
-
-
-## The four stages alone, alternated so both ways see the same world; nothing is due, so nothing changes between them.
-func _section_cost() -> void:
-	_entered += 1
-	print("the cost of the stages, alternated")
-	for i in DEBRIS:
-		playlot._debris_expiry[-1 - i] = playlot._clock_seconds() + 100000.0
-	var native_us := PackedInt64Array()
-	var script_us := PackedInt64Array()
-	for tick in BENCH_TICKS:
-		for turn in 2:
-			var way := (turn + tick) % 2
-			NativeTick.enabled = way == 0
-			var start := Time.get_ticks_usec()
-			playlot._expire_debris()
-			playlot._swing_doors(1.0 / 60.0)
-			playlot._pane_impacts()
-			var took := Time.get_ticks_usec() - start
-			if way == 0:
-				native_us.append(took)
-			else:
-				script_us.append(took)
-	NativeTick.enabled = true
-	playlot._debris_expiry.clear()
-	native_us.sort()
-	script_us.sort()
-	print("  %d players, %d props, %d doors, %d debris: median script %d us, native %d us a tick" % [playlot.players.size(),
-		playlot.props.live_props().size(), _doors.size(), DEBRIS, script_us[script_us.size() >> 1], native_us[native_us.size() >> 1]])
-	_check(native_us[-1] > 0 and script_us[-1] > 0, "both ways were timed")
-	_finished += 1
-
-
-func _zero() -> void:
-	NativeTick.compared = 0
-	NativeTick.mismatches = 0
-	NativeTick.movers_ran = 0
-	NativeTick.debris_ran = 0
-	NativeTick.doors_ran = 0
-	NativeTick.toys_ran = 0

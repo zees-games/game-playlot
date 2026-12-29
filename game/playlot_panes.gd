@@ -75,8 +75,7 @@ func _pane_impacts() -> void:
 		_pane_hits.forget()
 		return
 	if _pane_hits.any_fast():
-		for id: StringName in players.keys():
-			_pane_hits.place_walker(id, (players[id] as PlaylotPlayer).controller.state.position)
+		_tick_native.place_walkers(_pane_hits, players)
 	for i in _pane_hits.sweep(panes):
 		var _broke := hurt_pane(_pane_hits.hit_nodes[i], _pane_hits.hit_damage[i], &"")
 	_pane_hits.begin()

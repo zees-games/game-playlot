@@ -243,7 +243,7 @@ func _process(_delta: float) -> void:
 	# After the interpolation, so a remote player's marker is placed where this frame
 	# draws them rather than where the last frame did.
 	_present_beacons(_delta)
-	_present_flashlights(_delta)
+	_present_flashlights()
 
 	# `is_inside_tree`, not just null: a camera whose parent was freed is live but out of the
 	# scene, and writing its transform errors every frame.
@@ -362,7 +362,7 @@ func _present_splashes() -> void:
 	_wet = now
 
 
-## The splash check in one library call. False when the script has to make it.
+## The splash check in one library call. False for a client with its own splash hooks, which the script walk calls.
 # native-twin: GSSimPlaylot.splashes
 func _splash_in_library() -> bool:
 	if _splash_stock < 0:
@@ -375,10 +375,7 @@ func _splash_in_library() -> bool:
 	if _splash_native == null:
 		_splash_native = _NativeTick.new()
 	var nets := bridge._prop_nets if bridge != null else {}
-	var found: Variant = _splash_native.splashes(_wet_boxes, _wet_tops, playlot.players, playlot.props.live_props(), nets)
-	if found == null:
-		return false
-	for at: Vector3 in found:
+	for at in _splash_native.splashes(_wet_boxes, _wet_tops, playlot.players, playlot.props.live_props(), nets):
 		presentation.on_splash(at)
 	return true
 

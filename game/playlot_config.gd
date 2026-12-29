@@ -286,9 +286,6 @@ extends GSConfig
 
 @export_group("Server")
 
-## The server's movement ticks go through gs-player-controller's roster walk, in gs-sim; off is each controller's own tick.
-@export var native_walk: bool = true
-
 ## Player slots. Read when the roster is built, so a change takes a restart.
 @export_range(1, 4095, 1, "or_greater") var max_players: int = 32
 

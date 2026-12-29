@@ -10,7 +10,7 @@ This game is the only place gs-player-controller, gs-map, gs-props, gs-npc and g
 2. the NPC candidate list is rebuilt once, then the NPC world and every entity tick (see [sandbox.md](sandbox.md#perception-is-gs-npcs-being-a-prop-is-still-gs-props))
 3. every player: sample (if local), then `controller.simulate_tick` (`PlaylotPlayer.simulate`)
 4. pickup, projectiles, debris, doors, liquids, pane impacts
-5. `Playlot._carry_riders` copies each rider's seat position into `controller.state.position` (a run timer, the NPC list, the HUD and `PlaylotPlayerNet` all read it, and nothing else writes it while seated)
+5. `GSSimPlaylotTick.carry_riders` copies each rider's seat position into `controller.state.position` (a run timer, the NPC list, the HUD and `PlaylotPlayerNet` all read it, and nothing else writes it while seated)
 6. the run timer, if a server has one (`Playlot.run_timer.tick`), with the position the move **just produced**
 
 **A run timer must come after the move.** The timer works out whether the player crossed a line during this tick from where they were and where they now are; ticking it first shifts every run by exactly one tick, and by a different amount at each tick rate, which is the tick-rate dependence gs-timer's sub-tick fractions exist to remove. It is also the shape a gs-net bridge and a dedicated server use.
@@ -29,7 +29,7 @@ A style rebuilds the tunables from the controller's base copy, so anything writt
 
 ## After the move: `post_move_fn`
 
-`PlaylotPlayer._on_simulated` calls `post_move_fn` (unset by default) on every simulated tick, a prediction replay's included, after the move and before toys and riding. It is the one place an addon can change where the player ends up on the same tick on every end; `game/hooks/pg_timer` uses it for the timer's zone effects (prespeed clamp, speed limit, PUSH, GRAVITY), read at the state's own position. A signal would put it a tick late.
+`GSSimPlaylotTick.after_move` (`PlaylotPlayer._on_simulated` for a subclass) calls `post_move_fn` (unset by default) on every simulated tick, a prediction replay's included, after the move and before toys and riding. It is the one place an addon can change where the player ends up on the same tick on every end; `game/hooks/pg_timer` uses it for the timer's zone effects (prespeed clamp, speed limit, PUSH, GRAVITY), read at the state's own position. A signal would put it a tick late.
 
 ## Teleport and the spawn yaw
 

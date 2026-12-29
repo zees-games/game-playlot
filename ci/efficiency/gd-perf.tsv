@@ -454,9 +454,6 @@ game/playlot_builds.gd::validate::dynamic_call	2
 game/playlot_builds.gd::validate::string_build	7
 game/playlot_character.gd::_figure::node_lookup	1
 game/playlot_character.gd::_model_def::alloc	1
-game/playlot_character.gd::move_person::dynamic_call	1
-game/playlot_character.gd::move_person::node_lookup	1
-game/playlot_character.gd::move_person::untyped_array	1
 game/playlot_client.gd::_add_dependency_maps::dynamic_call	1
 game/playlot_client.gd::_add_dependency_maps::string_build	1
 game/playlot_client.gd::_connect_bridge_notices::alloc	1
@@ -818,10 +815,7 @@ game/playlot_platform.gd::avatar_schema::alloc	10
 game/playlot_platform.gd::avatar_schema::untyped_array	1
 game/playlot_platform.gd::key_for_session::dynamic_call	2
 game/playlot_platform.gd::key_for_session::string_build	3
-game/playlot_player.gd::_launch_from_toy::dynamic_call	1
-game/playlot_player.gd::_ride_prop::dynamic_call	2
 game/playlot_player.gd::describe::untyped_array	1
-game/playlot_player_base.gd::_hold_kind_now::dynamic_call	2
 game/playlot_player_base.gd::class_base_tunables::alloc	1
 game/playlot_player_base.gd::drive_character::alloc	1
 game/playlot_player_base.gd::set_view_mode::alloc	1
@@ -919,8 +913,6 @@ game/playlot_progress.gd::end::alloc	1
 game/playlot_projectiles.gd::<members>::untyped_array	3
 game/playlot_projectiles.gd::_apply::dynamic_call	1
 game/playlot_projectiles.gd::_apply::untyped_array	1
-game/playlot_projectiles.gd::_cast::alloc	3
-game/playlot_projectiles.gd::_cast::untyped_array	1
 game/playlot_projectiles.gd::_detonate::alloc	1
 game/playlot_projectiles.gd::_detonate::dynamic_call	6
 game/playlot_projectiles.gd::_detonate::singleton_lookup	1
@@ -1089,12 +1081,8 @@ game/playlot_spectate.gd::set_fighting::alloc	1
 game/playlot_spectate.gd::target_of::alloc	1
 game/playlot_tick.gd::<members>::untyped_array	1
 game/playlot_tick.gd::_apply_body_mask::dynamic_call	1
-game/playlot_tick.gd::_float_props::dynamic_call	1
-game/playlot_tick.gd::_float_props::singleton_lookup	1
-game/playlot_tick.gd::_half_height_of::dynamic_call	1
 game/playlot_tick.gd::_liquid_tick::dynamic_call	1
 game/playlot_tick.gd::_physics_process::alloc	1
-game/playlot_tick.gd::_simulate_players::dynamic_call	1
 game/playlot_tick.gd::_simulate_tick::dynamic_call	1
 game/playlot_tick.gd::_swing_doors::untyped_array	1
 game/playlot_tick.gd::_volume_of::dynamic_call	1
@@ -1132,9 +1120,6 @@ game/playlot_view_grip.gd::add_poses::alloc	1
 game/playlot_view_grip.gd::add_poses::dynamic_call	1
 game/playlot_vote.gd::_is_admin::dynamic_call	1
 game/playlot_vote.gd::submit::alloc	2
-game/playlot_waves.gd::_candidates::alloc	2
-game/playlot_waves.gd::_candidates::string_build	1
-game/playlot_waves.gd::_candidates::untyped_array	2
 game/playlot_waves.gd::_learn::alloc	1
 game/playlot_waves.gd::_learn::untyped_array	1
 game/playlot_waves.gd::_seed_spawn_points::alloc	1

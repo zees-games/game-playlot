@@ -205,41 +205,6 @@ func body() -> Node3D:
 	return _parts if _parts != null and is_instance_valid(_parts) else null
 
 
-## Tells the person how the player moves this frame (`speed`, `vertical`, `on_floor`, `crouched`, `aim`)
-## and advances its clip, or queues it on [param batch]. [param motion] is written to and kept.
-# hot-script: scene glue per person, the clip itself is posed by the native batch
-func move_person(motion: Dictionary, batch: GSHumanoidFigureBatch = null) -> void:
-	var person := _parts.get_node_or_null(^"Figure") as GSHumanoidFigure if _parts != null else null
-	if person == null:
-		return
-	var delta: float
-	if GSAddonApi.build_level("gs_player_char") >= 11:
-		# Game time, as the body moves: a wall-clock step skated the feet in slow motion.
-		delta = person.frame_delta()
-	else:
-		var now := Time.get_ticks_usec()
-		delta = 0.0 if _moved_usec < 0 else clampf((now - _moved_usec) / 1e6, 0.0, 0.1)
-		_moved_usec = now
-	var wanted := motion
-	if _seated_pose:
-		# The made sitting pose: thighs along the cushion, shins hanging, whatever the car's speed.
-		wanted["seated"] = true
-		wanted["crouched"] = false
-		wanted["on_floor"] = true
-		wanted["speed"] = 0.0
-	else:
-		wanted["seated"] = false
-	person.set_motion(wanted)
-	var speed := float(wanted.get("speed", 0.0))
-	if batch != null:
-		batch.add(person, speed, delta)
-	else:
-		person.animate(speed, delta)
-
-
-var _moved_usec: int = -1
-
-
 func is_seated_pose() -> bool:
 	return _seated_pose
 
@@ -261,7 +226,7 @@ func _apply_pose() -> void:
 		var standing_y := float(node.get_meta(&"standing_y"))
 
 		if node.name == &"Figure":
-			# Seated plays the person's made sitting pose (`seated`, [method move_person]), whose
+			# Seated plays the person's made sitting pose (`seated`, GSSimPlaylotFaces), whose
 			# thighs are `seat_height()` over its origin: this node's origin is the seat, so the
 			# figure goes that far under it. Drawn as a crouch lowered by half the legs before,
 			# a rider was somebody squatting over the cushion.
@@ -287,14 +252,6 @@ func set_shown(shown: bool) -> void:
 		return
 	rig.visible = true
 	figure.first_person = GSHumanoidOwnView.THIRD if shown else GSHumanoidOwnView.LEGS
-
-
-## What the hand holds, [enum GSHumanoidFigure.Hold]: a gun draws the figure's held-gun arms. Once a frame
-## from the player's `face_body`; a capsule body has no arms and ignores it.
-func set_hold(kind: int) -> void:
-	var figure := _figure()
-	if figure != null and figure.hold != kind:
-		figure.set_hold(kind)
 
 
 ## The figure the body is drawn with, null before it is built. For what hangs off a hand.
