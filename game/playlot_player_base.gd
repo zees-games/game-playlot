@@ -131,6 +131,8 @@ var zee_world: Node3D = null
 
 ## The weapon [method _look_up_hold] last looked up, and the arms it is held with.
 var _hold_id: StringName = &"-"
+## This player alone, id to itself, for the roster calls asked about one: filled in place, never built a frame.
+var _alone: Dictionary[StringName, Node] = {}
 var _hold_kind: int = GSHumanoidFigure.Hold.NONE
 
 ## Whether this player is in a vehicle, and so is not walking.
@@ -305,7 +307,8 @@ func refresh_body() -> void:
 ## only its own, so a remote player's body kept whatever way it faced when it was built and
 ## slid across the floor sideways.
 func face_body(_batch: GSHumanoidFigureBatch = null) -> void:
-	var _shown := PlaylotFaces.present({player_id: self}, true)
+	_alone[player_id] = self
+	var _shown := PlaylotFaces.present(_alone, true)
 
 
 ## The arms [param id] is held with, once a weapon: a gun's, a blade's, or none for a thrown one. Read by the frame's
@@ -316,8 +319,8 @@ func _look_up_hold(id: StringName) -> void:
 	if not PlaylotZee.is_world_model(zee_world):
 		return
 	var art := PlaylotZee.Art.art_for(id)
-	var pose: StringName = art.get(&"pose") if art != null else &""
-	if pose == &"" or not bool(art.call(&"has_model")) or pose == PlaylotZee.POSE_THROWN:
+	var pose: StringName = art.pose if art != null else &""
+	if pose == &"" or not bool(art.has_model()) or pose == PlaylotZee.POSE_THROWN:
 		return
 	_hold_kind = GSHumanoidFigure.Hold.MELEE if pose == PlaylotZee.POSE_MELEE else GSHumanoidFigure.Hold.GUN
 

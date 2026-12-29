@@ -111,7 +111,7 @@ var _sent_position: Vector3 = Vector3.ZERO
 func ropes_drawn() -> int:
 	var drawn := 0
 	for view: Object in _rope_views:
-		if view != null and bool(view.get(&"drawn")):
+		if view != null and bool(view.drawn):
 			drawn += 1
 	return drawn
 

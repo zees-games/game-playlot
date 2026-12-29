@@ -247,7 +247,8 @@ func pending_command() -> GSFpsCommand:
 ## on the local player and the interpolated one on a remote player, both written into
 ## `controller.state` once a frame.
 func present_beacon(delta: float, local_view: bool) -> bool:
-	return not PlaylotFaces.beacons({player_id: self}, self if local_view else null, delta, true).is_empty()
+	_alone[player_id] = self
+	return not PlaylotFaces.beacons(_alone, self if local_view else null, delta, true).is_empty()
 
 
 ## Builds [member beacon_marker], once, the first frame this player is beaconed.

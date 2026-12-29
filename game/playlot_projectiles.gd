@@ -136,6 +136,8 @@ var _gravity: float = 9.8
 var _flashes: Array[Flash] = []
 ## gs-sim's `GSSimPlaylotFlight`, which flies everything. Required: there is no script twin.
 var _native: Object = null
+## The flights [method _apply_flight] is working through, taken before any leaves [member _live].
+var _due: Array[Flying] = []
 ## The detonation flashes' spheres, reused through gs-fx's mesh pool (`cl_fx_pool`). Built on the first flash.
 var _flash_pool: GSFxMeshPool = null
 ## Each pooled sphere's own material: its alpha is that flash's fade.
@@ -322,12 +324,12 @@ func tick(delta: float) -> void:
 ## What the flight left to the script: `index * 4` + 0 to detonate, 1 for one lost by a client (the DETONATE went with a
 ## connection), 2 to announce the danger.
 func _apply_flight(events: PackedInt32Array) -> void:
-	var rows: Array[Flying] = []
+	_due.clear()
 	for event in events:
-		rows.append(_live[event >> 2])
+		_due.append(_live[event >> 2])
 
 	for at in events.size():
-		var f := rows[at]
+		var f := _due[at]
 		match events[at] & 3:
 			0:
 				_detonate(f, f.position)
@@ -343,7 +345,7 @@ func _apply_flight(events: PackedInt32Array) -> void:
 func _expire_predicted(rate: int) -> void:
 	if _predicted.is_empty():
 		return
-	var gone: PackedInt32Array = _native.call(&"stale", _predicted, _live, rate * 2)
+	var gone: PackedInt32Array = _native.stale(_predicted, _live, rate * 2)
 	for at in gone:
 		var p := _predicted[at]
 		_undraw(p)
@@ -632,7 +634,7 @@ func _flash(at: Vector3, radius: float) -> void:
 func _age_flashes(delta: float) -> void:
 	if _native == null or _flashes.is_empty():
 		return
-	var over: PackedInt32Array = _native.call(&"age_flashes", _flashes, delta, FLASH_SECONDS)
+	var over: PackedInt32Array = _native.age_flashes(_flashes, delta, FLASH_SECONDS)
 	for at in over:
 		_retire(_flashes[at])
 		_flashes.remove_at(at)

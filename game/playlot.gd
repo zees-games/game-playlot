@@ -329,30 +329,7 @@ func add_player(id: StringName, display_name: String, p_record_key: StringName =
 
 	var _styled := player.set_style(movement_styles[&"normal"])
 
-	player.phys_gun = GSPhysGun.new()
-	player.phys_gun.spawner = props
-	player.phys_gun.wielder = id
-
-		# A held prop, a frozen prop and a loose one are three rows in the layout: `sandbox_3d` carries `held_prop` and `frozen_prop`
-		# for this. Without gs-props' three signals a layer could only be set at spawn, and a carried crate collided with its carrier.
-	player.phys_gun.grabbed.connect(
-		func(prop: GSPropInstance, who: StringName) -> void:
-			reclassify_prop(prop.node, false, true)
-			held_changed.emit(who, prop, true)
-	)
-	player.phys_gun.released.connect(
-		func(prop: GSPropInstance, who: StringName) -> void:
-			reclassify_prop(prop.node, prop.frozen, false)
-			held_changed.emit(who, prop, false)
-	)
-	player.phys_gun.freeze_changed.connect(
-		func(prop: GSPropInstance, frozen: bool) -> void:
-			reclassify_prop(prop.node, frozen, prop.held_by != &"")
-	)
-
-	player.grav_gun = GSGravGun.new()
-	player.grav_gun.spawner = props
-	player.grav_gun.wielder = id
+	_give_guns(player, id)
 
 	# The layout's player mask rather than the magic 1. With props, entities and
 	# vehicles on their own layers, a mask of 1 is a player who walks through all three.
@@ -404,6 +381,34 @@ func add_player(id: StringName, display_name: String, p_record_key: StringName =
 	player_added.emit(id)
 
 	return player
+
+
+## The physics and gravity guns a new player carries.
+func _give_guns(player: PlaylotPlayer, id: StringName) -> void:
+	player.phys_gun = GSPhysGun.new()
+	player.phys_gun.spawner = props
+	player.phys_gun.wielder = id
+
+		# A held prop, a frozen prop and a loose one are three rows in the layout: `sandbox_3d` carries `held_prop` and `frozen_prop`
+		# for this. Without gs-props' three signals a layer could only be set at spawn, and a carried crate collided with its carrier.
+	player.phys_gun.grabbed.connect(
+		func(prop: GSPropInstance, who: StringName) -> void:
+			reclassify_prop(prop.node, false, true)
+			held_changed.emit(who, prop, true)
+	)
+	player.phys_gun.released.connect(
+		func(prop: GSPropInstance, who: StringName) -> void:
+			reclassify_prop(prop.node, prop.frozen, false)
+			held_changed.emit(who, prop, false)
+	)
+	player.phys_gun.freeze_changed.connect(
+		func(prop: GSPropInstance, frozen: bool) -> void:
+			reclassify_prop(prop.node, frozen, prop.held_by != &"")
+	)
+
+	player.grav_gun = GSGravGun.new()
+	player.grav_gun.spawner = props
+	player.grav_gun.wielder = id
 
 
 func remove_player(id: StringName) -> void:

@@ -107,6 +107,7 @@ const ADOPTS: Array[Array] = [
 	["flashlight", "copy", "net_flashlight"],
 ]
 
+static var _no_extras: Array[Variant] = []
 static var _shared_work: RefCounted = null
 static var _shared_wire: RefCounted = null
 
@@ -123,7 +124,7 @@ static func _player_work() -> RefCounted:
 
 		if native != null and work != null and _wire() != null:
 			native.seats(_wire())
-			work.setup(INPUTS, [], &"step_controller", true, false, false)
+			work.setup(INPUTS, _no_extras, &"step_controller", true, false, false)
 			work.step_by(native, &"simulate", GSFpsNetSync)
 			_shared_work = work
 

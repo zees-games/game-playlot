@@ -49,7 +49,7 @@ var _names: Array = []  # perf-lint: allow untyped_array compared by identity by
 const PLAYER_PREFIX := "p:"
 
 ## The players as the wave NPCs see them, refilled every tick.
-var _candidate_rows: Array = []
+var _candidate_rows: Array[Variant] = []
 
 ## How far a shot is heard by a wave NPC of alertness 1, in metres.
 const GUNFIRE_RADIUS := 30.0
