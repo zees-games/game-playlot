@@ -29,6 +29,7 @@ var _owners: Array[StringName] = []
 var senses: GSNpcSenses = null
 ## Smoke clouds up: `{id, left}`, the blocker's id in [member senses] and its seconds to go.
 var _blockers: Array[Dictionary] = []
+static var _ages: RefCounted = GSNativeHooks.make(&"GSSimPlaylotHeld", "smoke and fire do not end")
 ## What the last [method detonate] left, for the wire: `{fx, seconds}` or empty.
 var _last: Dictionary = {}
 
@@ -53,13 +54,11 @@ func detonate(g: GSGrenade, def: GSWeaponDef, owner_id: StringName, radius: floa
 	return _last
 
 
+# native-twin: GSSimPlaylotHeld.age_zones
 func tick(delta: float) -> void:
 	zones.tick(delta)
-	_age_blockers(delta)
-	for i in range(_regions.size() - 1, -1, -1):
-		_regions[i]["left"] = float(_regions[i]["left"]) - delta
-		if float(_regions[i]["left"]) <= 0.0:
-			_regions.remove_at(i)
+	if _ages != null:
+		_ages.age_zones(self, delta)
 
 
 func clear() -> void:
@@ -104,17 +103,6 @@ func _block_sight(at: Vector3, radius: float, seconds: float) -> void:
 
 	# Until removed (seconds 0): the senses' own clock is only set when an NPC decides.
 	_blockers.append({"id": senses.add_sight_blocker(at + Vector3(0.0, 1.0, 0.0), radius), "left": seconds})
-
-
-func _age_blockers(delta: float) -> void:
-	for i in range(_blockers.size() - 1, -1, -1):
-		_blockers[i]["left"] = float(_blockers[i]["left"]) - delta
-
-		if float(_blockers[i]["left"]) <= 0.0:
-			if senses != null:
-				senses.remove_sight_blocker(int(_blockers[i]["id"]))
-
-			_blockers.remove_at(i)
 
 
 func _drop_blockers() -> void:

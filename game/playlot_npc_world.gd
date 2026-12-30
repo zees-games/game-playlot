@@ -33,18 +33,10 @@ func candidate_position(id: StringName, fallback: Vector3 = Vector3.ZERO) -> Vec
 
 ## Every armed NPC as a gs-npc instance, for gs-npc-ai's [GSNpcAiCrowd]: asked once a tick (when
 ## [method now] moves). Refills one array in place, so the tick allocates nothing; callers only read it.
+# native-twin: GSSimPlaylotHeld.fill_npcs
 func all_npcs() -> Array[GSNpcInstance]:
-	_all.clear()
-
-	for entry: Variant in _armed_list():
-		if not is_instance_valid(entry):
-			continue
-
-		var entity := entry as PlaylotEntity
-
-		if entity != null and entity.npc != null:
-			_all.append(entity.npc)
-
+	if _lists != null:
+		_lists.fill_npcs(_armed_list(), _all)
 	return _all
 
 
@@ -57,6 +49,7 @@ func _armed_list() -> Array:  # perf-lint: allow untyped_array the game's own ar
 
 
 var _all: Array[GSNpcInstance] = []
+static var _lists: RefCounted = GSNativeHooks.make(&"GSSimPlaylotHeld", "armed creatures do not think")
 var _armed: Array = []  # perf-lint: allow untyped_array the game's own armed_npcs, untyped there
 var _armed_of: Node = null
 

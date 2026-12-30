@@ -54,6 +54,7 @@ var reach: float = 12.0
 
 ## holder id -> { target, distance, velocity }
 var _holds: Dictionary = {}
+static var _carrier: RefCounted = GSNativeHooks.make(&"GSSimPlaylotHeld", "a held player is not carried")
 
 ## target id -> holder id
 var _holder_of: Dictionary = {}
@@ -195,35 +196,10 @@ func push(holder_id: StringName, amount: float) -> void:
 		hold["distance"] = clampf(float(hold["distance"]) + amount, min_distance, reach)
 
 
-## Once a tick, after the holders have moved: carries every held player toward the point
-## in front of their holder.
+# native-twin: GSSimPlaylotHeld.carry
 func tick(players: Dictionary, step: float) -> void:
-	if _holds.is_empty() or step <= 0.0:
-		return
-
-	for holder_id in _holds.keys():
-		var holder: PlaylotPlayer = players.get(holder_id)
-		var hold: Dictionary = _holds[holder_id]
-		var target: PlaylotPlayer = players.get(hold["target"])
-
-		if holder == null or target == null or not is_instance_valid(holder) \
-				or not is_instance_valid(target) or holder.riding:
-			release(players, holder_id, false)
-			continue
-
-		var goal := holder.eye_position() + holder.aim_direction() * float(hold["distance"])
-		var offset := goal - _centre(target)
-		var velocity := (offset * stiffness).limit_length(max_speed)
-
-		var before := target.global_position
-		if target.is_inside_tree():
-			target.move_and_collide(velocity * step)
-		else:
-			target.global_position += velocity * step
-
-		var moved := target.global_position - before
-		hold["velocity"] = moved / step
-		target.adopt_ride(target.global_position, hold["velocity"])
+	if _carrier != null and not _holds.is_empty():
+		_carrier.carry(self, players, step)
 
 
 ## Lets go of whoever [param holder_id] holds. [param throw] keeps the beam's velocity.
