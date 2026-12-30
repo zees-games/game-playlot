@@ -5,10 +5,6 @@ extends Node3D
 
 const PlaylotMultitool := preload("playlot_multitool.gd")
 
-## How long each mode's burst lasts, seconds.
-const LIFE := {&"phys": 0.16, &"grav": 0.26, &"impulse": 0.36, &"spawn": 0.32, &"remover": 0.24, &"toolgun": 0.14}
-## How far each mode's burst reaches, metres.
-const REACH := {&"phys": 0.9, &"grav": 1.6, &"impulse": 2.4, &"spawn": 2.0, &"remover": 5.0, &"toolgun": 8.0}
 const HOLD_LINGER := 0.12
 
 ## The emitter's mouth: every burst and the hold ring follow it, read after the client's frame placed it.
@@ -26,6 +22,8 @@ var _hold := 0.0
 var _hold_at := Transform3D.IDENTITY
 var _spin := 0.0
 var _last_fired: StringName = &""
+## Places, sizes and fades the parts each frame, in gs-sim.
+var _frame: RefCounted = GSNativeHooks.make(&"GSSimPlaylotEffects", "nothing leaves the multi-tool")
 
 
 func _init() -> void:
@@ -77,85 +75,10 @@ func describe() -> Dictionary:
 	return {"fired": _last_fired, "bursting": _tracer.visible or _orb.visible or _rings[0].visible, "holding": _hold_ring.visible}
 
 
+# native-twin: GSSimPlaylotEffects.frame
 func _process(delta: float) -> void:
-	tick(delta)
-
-
-func tick(delta: float) -> void:
-	if muzzle != null and is_instance_valid(muzzle) and muzzle.is_inside_tree():
-		_from = muzzle.global_position
-		_hold_at.origin = _from
-	_age += delta
-	_spin += delta * 9.0
-	_hold = maxf(0.0, _hold - delta)
-	_hold_ring.visible = _hold > 0.0
-	if _hold_ring.visible:
-		var pulse := 0.022 + 0.004 * sin(_spin * 2.0)
-		_hold_ring.global_transform = Transform3D(_hold_at.basis * Basis(Vector3.BACK, _spin) * _flat(pulse), _hold_at.origin)
-		_fade(_hold_ring, 0.75)
-	var life: float = LIFE.get(_mode, 0.2)
-	var t := _age / life
-	var on := t < 1.0
-	for part in [_rings[0], _rings[1], _tracer, _orb]:
-		part.visible = false
-	if not on:
-		return
-	var reach: float = REACH.get(_mode, 1.0)
-	var out := 1.0 - pow(1.0 - t, 2.0)
-	var fade := 1.0 - t
-	match _mode:
-		&"phys":
-			_line(0.9 * reach * out, 0.004, fade)
-			_ball(_from, 0.018 + 0.012 * out, fade)
-		&"grav":
-			_ring(_rings[0], reach * out, 0.04 + 0.3 * out, fade)
-			_ball(_from, 0.03 * (1.0 - t) + 0.01, fade)
-		&"impulse":
-			_ring(_rings[0], reach * out, 0.06 + 0.7 * out, fade)
-			var late := clampf((t - 0.2) / 0.8, 0.0, 1.0)
-			if late > 0.0:
-				var late_out := 1.0 - pow(1.0 - late, 2.0)
-				_ring(_rings[1], reach * 0.7 * late_out, 0.05 + 0.5 * late_out, 1.0 - late)
-		&"spawn":
-			_ball(_from + _aim * reach * out, 0.02 + 0.08 * out * out, fade)
-			_ring(_rings[0], 0.03, 0.03 + 0.05 * out, fade)
-		&"remover":
-			var wobble := 0.004 * sin(_age * 90.0)
-			_line(reach * minf(1.0, t * 4.0), 0.007 + wobble, fade)
-			_ball(_from, 0.02, fade)
-		_:
-			_line(reach * minf(1.0, t * 6.0), 0.0025, fade)
-			_ball(_from, 0.012, fade)
-
-
-func _line(length: float, radius: float, alpha: float) -> void:
-	if length <= 0.001:
-		return
-	var t := _facing(_from + _aim * (0.5 * length), _aim)
-	# The cylinder runs along Y: turned onto -Z, stretched to length.
-	t.basis = t.basis * Basis(Vector3.RIGHT, PI * 0.5) * Basis.from_scale(Vector3(radius, length, radius))
-	_tracer.global_transform = t
-	_tracer.visible = true
-	_fade(_tracer, alpha)
-
-
-func _ball(at: Vector3, radius: float, alpha: float) -> void:
-	_orb.global_transform = Transform3D(Basis.from_scale(Vector3.ONE * radius), at)
-	_orb.visible = true
-	_fade(_orb, alpha)
-
-
-func _ring(part: MeshInstance3D, along: float, radius: float, alpha: float) -> void:
-	var t := _facing(_from + _aim * along, _aim)
-	t.basis = t.basis * _flat(radius)
-	part.global_transform = t
-	part.visible = true
-	_fade(part, alpha)
-
-
-static func _fade(part: MeshInstance3D, alpha: float) -> void:
-	var material := part.material_override as StandardMaterial3D
-	material.albedo_color.a = clampf(alpha, 0.0, 1.0) * 0.85
+	if _frame != null:
+		_frame.frame(self, delta)
 
 
 ## A transform at [param at] whose -Z is [param direction]; the torus is turned so its hole faces along it.
@@ -163,11 +86,6 @@ static func _facing(at: Vector3, direction: Vector3) -> Transform3D:
 	var forward := direction.normalized() if direction.length_squared() > 0.0 else Vector3.FORWARD
 	var up := Vector3.RIGHT if absf(forward.dot(Vector3.UP)) > 0.99 else Vector3.UP
 	return Transform3D(Basis.looking_at(forward, up), at)
-
-
-## The torus (hole along Y) turned to face -Z at [param radius], its tube half as thick.
-static func _flat(radius: float) -> Basis:
-	return Basis(Vector3.RIGHT, PI * 0.5) * Basis.from_scale(Vector3(radius, radius * 0.5, radius))
 
 
 static func _torus() -> TorusMesh:

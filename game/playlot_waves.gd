@@ -322,6 +322,7 @@ func note_fire(player_id: StringName, origin: Vector3) -> void:
 ## understands.[/b] Its own model is damage plus proximity to a threat; a sandbox with the
 ## arena off has no damage at all, so what is reported is the half that is always true —
 ## how close the nearest wave NPC is. With the arena on, health is real and is used.
+# native-twin: GSSimDirectorStress.gather_report
 func _report_players() -> PackedVector3Array:
 	if _gather == null:
 		_gather = ClassDB.instantiate(&"GSSimDirectorStress")
@@ -330,25 +331,9 @@ func _report_players() -> PackedVector3Array:
 			push_error("playlot: gs-sim's director stress is missing; players are not reported")
 			return PackedVector3Array()
 
-	var found: Array[Variant] = _gather.call(&"gather", game.players, PLAYER_PREFIX, &"", _names)  # perf-lint: allow dynamic_call one call a tick
+	var found: Array[Variant] = _gather.gather_report(director, game.players, PLAYER_PREFIX, _names, health_fn)
 	_names = found[0]
-	var positions: PackedVector3Array = found[1]
-
-	for name: StringName in found[2]:
-		director.forget_player(name)
-
-	var health := PackedFloat64Array()
-	health.resize(positions.size())
-	health.fill(1.0)
-
-	if health_fn.is_valid():
-		var ids: Array[Variant] = found[3]
-
-		for i in ids.size():
-			health[i] = health_fn.call(ids[i])
-
-	director.report_rows(_names, positions, health)
-	return positions
+	return found[1]
 
 
 ## Where a player's health comes from, when there is any.
