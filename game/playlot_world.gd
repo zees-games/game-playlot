@@ -164,7 +164,7 @@ func _build_vehicles() -> void:
 	vehicles.spawn_interval = 0.0
 
 		# The rider node IS carried: a PlaylotPlayer is a Node3D with the camera under it on a client, so parenting it into the seat puts a
-		# rider's view on the vehicle with no camera code here. The controller state is pulled back each tick, see [method _carry_riders].
+		# rider's view on the vehicle with no camera code here. The controller state is pulled back each tick, see [method PlaylotNativeTick.carry_riders].
 	vehicles.ride.carry_rider_nodes = true
 
 		# Layer 1 is the world's, checked rather than left at the addon's default by luck: an exit sweep against the wrong mask
@@ -179,7 +179,7 @@ func _build_vehicles() -> void:
 
 ## Whoever is in a vehicle stops being a player who walks. The controller is turned OFF, not ignored: one still simulating a player
 ## parented into a moving vehicle writes its own answer each tick and the two fight, reading as the vehicle shaking itself apart.
-## [method PlaylotPlayer.set_riding] is the switch; [method _carry_riders] keeps the replicated state honest meanwhile.
+## [method PlaylotPlayer.set_riding] is the switch; [method PlaylotNativeTick.carry_riders] keeps the replicated state honest meanwhile.
 func _on_seated(
 	rider_id: StringName, vehicle: GSVehicleInstance, seat: GSVehicleSeat
 ) -> void:
@@ -239,7 +239,6 @@ func _on_unseated(
 ## of them read.
 func _build_npc_world() -> void:
 	constraints = PlaylotConstraints.new()
-	constraints.native_ropes = not GSNativeHooks.overridden(constraints, PlaylotConstraints, ["_hold_rope"], "playlot ropes")
 	constraints.name = "Constraints"
 	add_child(constraints)
 
@@ -684,7 +683,7 @@ func _on_map_changed(map: GSMapDef, loaded: Node) -> void:
 	if loaded != null and loaded.has_method("configure_doc"):
 		loaded.call("configure_doc", str(map.meta.get("doc", "")))
 	liquids = loaded.call("liquid_volumes") if loaded != null and loaded.has_method("liquid_volumes") else []
-	_melting.clear()
+	_tick_native.clear_melting()
 	for id in players:
 		(players[id] as PlaylotPlayer).set_water(water_boxes())
 	_index_panes(loaded)

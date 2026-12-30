@@ -151,7 +151,7 @@ func _net_physics(delta: float) -> void:
 				if drawn != null:
 					var _flown := bridge.predict_launches(drawn, player)
 				# How long it has been quiet, so the server's count may correct it
-				# (`PlaylotPlayerNet._correct_drawn`) without undoing a shot in flight.
+				# (`PlaylotPlayerNet._net_state_applied`) without undoing a shot in flight.
 				PlaylotZee.note_drawn(player, rig, drawn_command, 1.0 / float(maxi(playlot.tick_rate, 1)))
 
 
@@ -287,7 +287,7 @@ func _set_tool(id: StringName) -> void:
 	if tool == id:
 		# The gun already in hand, picked again (the Q menu, or walked over): ammunition. Asked
 		# of the server when there is one, which refills its own rig; the drawn gun takes the
-		# count once it is quiet (`PlaylotPlayerNet._correct_drawn`). Offline it is filled here.
+		# count once it is quiet (`PlaylotPlayerNet._net_state_applied`). Offline it is filled here.
 		if _zee_rig() != null and PlaylotZee.is_zee(playlot.weapon_def(id)):
 			if bridge != null:
 				bridge.ask_weapon(id)
@@ -658,7 +658,7 @@ func _set_arena_on(on: bool) -> void:
 		loadout_menu.set(&"enabled", on)
 		if on and not was:
 			# Into the arena: the choice made last time, sent again once.
-			var _sent: Variant = loadout_menu.call(&"restore")
+			var _sent: Variant = loadout_menu.restore()
 
 
 ## A card's picture (the spawn menu's weapon icon) and, for a zee gun, zee's numbers.

@@ -1,7 +1,5 @@
 extends "playlot_prop_net.gd"
 
-const PlaylotVehicle := preload("../playlot_vehicle.gd")
-
 ## What a vehicle replicates, through [GSVehicleNetSync].
 ##
 ## [b]The first time that class has ever crossed a wire.[/b] gs-vehicle's own suite
@@ -47,6 +45,8 @@ var net_occupancy: int = 0
 ## use gs-vehicle. Resolving `GSNetVar.Type[spec.type]` is the game's half of that
 ## bargain and it can only be done here.
 func _register_net_vars() -> void:
+	_setup_mirror(&"wheeled", "playlot_vehicle_net.gd")
+
 	for spec in GSVehicleNetSync.specs():
 		var declaration := replicate(spec["property"], GSNetVar.Type[spec["type"]])
 
@@ -55,44 +55,3 @@ func _register_net_vars() -> void:
 
 		if bool(spec["interpolated"]):
 			declaration.interpolated()
-
-
-## Authority only: where the physics server left the vehicle this tick.
-func pull() -> void:
-	if vehicle == null or not vehicle.is_alive():
-		return
-
-	GSVehicleNetSync.pull(vehicle, self)
-
-
-func _draw() -> void:
-	if prop == null or not is_instance_valid(prop):
-		return
-
-	if identity != null and identity.is_authoritative:
-		return
-
-	GSVehicleNetSync.apply(prop, self)
-
-	# The wheels. It cannot be derived from anything else replicated — a client watching
-	# a car go round a corner knows the body is turning and not which way the wheels are
-	# pointed, and a drifting car has them on opposite lock — so a mirror without this
-	# draws every vehicle going straight ahead, which is the most noticeable thing wrong
-	# with a networked car.
-	var body := prop as PlaylotVehicle
-
-	if body != null:
-		body.draw_steering(GSVehicleNetSync.dequantise_steering(net_steering))
-
-	# Frozen for the same reason a mirrored prop is: an unfrozen VehicleBody3D fights
-	# every transform written into it, and the result is a car that jitters against its
-	# own suspension while the packets say it is standing still.
-	var rigid := prop as RigidBody3D
-
-	if rigid != null and not rigid.freeze:
-		rigid.freeze = true
-
-
-## Whether a seat is occupied, from the replicated mask. What a "get in" prompt reads.
-func seat_occupied(seat_index: int) -> bool:
-	return GSVehicleNetSync.is_seat_occupied(net_occupancy, seat_index)

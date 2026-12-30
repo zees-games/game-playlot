@@ -571,7 +571,7 @@ static func web_adapter_name() -> String:
 		_web_adapter = ""
 		if OS.has_feature("web") and Engine.has_singleton("JavaScriptBridge"):
 			var bridge: Object = Engine.get_singleton("JavaScriptBridge")
-			var name: Variant = bridge.call(&"eval", WEB_ADAPTER_JS, true)
+			var name: Variant = bridge.eval(WEB_ADAPTER_JS, true)
 			_web_adapter = str(name) if name != null else ""
 	return _web_adapter
 

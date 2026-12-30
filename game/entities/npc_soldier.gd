@@ -125,11 +125,7 @@ func is_armed() -> bool:
 
 
 func holds_melee() -> bool:
-	if not is_armed():
-		return false
-	_refresh_rig()
-	var def := _arsenal.current_def() if _arsenal != null else null
-	return def != null and def.tags.has(PlaylotZee.TAG_MELEE)
+	return game != null and game.tick_native().soldier_holds_melee(self)
 
 
 ## Where its shots start: the hands, which are where its weapon is drawn.
@@ -139,34 +135,16 @@ func muzzle() -> Vector3:
 
 # --- The tick -------------------------------------------------------------------
 
+## gs-sim answers this for every armed NPC at once, and calls it only on a class that overrides it.
 func row_to_sense(now: float, at_tick: int) -> GSNpcInstance:
-	if _dead or brain == null or npc == null or (instance != null and instance.is_held()) or _senses_now() != now:
-		return null
-	_sensed_at = at_tick
-	return npc
+	return game.tick_native().soldier_row(self, now, at_tick) if game != null else null
 
 
+## The tick and the trigger are gs-sim's: a soldier with the stock one is ticked without this call, which is here for a
+## subclass that calls it. gs-sim calls each method of this file that a subclass overrides.
 func _entity_tick(delta: float) -> void:
-	if _dead or brain == null:
-		return
-
-	# Players AND the other armed NPCs, so rebels and soldiers find each other.
-	# The game looks for everybody at once before the first thinks; one it did not ask looks here.
-	if not _sensed_in(game.current_tick()):
-		var _target: StringName = game.npc_senses.update_target(
-			npc, game.npc_candidates_all, _senses_now(), game.npc_candidates_all.size()
-		)
-
-	# What the brain asks of its body every think, handed over once here rather than asked through a dynamic call each time.
-	var armed := is_armed()
-	brain.armed = armed
-	brain.melee = armed and holds_melee()
-
-	brain.wants_fire = false
-	brain.think(delta)
-
-	if armed:
-		_drive_weapon()
+	if game != null:
+		game.tick_native().soldier_tick(self, delta)
 
 
 ## Whether a tick with no button down and nothing under way takes the rig's own idle tick (no
@@ -189,89 +167,16 @@ func _refresh_rig() -> void:
 
 
 func _drive_weapon() -> void:
-	_refresh_rig()
-	var rig := _drive_rig
-	var arsenal := _arsenal
-	if rig == null and _named_rig == null:
-		return
-	# One slot read gives both the definition and the magazine.
-	var slot := arsenal.current() if arsenal != null else null
-	var def := slot.def if slot != null else null
-	var fire := brain.wants_fire
-
-	var command := _command
-	# Held, then released, for a semi-automatic weapon: a trigger held down fires one shot
-	# and then nothing, which is a semi's whole definition — so a held trigger is let go
-	# every other tick. An automatic one simply fires at its own rate while held.
-	var automatic := def != null and (def.fire_mode == GSWeaponDef.Fire.AUTO or def.fire_mode == GSWeaponDef.Fire.HOLD)
-	var press := fire and not (_held_trigger and not automatic)
-	command.set_button(GSWeaponCommand.BUTTON_ATTACK, press)
-	command.set_button(GSWeaponCommand.BUTTON_RELOAD, slot != null and def != null and def.ammo_type != &"" and slot.magazine_empty())
-	command.slot = def.slot if def != null else 0
-	_held_trigger = press
-
-	# Nothing pressed, nothing pressed last tick, nothing under way: exactly the rig's own test for its idle tick, which reads no context.
-	# Handing it none skips the muzzle, the context and the wall-barrel rays (most of an armed NPC's tick) on a tick no shot can leave; a server rig has no view, so the idle tick changes the same state the full one would.
-	if idle_rig_ticks and rig != null and rig.would_idle(command):
-		var _idle := rig.simulate_tick(command, game.current_tick())
-		idle_ticks += 1
-		_top_up(arsenal, def)
-		return
-
-	var aim: Vector3 = brain.aim_at
-	var origin := muzzle()
-	var direction := (aim - origin).normalized() if fire and aim.distance_to(origin) > 0.01 else -global_basis.z
-
-	var ctx := _fresh_context()
-	ctx.tick = game.current_tick()
-	ctx.origin = origin
-	ctx.direction = direction
-	ctx.entity = game.npc_entity_id(self)
-	ctx.authority = true
-
-	var outcome := rig.simulate_tick(command, ctx.tick, ctx) if rig != null else PlaylotZee.simulate(_named_rig, command, ctx.tick, ctx)
-
-	if outcome != null and outcome.used:
-		game.npc_shots_fired(self, outcome)
-
-	_top_up(arsenal, def)
+	if game != null:
+		game.tick_native().drive_weapon(self)
 
 
 ## This soldier's one weapon context, set back to a new one's values: a context per armed tick was an allocation per soldier per
-## tick, and no weapon keeps the context past the tick it is handed in (a rig that bends [member GSWeaponContext.direction] for
-## spread does so within the call).
+## tick, and no weapon keeps the context past the tick it is handed in.
 func _fresh_context() -> GSWeaponContext:
-	var ctx := _ctx
-	if ctx == null:
-		ctx = GSWeaponContext.new()
-		_ctx = ctx
-		return ctx
-	ctx.index = 0
-	ctx.charge = 1.0
-	ctx.held_ticks = 0
-	ctx.speed = 0.0
-	ctx.airborne = false
-	ctx.crouched = false
-	ctx.sliding = false
-	ctx.sprinting = false
-	ctx.wall_running = false
-	ctx.hurt_tick = -1
-	ctx.sprint_blocks_aim = false
-	ctx.sprint_blocks_fire = false
-	ctx.sprint_shot_follows_barrel = false
-	ctx.aiming = false
-	ctx.replayed = false
-	if not ctx.extra.is_empty():
-		ctx.extra.clear()
-	return ctx
-
-
-## [method PlaylotZee.top_up] for the arsenal and definition the tick already holds.
-static func _top_up(arsenal: GSWeaponArsenal, def: GSWeaponDef) -> void:
-	if arsenal == null or def == null or def.ammo_type == &"":
-		return
-	if arsenal.ammo().count(def.ammo_type) < 60:
-		var _added := arsenal.add_ammo(def.ammo_type, 120)
+	if _ctx == null:
+		_ctx = GSWeaponContext.new()
+	return game.tick_native().soldier_context(_ctx) as GSWeaponContext
 
 
 # --- Being hurt -----------------------------------------------------------------

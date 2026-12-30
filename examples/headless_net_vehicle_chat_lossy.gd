@@ -169,11 +169,11 @@ func _test_vehicle_over_the_wire_3() -> void:
 
 	var net_behaviour := _votw_mirror.get_node_or_null("Net") as PlaylotVehicleNet
 	_check(
-		net_behaviour != null and net_behaviour.seat_occupied(0),
+		net_behaviour != null and GSVehicleNetSync.is_seat_occupied(net_behaviour.net_occupancy, 0),
 		"the seat mask says the driving seat is full"
 	)
 	_check(
-		net_behaviour != null and not net_behaviour.seat_occupied(1),
+		net_behaviour != null and not GSVehicleNetSync.is_seat_occupied(net_behaviour.net_occupancy, 1),
 		"and the passenger seat is not"
 	)
 

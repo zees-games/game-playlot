@@ -6,7 +6,8 @@ extends "playlot_client_multi.gd"
 var flash: GSFlashlight = null
 var flash_crowd: GSFlashlightCrowd = null
 var _flash_msec := -100000
-var _flash_retain := 0.0
+var _eye_light: RefCounted = GSNativeHooks.make(&"GSSimEyeLight", "the own flashlight stays off")
+var _eye_beams: RefCounted = GSNativeHooks.make(&"GSSimEyeBeams", "nobody's flashlight beam is drawn")
 
 
 ## The sound manager the flashlight clicks play through, or null before audio is up.
@@ -17,12 +18,11 @@ func _flash_audio_ref() -> GSNodeRef:
 
 
 ## The light on the eye follows the server's state (but not for 0.4 s after our own switch, which is shown at once); everybody else's beam, and ours when the camera is not our eye, comes from the crowd.
-func _present_flashlights(delta: float) -> void:
+func _present_flashlights() -> void:
 	if camera == null or not camera.is_inside_tree() or player == null or playlot == null:
 		return
 
 	var cfg := playlot.flashlight_conf()
-	var allowed := GSFlashlightRules.allowed_on(cfg, playlot.flashlight_map_id())
 
 	if flash == null or not is_instance_valid(flash):
 		flash = GSFlashlight.new()
@@ -34,8 +34,6 @@ func _present_flashlights(delta: float) -> void:
 		flash.switch_requested.connect(_on_flash_switch)
 		camera.add_child(flash)
 
-	flash.allowed = allowed
-
 	if flash_crowd == null:
 		flash_crowd = GSFlashlightCrowd.new()
 		flash_crowd.name = "Flashlights"
@@ -44,26 +42,9 @@ func _present_flashlights(delta: float) -> void:
 		add_child(flash_crowd)
 
 	var own_eye := view_id() == &"fp"
-	var lit := player.flashlight and not player.downed
-
-	if own_eye and Time.get_ticks_msec() - _flash_msec > 400:
-		flash.apply_state({"on": lit})
-	elif not own_eye:
-		flash.apply_state({"on": false})
-
-	flash_crowd.set_viewer(camera.global_position)
-
-	for key: Variant in playlot.players:
-		var other := playlot.players[key] as PlaylotPlayer
-		var shown := allowed and other.flashlight and not other.downed and (other != player or not own_eye)
-		flash_crowd.set_lit(key, shown)
-		if shown:
-			flash_crowd.place(key, other.eye_position(), other.aim_direction())
-
-	_flash_retain -= delta
-	if _flash_retain <= 0.0:
-		_flash_retain = 2.0
-		flash_crowd.retain(playlot.players.keys())
+	var allowed: bool = _eye_light != null and _eye_light.step(flash, flash_crowd, player, playlot.players, camera, own_eye, playlot.flashlight_map_id(), _flash_msec)
+	if _eye_beams != null:
+		_eye_beams.place_moved(playlot.players, player if own_eye else null, allowed, flash_crowd)
 
 
 ## The flashlight key: shown at once, asked of the server.

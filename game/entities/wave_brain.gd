@@ -27,111 +27,32 @@ func _build() -> void:
 	if npc != null and npc.def != null:
 		speed = float(npc.def.meta.get("speed", speed))
 
+	# The leaves run in gs-sim; a subclass that defines a leaf's method has it called instead.
 	tree = GSNpcAiSelector.new(&"root", [
-		# Reach them. [b]Reactive, because a sequence that resumed at its running action
-		# would keep walking at somebody who is no longer there[/b] — the guard is asked
-		# once and never again, which gs-npc-ai wrote into its own fixture on the first
-		# pass and documents at both ends.
+		# Reactive: a plain sequence would ask the guard once and chase nobody.
 		GSNpcAiSequence.reactive_with(&"chase", [
-			GSNpcAiLeaf.Condition.new(&"sees", _sees),
+			# Seen AND reacted to, or no player could ever surprise one.
+			_leaf(&"sees", &"_sees", GSNpcAiNativeLeaf.Op.SEES),
 			GSNpcAiSelector.new(&"engage", [
-				# Three of the wave on a player at a time — the squad's attack slots — and
-				# the rest on a ring round them, working round to the side the player is not
-				# facing. A wave that queued would be a wave a player holds off at a door.
+				# Three on a player at a time; the rest ring round to the side they do not face.
 				GSNpcAiSequence.reactive_with(&"attack", [
-					GSNpcAiLeaf.Condition.new(&"has a slot", _has_slot),
-					GSNpcAiLeaf.Action.new(&"advance", _advance),
+					_leaf(&"has a slot", &"_has_slot", GSNpcAiNativeLeaf.Op.ATTACK_SLOT),
+					# Spread, or a converging wave climbs itself and stops dead.
+					_leaf(&"advance", &"_advance", GSNpcAiNativeLeaf.Op.ADVANCE, 1.0, 0.0, 1.8),
 				] as Array[GSNpcAiNode]),
-				GSNpcAiLeaf.Action.new(&"surround", _surround),
+				_leaf(&"surround", &"_surround", GSNpcAiNativeLeaf.Op.SURROUND, 0.8, 4.0, 1.8),
 			] as Array[GSNpcAiNode]),
 		] as Array[GSNpcAiNode]),
-		# Go and look. Not standing still: an NPC that stops dead the instant it loses you
-		# is one you escape by stepping behind a crate.
+		# Go to where they were and look round, then give up.
 		GSNpcAiSequence.reactive_with(&"search", [
-			GSNpcAiLeaf.Condition.new(&"remembers", _remembers),
-			GSNpcAiLeaf.Action.new(&"look", _search),
+			_leaf(&"remembers", &"_remembers", GSNpcAiNativeLeaf.Op.REMEMBERS),
+			_leaf(&"look", &"_search", GSNpcAiNativeLeaf.Op.SEARCH, 0.8, 0.0, 1.8),
 		] as Array[GSNpcAiNode]),
 		# Where players actually go on this map, for the NPCs with the tactics to know it.
-		GSNpcAiLeaf.Action.new(&"patrol", func(c: GSNpcAiContext) -> int: return patrol_hot(c, speed * 0.5)),
-		GSNpcAiLeaf.Action.new(&"wander", _wander),
+		_leaf(&"patrol", &"_patrol", GSNpcAiNativeLeaf.Op.PATROL, 0.5, 40.0),
+		_leaf(&"wander", &"_wander", GSNpcAiNativeLeaf.Op.WANDER, 0.4, 6.0),
 	] as Array[GSNpcAiNode])
 
 
-## Whether it can see somebody AND has had time to react to them.
-##
-## [b]Both halves, and the second is the one that matters.[/b] An NPC that commits on the
-## tick it first perceives somebody is one no player can ever surprise — `has_reacted` is
-## the arena shooters' reaction time, and the gate every "act on what you see" branch
-## belongs
-## behind.
-func _sees(_ctx: GSNpcAiContext) -> bool:
-	return npc.has_target() and has_reacted()
-
-
-## Whether there is somewhere worth looking. gs-npc-ai's memory, which lasts the
-## character's `memory_time` rather than the ten seconds this file used to hard-code.
-func _has_slot(_ctx: GSNpcAiContext) -> bool:
-	return claim_attack_slot()
-
-
-func _surround(ctx: GSNpcAiContext) -> GSNpcAiNode.Status:
-	return surround(ctx, speed * 0.8, 4.0, 1.8)
-
-
-func _remembers(_ctx: GSNpcAiContext) -> bool:
-	return remembers_target()
-
-
-func _advance(ctx: GSNpcAiContext) -> GSNpcAiNode.Status:
-	var goal := _target_position()
-
-	if goal == Vector3.INF:
-		return GSNpcAiNode.Status.FAILURE
-
-	# Not remembered here any more: gs-npc-ai's brain keeps the last known position itself,
-	# every tick there is a target, for as long as this NPC's character remembers.
-
-	# With spacing: a wave converging on one player climbs itself, and the one on top has
-	# a horizontal offset of nothing from the one below — so it chases perfectly at a dead
-	# stop with every number about it correct.
-	steer_with_spacing(goal, speed, ctx.delta, 1.8)
-	return GSNpcAiNode.Status.RUNNING
-
-
-## Goes there and looks round, then gives up. gs-npc-ai's search: it walks to the spot,
-## sweeps its sight cone either side, and forgets once it has looked — where this file used
-## to stop dead on arrival and drift off, which a player read as it never having looked.
-func _search(ctx: GSNpcAiContext) -> GSNpcAiNode.Status:
-	return search(ctx, speed * 0.8, 1.8)
-
-
-func _wander(ctx: GSNpcAiContext) -> GSNpcAiNode.Status:
-	var angle := float(blackboard.get_value(&"angle", ctx.now, 0.0))
-	angle = GSNpcAiSteering.wander(angle, 0.3, npc.seed + int(ctx.now * 2.0))
-	blackboard.put(&"angle", angle, ctx.now, 0.0)
-
-	steer_toward(
-		npc.position() + GSNpcAiSteering.angle_to_direction(angle) * 6.0,
-		speed * 0.4,
-		ctx.delta
-	)
-	return GSNpcAiNode.Status.RUNNING
-
-
-## Where the thing this NPC has committed to is, or `Vector3.INF`.
-##
-## [b]Infinity rather than zero for "gone".[/b] Zero is the middle of the map, so an NPC
-## whose target disconnected would sprint to the origin and mill about — which reads as a
-## pathfinding bug and is a missing null check.
-func _target_position() -> Vector3:
-	if not npc.has_target() or director == null:
-		return Vector3.INF
-
-	if not director.has_method(&"candidate_position"):
-		return Vector3.INF
-
-	var at: Variant = director.call(
-		&"candidate_position", npc.target_id, Vector3.INF
-	)
-
-	return at if at is Vector3 else Vector3.INF
+func _leaf(label: StringName, method: StringName, op: GSNpcAiNativeLeaf.Op, scale: float = 1.0, radius: float = 0.0, spacing: float = 0.0) -> GSNpcAiNativeLeaf:
+	return GSNpcAiNativeLeaf.new(label, op, scale, radius, spacing, GSNpcAiNativeLeaf.hook_of(self, method))

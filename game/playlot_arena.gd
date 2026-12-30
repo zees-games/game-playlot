@@ -3,6 +3,7 @@ extends Node
 const PlaylotZee := preload("playlot_zee.gd")
 
 const PlaylotPlayer := preload("playlot_player.gd")
+const HealthBatch := preload("res://addons/gs_combat/core/gs_health_batch.gd")
 const PlaylotWeaponDef := preload("weapons/playlot_weapon_def.gd")
 
 ## The fight, when an operator turns one on: health, weapons that hurt, and a round.
@@ -525,19 +526,7 @@ func tick(current_tick: int, delta: float) -> void:
 	if not enabled:
 		return
 
-	for id in _health.keys():
-		var health: GSHealth = _health[id]
-		health.tick(current_tick, delta)
-
-		var found: Variant = game.players.get(id)
-		var player := found as PlaylotPlayer
-
-		if player != null and player.controller != null \
-				and player.controller.state != null:
-			combat.set_authoritative_origin(
-				entity_id_of(id), player.controller.state.position
-			)
-
+	HealthBatch.tick_players(_health, game.players, combat, game.entity_table, current_tick, delta)
 	combat.tick(current_tick, delta)
 	match_node.tick(current_tick)
 

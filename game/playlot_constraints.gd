@@ -20,7 +20,6 @@ extends Node
 
 const CHANNEL := "playlot.constraints"
 
-const RopeView := preload("playlot_rope_view.gd")
 const PlaylotNativeTick := preload("playlot_native_tick.gd")
 
 enum Kind { WELD, NOCOLLIDE, ROPE }
@@ -64,8 +63,8 @@ class Constraint:
 var _items: Dictionary = {}
 var _next_id: int = 1
 var _tick_native := PlaylotNativeTick.new()
-## Set by the game once it knows [method _hold_rope] is not overridden: the ropes then go to gs-sim.
-var native_ropes := false
+## Whether a class that extends this one has a [method _hold_rope] of its own, which then gets every rope.
+var _own_hold := GSNativeHooks.overridden(self, load("res://game/playlot_constraints.gd") as Script, ["_hold_rope"], "playlot ropes")
 
 ## Whether ropes are drawn here. Off on a server with no display, where nobody looks.
 var draw_ropes: bool = DisplayServer.get_name() != "headless"
@@ -157,6 +156,11 @@ func _add(
 	c.b_local = b_local
 	c.length = length
 	_items[c.id] = c
+	_tick_native.keep_constraint(c.id, a, b, a_local, b_local, length, kind == Kind.ROPE)
+
+	if kind == Kind.ROPE and draw_ropes:
+		_show_rope(c)
+
 	GSLog.debug(CHANNEL, "constraint made", {
 		"kind": KIND_NAMES[kind], "owner": String(owner), "id": c.id,
 	})
@@ -191,6 +195,7 @@ func remove(c: Constraint) -> void:
 		return
 
 	_items.erase(c.id)
+	_tick_native.drop_constraint(c.id)
 
 	if c.joint != null and is_instance_valid(c.joint):
 		c.joint.queue_free()
@@ -302,25 +307,30 @@ func size() -> int:
 # --- The ropes ------------------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
-	for c in _items.values().duplicate():
-		var con := c as Constraint
+	if _items.is_empty():
+		return
 
-		if not is_instance_valid(con.a) or (con.b != null and not is_instance_valid(con.b)):
-			remove(con)
-			continue
+	for id in _tick_native.hold_ropes(ROPE_BIAS, delta, not _own_hold):
+		remove(_items.get(id) as Constraint)
 
-		if con.kind != Kind.ROPE:
-			continue
+	if _own_hold:
+		for c: Constraint in _items.values():
+			if c.kind == Kind.ROPE:
+				_hold_rope(c, delta)
 
-		if not native_ropes or not _tick_native.hold_rope(con.a, con.b, con.a_local, con.b_local, con.length, ROPE_BIAS, delta):
-			_hold_rope(con, delta)
 
-		if draw_ropes:
-			if con.view == null:
-				con.view = RopeView.new()
-				add_child(con.view)
+## The line a rope is drawn as. It follows its two ends by itself.
+func _show_rope(c: Constraint) -> void:
+	if not ClassDB.class_exists(&"GSSimRopeView"):
+		return
 
-			(con.view as RopeView).draw_between(con.a_point(), con.b_point(), con.length)
+	c.view = ClassDB.instantiate(&"GSSimRopeView")
+	add_child(c.view)
+
+	if c.b != null:
+		c.view.follow(c.a, c.a_local, c.b, c.b_local, c.length)
+	else:
+		c.view.hang(c.a, c.a_local, c.b_local, c.length)
 
 
 ## Pulls the ends of a stretched rope back toward its length. Nothing at all while slack.
@@ -329,37 +339,7 @@ func _physics_process(delta: float) -> void:
 ## fraction of the stretch as a bias, so a rope that was already too long comes back
 ## without the whole error landing in one step and flinging the crate.
 func _hold_rope(con: Constraint, delta: float) -> void:
-	var pa := con.a_point()
-	var pb := con.b_point()
-	var span := pa - pb
-	var distance := span.length()
-
-	if distance <= con.length or distance < 0.0001:
-		return
-
-	var along := span / distance
-	var inv_a := 0.0 if con.a.freeze else 1.0 / maxf(con.a.mass, 0.001)
-	var inv_b := 0.0 if con.b == null or con.b.freeze else 1.0 / maxf(con.b.mass, 0.001)
-
-	if inv_a + inv_b <= 0.0:
-		return
-
-	var va := con.a.linear_velocity + con.a.angular_velocity.cross(pa - con.a.global_position)
-	var vb := Vector3.ZERO
-
-	if con.b != null:
-		vb = con.b.linear_velocity + con.b.angular_velocity.cross(pb - con.b.global_position)
-
-	var separating := (va - vb).dot(along)
-	var stretch := distance - con.length
-	var wanted := maxf(separating, 0.0) + stretch * ROPE_BIAS / maxf(delta, 0.0001)
-	var impulse := wanted / (inv_a + inv_b)
-
-	if inv_a > 0.0:
-		con.a.apply_impulse(-along * impulse, pa - con.a.global_position)
-
-	if inv_b > 0.0:
-		con.b.apply_impulse(along * impulse, pb - con.b.global_position)
+	_tick_native.hold_rope(con.a, con.b, con.a_local, con.b_local, con.length, ROPE_BIAS, delta)
 
 
 func describe_lines() -> PackedStringArray:

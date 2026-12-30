@@ -61,13 +61,13 @@ class Flying extends RefCounted:
 	var resting: bool = false
 	var stuck_to: Node3D = null
 	var stuck_offset: Vector3 = Vector3.ZERO
+	## Set while [member stuck_to] carries it, so a freed one is told apart from none.
+	var rides: bool = false
 	## Null for a rocket: it flies straight and goes off on the first thing it meets.
 	var grenade: GSGrenade = null
 	## Bounces so far, the grenade's count (0 for a rocket).
 	var bounces: int:
 		get: return grenade.bounces if grenade != null else 0
-	## What the last sweep met, for [member stuck_to].
-	var last_hit: Dictionary = {}
 	var view: MeshInstance3D = null
 
 
@@ -134,6 +134,12 @@ var _next_predicted: int = -1
 var _next_serial: int = 1
 var _gravity: float = 9.8
 var _flashes: Array[Flash] = []
+## gs-sim's `GSSimPlaylotFlight`, which flies everything. Required: there is no script twin.
+var _native: Object = null
+## The flights [method _apply_flight] is working through, taken before any leaves [member _live].
+var _due: Array[Flying] = []
+## The numbers the flight is stepped by, refilled each tick.
+var _rules_now := PackedFloat64Array()
 ## The detonation flashes' spheres, reused through gs-fx's mesh pool (`cl_fx_pool`). Built on the first flash.
 var _flash_pool: GSFxMeshPool = null
 ## Each pooled sphere's own material: its alpha is that flash's fade.
@@ -160,6 +166,10 @@ func _init() -> void:
 	effects.effect.connect(utility.emit)
 	add_child(effects)
 	_gravity = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
+	if GSSim.has(&"playlot"):
+		_native = ClassDB.instantiate(&"GSSimPlaylotFlight")
+	if _native == null:
+		push_error("playlot: gs-sim's playlot module is missing; projectiles cannot fly")
 
 
 ## Makes every live projectile a danger on [param board], and every blast heard on it.
@@ -235,17 +245,6 @@ func launch_told(spawn: GSWeaponSpawn, owner_id: StringName, serial: int, mine: 
 	return launch(spawn, owner_id, RID(), serial)
 
 
-## A prediction the server never confirmed (it refused the throw) goes after two seconds.
-func _expire_predicted(rate: int) -> void:
-	for i in range(_predicted.size() - 1, -1, -1):
-		var p := _predicted[i]
-
-		if p.age_ticks > rate * 2 or not _live.has(p):
-			_undraw(p)
-			_live.erase(p)
-			_predicted.remove_at(i)
-
-
 func _sticks(spawn: GSWeaponSpawn) -> bool:
 	if spawn.meta.has(&"sticks"):
 		return bool(spawn.meta[&"sticks"])
@@ -305,47 +304,61 @@ func clear() -> void:
 	effects.clear()
 
 
-## One tick: fly, bounce, stick, detonate what is due, and announce the danger.
-##
-## Iterated backwards so a detonation can remove its own entry without skipping the next.
+## One tick: fly, bounce, stick, detonate what is due, and announce the danger. gs-sim flies them all and names the
+## rows with more to do.
 func tick(delta: float) -> void:
-	var space := get_world_3d().direct_space_state if is_inside_tree() else null
+	if _native == null:
+		return
 	var rate := maxi(roundi(1.0 / delta), 1)
 	_expire_predicted(rate)
 
-	for i in range(_live.size() - 1, -1, -1):
-		var f: Flying = _live[i]
-		f.age_ticks += 1
-
-		if f.grenade != null:
-			if _fly_grenade(space, f, rate) and authority:
-				_detonate(f, f.position)
-				_live.remove_at(i)
-				continue
-		elif _fly_rocket(space, f, delta) and authority:
-			_detonate(f, f.position)
-			_live.remove_at(i)
-			continue
-
-		if f.age_ticks >= f.spawn.life_ticks:
-			if authority:
-				_detonate(f, f.position)
-				_live.remove_at(i)
-				continue
-			elif f.age_ticks >= f.spawn.life_ticks + THROWER_GRACE_TICKS * 8:
-				# Told about nothing for a long time: the DETONATE was lost with a
-				# connection, so stop drawing it.
-				_undraw(f)
-				_live.remove_at(i)
-				continue
-
-		if authority and f.age_ticks % DANGER_EVERY_TICKS == 1:
-			_announce_danger(f)
-
-		_place(f)
+	if not _live.is_empty():
+		var space := get_world_3d().direct_space_state if is_inside_tree() else null
+		_rules_now.resize(6)
+		_rules_now[0] = _gravity
+		_rules_now[1] = delta
+		_rules_now[2] = rate
+		_rules_now[3] = THROWER_GRACE_TICKS
+		_rules_now[4] = DANGER_EVERY_TICKS
+		_rules_now[5] = THROWER_GRACE_TICKS * 8
+		var events: PackedInt32Array = _native.fly(_live, space, _rules_now, authority)
+		if not events.is_empty():
+			_apply_flight(events)
 
 	effects.tick(delta)
 	_age_flashes(delta)
+
+
+## What the flight left to the script: `index * 4` + 0 to detonate, 1 for one lost by a client (the DETONATE went with a
+## connection), 2 to announce the danger.
+func _apply_flight(events: PackedInt32Array) -> void:
+	_due.clear()
+	for event in events:
+		_due.append(_live[event >> 2])
+
+	for at in events.size():
+		var f := _due[at]
+		match events[at] & 3:
+			0:
+				_detonate(f, f.position)
+				_live.erase(f)
+			1:
+				_undraw(f)
+				_live.erase(f)
+			2:
+				_announce_danger(f)
+
+
+## A prediction the server never confirmed (it refused the throw) goes after two seconds.
+func _expire_predicted(rate: int) -> void:
+	if _predicted.is_empty():
+		return
+	var gone: PackedInt32Array = _native.stale(_predicted, _live, rate * 2)
+	for at in gone:
+		var p := _predicted[at]
+		_undraw(p)
+		_live.erase(p)
+		_predicted.remove_at(at)
 
 
 ## A client's half of a detonation: the server said serial [param serial] went off at
@@ -376,89 +389,6 @@ func take_told(serial: int) -> Dictionary:
 	var told: Dictionary = _told.get(serial, {})
 	var _gone := _told.erase(serial)
 	return told
-
-
-## One step of a fused projectile by [GSGrenade]. True when its fuse has run out. A client's
-## copy goes on past that, because only the server's DETONATE ends it.
-func _fly_grenade(space: PhysicsDirectSpaceState3D, f: Flying, rate: int) -> bool:
-	var g := f.grenade
-	var was_stuck := g.stuck
-	var done := g.step(_tracer(space, f), rate)
-
-	if g.stuck and not was_stuck:
-		_stick_to(f)
-
-	if g.stuck and f.stuck_to != null:
-		_follow(f)
-
-	f.position = g.position
-	f.velocity = g.velocity
-	f.resting = g.stuck or (g.bounces > 0 and g.velocity == Vector3.ZERO)
-	return done
-
-
-## A rocket: straight, and off on the first thing it meets. True when it did, and a client's
-## stops there to wait for the server.
-func _fly_rocket(space: PhysicsDirectSpaceState3D, f: Flying, delta: float) -> bool:
-	if f.resting:
-		return false
-
-	if f.spawn.gravity_scale > 0.0:
-		f.velocity.y -= _gravity * f.spawn.gravity_scale * delta
-
-	var step := f.velocity * delta
-	var hit := _cast(space, f, f.position, f.position + step, 1)
-
-	if hit.is_empty():
-		f.position += step
-		return false
-
-	f.position = hit["position"]
-
-	if not authority:
-		f.velocity = Vector3.ZERO
-		f.resting = true
-		return false
-
-	return true
-
-
-## Stuck to a crate it rides the crate, and stuck to a person it is on the person.
-func _stick_to(f: Flying) -> void:
-	var collider: Variant = f.last_hit.get("collider")
-
-	if collider is Node3D and not (collider is StaticBody3D):
-		f.stuck_to = collider as Node3D
-		f.stuck_offset = f.grenade.position - f.stuck_to.global_position
-
-
-func _follow(f: Flying) -> void:
-	if not is_instance_valid(f.stuck_to) or not f.stuck_to.is_inside_tree():
-		# What it stuck to is gone. It falls from where it was rather than hanging in air.
-		f.stuck_to = null
-		f.grenade.stuck = false
-		return
-
-	f.grenade.position = f.stuck_to.global_position + f.stuck_offset
-
-
-## [GSGrenade]'s world: a ray that remembers what it met, and skips the thrower at first.
-func _tracer(space: PhysicsDirectSpaceState3D, f: Flying) -> Callable:
-	return func(from: Vector3, to: Vector3) -> Dictionary:
-		f.last_hit = _cast(space, f, from, to, THROWER_GRACE_TICKS)
-		return f.last_hit
-
-
-func _cast(space: PhysicsDirectSpaceState3D, f: Flying, from: Vector3, to: Vector3, grace: int) -> Dictionary:
-	if space == null or from == to:
-		return {}
-
-	var query := PhysicsRayQueryParameters3D.create(from, to)
-
-	if f.owner_rid.is_valid() and f.age_ticks <= grace:
-		query.exclude = [f.owner_rid]
-
-	return space.intersect_ray(query)
 
 
 ## What a blast does, on the authority. [GSGrenadeBlast] decides who is hurt, blinded or
@@ -710,19 +640,12 @@ func _flash(at: Vector3, radius: float) -> void:
 
 
 func _age_flashes(delta: float) -> void:
-	for i in range(_flashes.size() - 1, -1, -1):
-		var entry := _flashes[i]
-		var node := entry.node
-		entry.age += delta
-		var t := entry.age / FLASH_SECONDS
-
-		if t >= 1.0 or not is_instance_valid(node):
-			_retire(entry)
-			_flashes.remove_at(i)
-			continue
-
-		node.scale = Vector3.ONE * entry.radius * (0.3 + 0.7 * t)
-		entry.material.albedo_color.a = 1.0 - t
+	if _native == null or _flashes.is_empty():
+		return
+	var over: PackedInt32Array = _native.age_flashes(_flashes, delta, FLASH_SECONDS)
+	for at in over:
+		_retire(_flashes[at])
+		_flashes.remove_at(at)
 
 
 func _retire(entry: Flash) -> void:

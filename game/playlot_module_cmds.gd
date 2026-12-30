@@ -259,7 +259,7 @@ func _build_loadout_command() -> void:
 		return "" if arena.enabled else LOADOUT_ARENA_ONLY)
 	loadout_command.set(&"applied_fn", func(_ctx: Object, key: String) -> bool:
 		return await rearm_if_allowed(key.trim_prefix("pg-player-").to_int()))
-	loadout_command.call(&"bind", self)
+	loadout_command.bind(self)
 
 
 func _on_arena_on_changed(_old: String, value: String) -> void:

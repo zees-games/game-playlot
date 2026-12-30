@@ -296,7 +296,7 @@ func _peer_can_receive(_peer_id: int) -> bool:
 ## [b]The controller's state, not the node.[/b] A player riding a vehicle is reparented
 ## into the seat, and the node's global position is then the seat's — which is right for a
 ## camera and wrong for everything that asks where the *person* is.
-## [method Playlot._carry_riders] copies the position back onto the state for exactly
+## `GSSimPlaylotTick.carry_riders` copies the position back onto the state for exactly
 ## this class of reader, and the state is what everything else in this game uses.
 func _position_of(peer_id: int) -> Vector3:
 	var playlot := game as Playlot

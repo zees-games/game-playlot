@@ -1,7 +1,5 @@
 extends GSNetBehaviour
 
-const PlaylotMultitool := preload("../playlot_multitool.gd")
-const PlaylotNetCommand := preload("playlot_net_command.gd")
 const PlaylotPlayer := preload("../playlot_player.gd")
 const PlaylotZee := preload("../playlot_zee.gd")
 
@@ -80,7 +78,70 @@ var last_view_tick: int = -1
 var last_state_tick: int = -1
 
 
+## A command onto the behaviour, for gs-sim's [code]GSSimNetPlayerWork[/code]: `[target, op, source, bits]`.
+const INPUTS: Array[Array] = [
+	["last_move", "copy", "move"],
+	["last_aim", "copy", "aim"],
+	["last_view_q", "copy", "view_lag_q"],
+	["last_view_back", "copy", "view_back"],
+	["last_view_span", "copy", "view_span"],
+	["last_view_tick", "copy", "tick"],
+]
+
+## What a behaviour says of its player beside the movement, for gs-sim's [code]GSSimPlaylotSeatWire[/code]:
+## `[target, op, source]`. The multi-tool and the zee gun are the native's own.
+const PULLS: Array[Array] = [
+	["net_blind", "copy", "blinded"],
+	["net_beacon", "copy", "beacon"],
+	["net_creative", "copy", "creative"],
+	["net_downed", "copy", "downed"],
+	["net_flashlight", "copy", "flashlight"],
+]
+
+## The same marks out of a snapshot, onto a mirrored player.
+const ADOPTS: Array[Array] = [
+	["blinded", "copy", "net_blind"],
+	["beacon", "copy", "net_beacon"],
+	["creative", "copy", "net_creative"],
+	["downed", "copy", "net_downed"],
+	["flashlight", "copy", "net_flashlight"],
+]
+
+static var _no_extras: Array[Variant] = []
+static var _shared_work: RefCounted = null
+static var _shared_wire: RefCounted = null
+
+## Both halves of a tick, a peer's command and the step, in gs-sim. The server and the predictor call it directly; the two
+## methods below are for a script that calls or extends them.
+var _work: RefCounted = _player_work()
+
+
+## One object for every behaviour, or null without the library.
+static func _player_work() -> RefCounted:
+	if _shared_work == null:
+		var native := GSNativeHooks.make(&"GSSimPlaylotPlayerWork", "players do not tick")
+		var work := GSNativeHooks.make(&"GSSimNetPlayerWork", "players take no input and do not tick")
+
+		if native != null and work != null and _wire() != null:
+			native.seats(_wire())
+			work.setup(INPUTS, _no_extras, &"step_controller", true, false, false)
+			work.step_by(native, &"simulate", GSFpsNetSync)
+			_shared_work = work
+
+	return _shared_work
+
+
+## What copies a player to and from the wire, one for every behaviour, or null without the library.
+static func _wire() -> RefCounted:
+	if _shared_wire == null:
+		_shared_wire = GSNativeHooks.make(&"GSSimPlaylotSeatWire", "players do not reach the wire")
+		if _shared_wire != null:
+			_shared_wire.setup(PULLS, ADOPTS)
+	return _shared_wire
+
+
 func _register_net_vars() -> void:
+	use_net_work(_work, "playlot_player_net.gd")
 	for spec in GSFpsNetSync.state_specs():
 		var declaration := replicate(spec["property"], GSNetVar.Type[spec["type"]])
 		if int(spec["bits"]) > 0:
@@ -131,14 +192,8 @@ func _register_net_vars() -> void:
 
 
 func _net_apply_input(input: GSNetInput, _tick: int) -> void:
-	var command := input as PlaylotNetCommand
-	if command != null:
-		last_move = command.move
-		last_aim = command.aim
-		last_view_q = command.view_lag_q
-		last_view_back = command.view_back
-		last_view_span = command.view_span
-		last_view_tick = command.tick
+	if _work != null:
+		_work.apply_input(self, input)
 
 
 ## On the authority the whole game ticks as one — every entity moves, then every player,
@@ -147,120 +202,51 @@ func _net_apply_input(input: GSNetInput, _tick: int) -> void:
 ## predicted player, and simulating it directly is the whole of what a client may
 ## compute: the props are rigid bodies and a client cannot reproduce them.
 func _net_simulate(tick: int, delta: float) -> void:
-	if player == null:
-		return
-
-	if identity != null and identity.is_authoritative:
-		if bridge != null:
-			bridge.ensure_game_ticked(tick)
-	elif player.riding:
-		# A rider is not predicted, because a rider is not walking. The controller is the
-		# thing that would be predicting, and while its owner is in a vehicle it has no
-		# answer to predict: the vehicle's position comes from the server, it is not
-		# reproducible across machines, and a controller simulating on top of it fights
-		# every snapshot at a metre a time. The command is still applied so the driver's
-		# keys are in the input the predictor sends — which is the whole of what a
-		# driving client does.
-		player.controller.apply_command(last_move.duplicate_command())
-	else:
-		player.controller.apply_command(last_move.duplicate_command())
-		var hulls: Object = bridge.game.hull_view if bridge != null and bridge.game != null else null
-		if hulls != null and hulls.live():
-			hulls.around(player.player_id, tick, player.step_controller.bind(tick, delta))
-		else:
-			player.step_controller(tick, delta)
-
-	pull()
+	if _work != null:
+		_work.simulate(self, tick, delta)
 
 
+## A rig that has gone leaves the last values: the counter stops, so nothing fires.
 func pull() -> void:
 	var t := GSFrameCost.now()
-	if player != null:
-		GSFpsNetSync.pull(player.controller.state, self)
-		net_blind = player.blinded
-		net_beacon = player.beacon
-		net_creative = player.creative
-		net_downed = player.downed
-		net_flashlight = player.flashlight
-		net_multi = PlaylotMultitool.pack(player.multi_raised, player.multi_mode, player.multi_fire)
-		# A rig that has gone leaves the last values: the counter stops, so nothing fires.
-		PlaylotZee.net_pull(player.zee_rig, self)
+	var wire := _wire()
+	if wire != null:
+		wire.pull(self, GSFpsNetSync.timer_scale)
 	GSFrameCost.add(&"pn.pull", t)
 
 
 ## The server's answer, adopted wholesale. On the owner it is the rewind half of
 ## reconciliation and the predictor replays every unacknowledged command on top.
+##
+## [b]The node is not moved on a predicted entity:[/b] receive_snapshot calls this before the
+## predictor reconciles, and reconcile's first act is to read the node as "what the client is
+## showing". Moving it here makes the measured error the whole replay distance, and the
+## correction rate reads as if every snapshot snapped. A rider is the exception: nothing was
+## predicted, so the server's answer is what the client should be showing; without it the node,
+## and the camera under it, stays where they got in.
+##
+## The owner's own count (owner-only fields) also goes onto the gun this client draws, once that
+## has been quiet for [constant PlaylotZee.SETTLE_SEC], long enough for the server to have heard
+## every shot it fired. Nothing else writes the server's count back: the drawn rig simulates from
+## the same buttons, so the two agree until the server refuses a shot or refills the gun.
 func _net_state_applied(tick: int) -> void:
-	if player == null:
-		return
-	last_state_tick = tick
-	GSFpsNetSync.push(self, player.controller.state)
-	player.blinded = net_blind
-	player.beacon = net_beacon
-	player.creative = net_creative
-	player.downed = net_downed
-	player.flashlight = net_flashlight
-	var multi := PlaylotMultitool.unpack(net_multi)
-	player.multi_raised = bool(multi["raised"])
-	player.multi_mode = int(multi["mode_index"])
-	player.multi_fire = int(multi["fire"])
-	_apply_weapon()
-	_correct_drawn()
-	# NOT the node, on a predicted entity: receive_snapshot calls this before the
-	# predictor reconciles, and reconcile's first act is to read the node as "what the
-	# client is showing". Moving it here makes the measured error the whole replay
-	# distance and the correction rate reads as if every snapshot snapped. Both
-	# HungryPieceNet and AirdriftPlayerNet shipped with that line.
-	# ...unless they are riding, when there is no replay to spoil: nothing was predicted,
-	# so the server's answer IS what the client should be showing. Without this the local
-	# player's node — and the camera under it — stays where they got in, and the player
-	# watches the car drive away from inside their own head.
-	if identity == null or not identity.is_predicted() or player.riding:
-		player.global_position = player.controller.state.position
+	var wire := _wire()
+	if wire != null:
+		wire.applied(self, tick, GSFpsNetSync.timer_scale)
 
 
 ## Every frame on a remote player. Without this the interpolator's work sits in a
 ## property nothing reads and the remote player moves in snapshot-sized steps.
 func _net_interpolated(_tick: int) -> void:
-	if player == null:
-		return
-	GSFpsNetSync.push(self, player.controller.state)
-	player.global_position = player.controller.state.position
-
-
-## The owner's own count (owner-only fields), put onto the gun this client draws once that has
-## been quiet long enough for the server to have heard every shot it fired.
-##
-## [b]Nothing else ever writes the server's count back.[/b] The drawn rig simulates from the same
-## buttons, so the two agree until the server refuses a shot or refills the gun (asking again for
-## the gun in hand), and from then the HUD showed the client's own sum for good. The rig is only
-## the drawn one on its owner: a LOCAL rig without the authority. Watchers have no rig, and the
-## owner-only fields are stale on them.
-func _correct_drawn() -> void:
-	var drawn := PlaylotZee.rig_of(player)
-	if drawn == null:
-		return
-	if bool(drawn.get(&"authority")) or PlaylotZee.role_of(drawn) != PlaylotZee.ROLE_LOCAL:
-		return
-	var _corrected := PlaylotZee.correct(drawn, net_magazine, net_reserve, net_slot,
-		net_reloading or net_switching, player.zee_quiet)
+	var wire := _wire()
+	if wire != null:
+		wire.interpolated(self, GSFpsNetSync.timer_scale)
 
 
 ## The WEAPON event just (re)built the held world model, maybe after its snapshot. Put the
 ## replicated switch/reload/charge/fitted state on it now (not the fire counter): gs-net skips
 ## [method _net_state_applied] on unchanged snapshots, so none may come back to do it.
 func held_changed() -> void:
-	if player == null:
-		return
-	_apply_weapon()
-
-
-## Somebody's zee weapon, as a watcher sees it: the world model kicks once per snapshot the
-## fire counter moved in, however many shots that was. A counter, not an event per shot,
-## for the reasons `ZeeWeaponNet.apply` gives.
-func _apply_weapon() -> void:
-	var held: Variant = player.zee_world
-	var model: Variant = held if PlaylotZee.is_world_model(held) else null
-
-	var answer := PlaylotZee.net_apply(self, model, _seen_fire_seq)
-	_seen_fire_seq = int(answer["seq"])
+	var wire := _wire()
+	if wire != null:
+		wire.held(self)

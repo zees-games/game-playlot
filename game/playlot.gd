@@ -333,8 +333,7 @@ func add_player(id: StringName, display_name: String, p_record_key: StringName =
 	player.phys_gun.spawner = props
 	player.phys_gun.wielder = id
 
-		# A held prop, a frozen prop and a loose one are three rows in the layout: `sandbox_3d` carries `held_prop` and `frozen_prop`
-		# for this. Without gs-props' three signals a layer could only be set at spawn, and a carried crate collided with its carrier.
+	# Held, frozen and loose are three layout rows (`sandbox_3d`): without gs-props' three signals a carried crate collided with its carrier.
 	player.phys_gun.grabbed.connect(
 		func(prop: GSPropInstance, who: StringName) -> void:
 			reclassify_prop(prop.node, false, true)
@@ -369,6 +368,7 @@ func add_player(id: StringName, display_name: String, p_record_key: StringName =
 
 
 	players[id] = player
+	player_rows.reseat()
 	player.set_water(water_boxes())
 	_apply_movement_to(player)
 
@@ -449,8 +449,9 @@ func remove_player(id: StringName) -> void:
 	(players[id] as PlaylotPlayer).queue_free()
 
 	players.erase(id)
+	player_rows.reseat()
 	if block_rules != null:
-		block_rules.call(&"forget", id)
+		block_rules.forget(id)
 	apply_pass_through()
 	_release_record_key(id)
 

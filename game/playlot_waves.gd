@@ -42,7 +42,14 @@ static var WAVE_BRAIN := PlaylotPaths.rebase("res://game/entities/wave_brain.gd"
 ## A prefix rather than a bare id, because this game keys players by [StringName] already
 ## and an id that was only a number would be ambiguous the moment a wave NPC could target
 ## another one.
+## gs-sim's gather of the players for [method _report_players], and the names it last gave.
+var _gather: Object = null
+var _names: Array[Variant] = []
+
 const PLAYER_PREFIX := "p:"
+
+## The players as the wave NPCs see them, refilled every tick.
+var _candidate_rows: Array[Variant] = []
 
 ## How far a shot is heard by a wave NPC of alertness 1, in metres.
 const GUNFIRE_RADIUS := 30.0
@@ -270,9 +277,10 @@ func tick(current_tick: int, delta: float) -> void:
 	# eight players is three hundred allocations a tick for a list that does not differ
 	# between them — and *before* rather than after, because a list built at the end of a
 	# tick is a list of where everybody was.
-	spawner.set_candidates(_candidates())
-	_report_players()
-	_learn(delta)
+	game.tick_native().wave_candidates(_candidate_rows, game.players, PLAYER_PREFIX)
+	spawner.set_candidates(_candidate_rows)
+	var positions := _report_players()
+	_learn(delta, positions)
 
 	if director.spawn_points.is_empty():
 		_seed_spawn_points()
@@ -291,17 +299,9 @@ func _exit_tree() -> void:
 
 ## Samples where the players are into this map's heat. Before the spawner thinks, so a
 ## wave NPC patrols what was learned up to this tick.
-func _learn(delta: float) -> void:
-	var positions: Array = []
-
-	for id in game.players.keys():
-		var player := game.players[id] as PlaylotPlayer
-
-		if player != null and player.controller != null and player.controller.state != null:
-			positions.append(player.controller.state.position)
-
+func _learn(delta: float, positions: PackedVector3Array) -> void:
 	var map_id: StringName = game.maps.current.id if game.maps != null and game.maps.current != null else &""
-	heat.tick(delta, map_id, positions, spawner.now(), spawner)
+	heat.tick(delta, map_id, Array(positions), spawner.now(), spawner)
 
 
 ## A player fired. Every wave NPC in earshot hears it and knows who. Called by the module
@@ -317,51 +317,39 @@ func note_fire(player_id: StringName, origin: Vector3) -> void:
 	)
 
 
-func _candidates() -> Array:
-	var out: Array = []
-
-	for id in game.players.keys():
-		var found: Variant = game.players[id]
-		var player := found as PlaylotPlayer
-
-		if player == null or player.controller == null \
-				or player.controller.state == null:
-			continue
-
-		out.append(GSNpcSenses.Candidate.new(
-			StringName("%s%s" % [PLAYER_PREFIX, id]),
-			player.controller.state.position,
-			&"player",
-			# Loudness scaled by speed: somebody sprinting past is harder to miss than
-			# somebody standing still building, which is the one thing a sandbox wants
-			# hearing for.
-			clampf(player.speed() / 12.0, 0.0, 1.0)
-		))
-
-	return out
-
-
 ## What the director measures its phases against.
 ##
 ## [b]The stress is being chased, and it is expressed as the "health" the director
 ## understands.[/b] Its own model is damage plus proximity to a threat; a sandbox with the
 ## arena off has no damage at all, so what is reported is the half that is always true —
 ## how close the nearest wave NPC is. With the arena on, health is real and is used.
-func _report_players() -> void:
-	for id in game.players.keys():
-		var found: Variant = game.players[id]
-		var player := found as PlaylotPlayer
+func _report_players() -> PackedVector3Array:
+	if _gather == null:
+		_gather = ClassDB.instantiate(&"GSSimDirectorStress")
 
-		if player == null or player.controller == null \
-				or player.controller.state == null:
-			director.forget_player(StringName("%s%s" % [PLAYER_PREFIX, id]))
-			continue
+		if _gather == null:
+			push_error("playlot: gs-sim's director stress is missing; players are not reported")
+			return PackedVector3Array()
 
-		director.report_player(
-			StringName("%s%s" % [PLAYER_PREFIX, id]),
-			player.controller.state.position,
-			health_fn.call(id) if health_fn.is_valid() else 1.0
-		)
+	var found: Array[Variant] = _gather.call(&"gather", game.players, PLAYER_PREFIX, &"", _names)  # perf-lint: allow dynamic_call one call a tick
+	_names = found[0]
+	var positions: PackedVector3Array = found[1]
+
+	for name: StringName in found[2]:
+		director.forget_player(name)
+
+	var health := PackedFloat64Array()
+	health.resize(positions.size())
+	health.fill(1.0)
+
+	if health_fn.is_valid():
+		var ids: Array[Variant] = found[3]
+
+		for i in ids.size():
+			health[i] = health_fn.call(ids[i])
+
+	director.report_rows(_names, positions, health)
+	return positions
 
 
 ## Where a player's health comes from, when there is any.

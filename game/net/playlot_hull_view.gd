@@ -1,6 +1,7 @@
 extends RefCounted
 
 const PlaylotNetCommand := preload("playlot_net_command.gd")
+const PlaylotPlayers := preload("../playlot_players_native.gd")
 
 ## Where every other player stood on a mover's screen, for lag-compensated hulls (`mp_solidplayers_unlag`): this game's half of [GSPlayerHullView]. The addon owns the ring, the resolve rule and the fill maths; this class only says where Playlot keeps things.
 ## A command carries `view_lag_q`, `view_back` and `view_span` ([PlaylotNetCommand]), the behaviour keeps the last heard ([PlaylotPlayerNet]), the server records feet after each tick, the client answers from the interpolator. The hulls are the players' own bodies ([GSPlayerBodyRules.apply_hull] adds the capsule), so `game.players` is the body table.
@@ -41,12 +42,7 @@ func record(tick: int) -> void:
 		return
 	var net: Object = _bridge.get(&"net")
 	view.capacity = ceili(net.config.max_rewind_sec * float(_game.tick_rate)) + 4
-	var positions := {}
-	for id: Variant in _game.players:
-		var body: Object = _game.players[id]
-		if body != null and is_instance_valid(body) and body.get(&"controller") != null:
-			positions[id] = body.controller.state.position
-	view.record(tick, positions)
+	view.record(tick, PlaylotPlayers.positions(_game.players))
 
 
 ## Sets the lag and bracket on [param command] for [param tick] as this client draws the others now. Leaves none when the interpolator is not running yet.
@@ -67,14 +63,19 @@ func fill(command: PlaylotNetCommand, tick: int) -> void:
 
 
 func _sent(mover: Variant) -> Variant:
-	var behaviour: Object = _bridge.call(&"behaviour_for", session_of(mover))
+	var behaviour: Object = _bridge.behaviour_for(session_of(mover))
 	if behaviour == null:
 		return null
 	return [behaviour.last_view_q, behaviour.last_view_tick, behaviour.last_view_back, behaviour.last_view_span]
 
 
+## [method _sent] for each of [param movers], four ints a row: lag, tick, back, span. -1 lag is nothing sent.
+func sent_rows(movers: Array[Variant]) -> PackedInt64Array:
+	return PlaylotPlayers.sent_rows(_bridge.get(&"_behaviours"), movers)
+
+
 func _drawn(other: Variant, older: int, span: int, render: float) -> Variant:
-	var theirs: Object = _bridge.call(&"behaviour_for", session_of(other))
+	var theirs: Object = _bridge.behaviour_for(session_of(other))
 	var net: Object = _bridge.get(&"net")
 	if theirs == null or theirs.get(&"identity") == null or net == null or net.get(&"interpolator") == null:
 		return null
@@ -87,7 +88,7 @@ func _drawn(other: Variant, older: int, span: int, render: float) -> Variant:
 func _snap(feet: Vector3) -> Vector3:
 	if _wire_var == null and _game != null and _bridge != null:
 		for id: Variant in _game.players:
-			var behaviour: Object = _bridge.call(&"behaviour_for", session_of(id))
+			var behaviour: Object = _bridge.behaviour_for(session_of(id))
 			if behaviour != null:
 				_wire_var = behaviour.call(&"find_var", &"net_position")
 				if _wire_var != null:

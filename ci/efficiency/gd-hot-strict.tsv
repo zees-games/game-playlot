@@ -3,7 +3,6 @@
 game/hooks/pg_timer/playlot_hook.gd::_status::unported_gdscript	11
 game/net/playlot_net_bridge.gd::_pull_props::unported_gdscript	5
 game/playlot.gd::vehicle_near::unported_gdscript	8
-game/playlot_character.gd::move_person::unported_gdscript	24
 game/playlot_client_fx.gd::_present_splashes::unported_gdscript	25
 game/playlot_client_fx.gd::_splash_in_library::unported_gdscript	16
 game/playlot_client_multi.gd::_release_held::unported_gdscript	6
@@ -11,8 +10,6 @@ game/playlot_client_multi.gd::_suspend_input::unported_gdscript	3
 game/playlot_client_net.gd::_adopt::unported_gdscript	16
 game/playlot_client_net.gd::_gear_of::unported_gdscript	1
 game/playlot_native_tick.gd::_ready_for::unported_gdscript	10
-game/playlot_native_tick.gd::forget_liquids::unported_gdscript	1
-game/playlot_native_tick.gd::pull_props::unported_gdscript	7
 game/playlot_setup_props.gd::water_surface::unported_gdscript	7
 game/playlot_vehicles.gd::add_provided::unported_gdscript	4
 game/playlot_vehicles.gd::catalogue::unported_gdscript	5

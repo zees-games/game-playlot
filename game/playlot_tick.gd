@@ -1,11 +1,13 @@
 extends "playlot_panes.gd"
 
+const PlaylotPlayers := preload("playlot_players_native.gd")
+
 ## Reused per-tick buffers; none escapes the function that fills it.
-var _entity_buf: Array[PlaylotEntity] = []
-## The senses candidates, reused tick to tick: [method _rebuild_npc_candidates] rewrites them in place. The senses
-## read them inside one update_target and keep only ids, so nothing holds one across ticks.
-var _candidate_pool: Array[GSNpcSenses.Candidate] = []
-var _melting_next: Dictionary = {}
+## Asked by [method _liquid_tick]'s library call for a material's surface.
+var _surface_of: Callable = func(material: Variant) -> Variant: return PlaylotMaterials.surface(String(material))
+var _gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
+## Whether a newcomer's flashlight starts on, asked by [method _advance_flashlights].
+var _flashlight_starts: Callable = func() -> bool: return PlaylotFlashlight.starts_on(flashlight_conf(), flashlight_map_id())
 
 func _ready() -> void:
 	if config == null:
@@ -140,7 +142,7 @@ func _simulate_tick(step: float) -> void:
 
 	# Drivers' intent, then the chassis, before the players move: a rider's own move is skipped.
 	var _t_vehicles := GSFrameCost.now()
-	_drive_vehicles()
+	_tick_native.drive_vehicles(vehicles, players)
 	vehicles.tick(step)
 	GSFrameCost.add(&"tick.vehicles", _t_vehicles)
 
@@ -163,7 +165,7 @@ func _simulate_tick(step: float) -> void:
 		_sync_noclip_permits()
 
 	var _t_players_simulate := GSFrameCost.now()
-	_simulate_players(step)
+	player_rows.tick(players, _tick, step)
 	GSFrameCost.add(&"tick.players_simulate", _t_players_simulate)
 
 	# The toys after everybody moved: a walk into a ball pushes it, weight tips a see-saw.
@@ -194,13 +196,12 @@ func _simulate_tick(step: float) -> void:
 	# After the moves and before the timers, which is the same ordering rule: a rider's
 	# position for this tick is where the vehicle carried them, not where they were.
 	var _t_riders := GSFrameCost.now()
-	_carry_riders()
+	_tick_native.carry_riders(vehicles, players)
 	GSFrameCost.add(&"tick.riders", _t_riders)
 
 	# Locomotion state from the movement just done: fed last tick's position it animates a tick late.
 	var _t_drive_character := GSFrameCost.now()
-	for id in players:
-		(players[id] as PlaylotPlayer).drive_character(step)
+	PlaylotPlayers.drive_characters(players, step)
 	GSFrameCost.add(&"tick.drive_character", _t_drive_character)
 
 	# The run timer last, with the positions every move above produced.
@@ -214,29 +215,10 @@ func tick_native() -> PlaylotNativeTick:
 
 
 ## Entities before players, as the timer runs after them: an NPC moved after the player lags what collided with it by a tick.
-## Iterated over a copy because an entity may remove itself and `_on_prop_removed` erases from this list.
 func _tick_entities(step: float) -> void:
-	_entity_buf.assign(entities)
 	if npc_senses != null and npc_world != null:
-		_tick_native.sense(npc_senses, _entity_buf, npc_candidates_all, npc_world.now(), _tick)
-	for entity in _entity_buf:
-		if is_instance_valid(entity):
-			entity.entity_tick(step)
-
-
-## A body the client's load gate froze (`process_mode` DISABLED) is skipped: simulating it is how it fell through an unbuilt map.
-func _simulate_players(step: float) -> void:
-	var walking := config != null and config.native_walk
-	for id in players:
-		var body := players[id] as PlaylotPlayer
-		if body.is_inside_tree() and not body.can_process():
-			continue
-		body.native_walk = walking
-		# A mover's step against the hulls where its own view had them, when the rules ask (mp_solidplayers_unlag).
-		if hull_view != null and hull_view.live():
-			var _stepped: Variant = hull_view.around(id, _tick, body.simulate.bind(_tick, step))
-		else:
-			body.simulate(_tick, step)
+		_tick_native.sense(npc_senses, entities, npc_candidates_all, npc_world.now(), _tick)
+	_tick_native.tick_entities(entities, step)
 
 
 ## One authoritative tick driven from outside, at a tick number the driver chose. The net bridge calls this instead of
@@ -289,209 +271,26 @@ func set_tick_rate(rate: int) -> bool:
 	return true
 
 
-## What the liquids do, on the authority: lava burns a player (through [member hazard_hurt],
-## or back to the spawn) and melts a prop that stays in it. Water's own behaviour, floating
-## and swimming, is not here.
+## What the liquids do, on the authority: buoyancy and drag on loose props (density is the catalogue's `density` when given,
+## else mass over volume), and lava, which burns a player (through [member hazard_hurt], or back to the spawn) and melts a
+## prop [constant MELT_SECONDS] after it touches it. The whole step is gs-sim's.
 func _liquid_tick(step: float) -> void:
 	if not authoritative or liquids.is_empty():
 		return
-
-	_float_props(step)
-
-	var lava := _lava_of_liquids()
-	if lava.boxes.is_empty():
-		return
-
-	for id: StringName in players.keys():
-		var player: PlaylotPlayer = players[id]
-		if player == null or player.riding:
-			continue
-		var feet := player.controller.state.position + Vector3.UP * 0.1
-		var in_lava := lava.first_near(feet, 0.0)
-		if in_lava < 0:
-			continue
-		var hurt := hazard_hurt.is_valid() and bool(hazard_hurt.call(id, _lava_damage[in_lava] * step))
-		if not hurt:
-			spawn_player(id)
-
-	# Once a prop has touched lava it is burning, and goes MELT_SECONDS later whether or not it
-	# bounced clear in between: a timer reset by every bounce let a light crate ride a lava lake.
-	var still := _melting_next
-	still.clear()
-	for prop: GSPropInstance in props.live_props():
-		var node := prop.node as Node3D
-		if node == null or not prop.is_alive():
-			continue
-		if _melting.has(prop.instance_id):
-			still[prop.instance_id] = float(_melting[prop.instance_id]) + step
-			continue
-				# Its underside in the lava, not its centre: a crate floats on lava (it is denser than wood) and a centre test let one
-				# ride a lava lake for ever. A light one floats by millimetres, so the bottom is asked of the lava grown a little.
-		var underside := node.global_position - Vector3.UP * _half_height_of(prop)
-		if lava.first_near(underside, 0.1) >= 0:
-			still[prop.instance_id] = step
-	_melting_next = _melting
-	_melting = still
-	for instance_id: int in still.keys():
-		if float(still[instance_id]) >= MELT_SECONDS:
-			_melting.erase(instance_id)
-			var _gone := props.remove(instance_id, GSPropSpawner.REASON_CLEANUP)
+	_tick_native.liquid_tick(self, liquids, _surface_of, step, _gravity, MELT_SECONDS)
 
 
-## The burning liquids (lava) of [member liquids], on their own grid and in list order, rebuilt only when the list is replaced:
-## [method _liquid_tick] once walked every liquid to pick these out, into a fresh array, every tick.
-var _lava_index: GSLiquidIndex = null
-## Each [member _lava_index] box's damage per second, by box index.
-var _lava_damage := PackedFloat64Array()
-var _lava_source: Array = []  # perf-lint: allow untyped_array the host's own liquids list, kept to compare by identity
-var _lava_source_size := -1
+## The water step's volume of one prop, m3.
+func _volume_of(prop: GSPropInstance) -> float:
+	return _tick_native.volume_of(prop)
 
 
-## [member _lava_index] for the current [member liquids], rebuilt when the list was replaced.
-func _lava_of_liquids() -> GSLiquidIndex:
-	if _lava_index != null and is_same(_lava_source, liquids) and _lava_source_size == liquids.size():
-		return _lava_index
-	var burning: Array[Dictionary]  # rebuilt only when the host replaces its liquids list
-	_lava_damage = PackedFloat64Array()
-	for liquid: Dictionary in liquids:
-		var s := PlaylotMaterials.surface(String(liquid["material"]))
-		if s != null and s.hazard_damage > 0.0:
-			burning.append(liquid)
-			var _added := _lava_damage.push_back(s.hazard_damage)
-	_lava_index = GSLiquidIndex.new(burning, 0.1)
-	_lava_source = liquids
-	_lava_source_size = liquids.size()
-	return _lava_index
-
-
-## Gravity and the material lookup [method _float_props] hands GSPropBuoyancy, made once.
-var _buoyancy_gravity: float = -1.0
-var _buoyancy_surface: Callable
-## [member liquids] on a grid (rebuilt when the list is replaced), so a prop asks only the liquids near it.
-var _liquid_index: GSLiquidIndex = null
-## Props found asleep and out of every liquid's reach, by instance id, at the position they were found: a sleeping body does not
-## move, so it stays dry until it wakes or is moved, and [method _float_props] skips it without asking the liquids again.
-var _dry_sleepers: Dictionary[int, Vector3] = {}
-
-
-## Buoyancy and drag on every loose prop in a liquid, on the authority (props are not predicted), by [GSPropBuoyancy]. Density is
-## the catalogue's `density` when given (rock, concrete: the catalogue's masses are tuned for a physics gun and a 900 kg boulder
-## works out lighter than water), else mass over volume.
-func _float_props(step: float) -> void:
-	if liquids.is_empty():
-		return
-	if _buoyancy_gravity < 0.0:
-		_buoyancy_gravity = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
-		_buoyancy_surface = func(material: Variant) -> Variant: return PlaylotMaterials.surface(String(material))
-	if _liquid_index == null or not _liquid_index.is_for(liquids):
-		_liquid_index = GSLiquidIndex.new(liquids, 2.0)
-		_dry_sleepers.clear()
-	var index := _liquid_index
-	var gravity := _buoyancy_gravity
-	var surface := _buoyancy_surface
-	var live := props.live_props()
-	if _dry_sleepers.size() > live.size() + 64:
-		_dry_sleepers.clear()  # removed props' entries, dropped now and then rather than tracked
-	for prop: GSPropInstance in live:
-		var body := prop.node as RigidBody3D
-		if body == null or body.freeze or not body.is_inside_tree() or prop.held_by != &"":
-			continue
-		var at := body.global_position
-		var asleep := body.sleeping
-		if asleep and _dry_sleepers.get(prop.instance_id, Vector3.INF) == at:
-			continue
-		if not GSPropBuoyancy.near_liquid_in(at, index):
-			if asleep:
-				_dry_sleepers[prop.instance_id] = at
-			continue
-		var volume := _volume_of(prop)
-		var density := float(prop.def.meta.get("density", body.mass / maxf(volume, 0.001))) if prop.def != null else body.mass / maxf(volume, 0.001)
-		var _acted := GSPropBuoyancy.apply_indexed(body, volume, _half_height_of(prop), density, index, surface, step, gravity)
-
-
-## GSPropBuoyancy's shape names, indexed by [enum PlaylotProp.Shape] (a constant, so the per-prop water step allocates nothing).
-const _BUOYANCY_SHAPES: Array[String] = ["box", "sphere", "cylinder"]
-
-
-static func _volume_of(prop: GSPropInstance) -> float:
-	if prop.def == null:
-		return 1.0
-	var scale := float(prop.node.get("size_scale")) if prop.node != null and prop.node.get("size_scale") != null else 1.0
-	return GSPropBuoyancy.volume_of(PlaylotProp.extent_of(prop.def), scale, _BUOYANCY_SHAPES[PlaylotProp.shape_of(prop.def)])
-
-
-static func _half_height_of(prop: GSPropInstance) -> float:
-	if prop.def == null:
-		return 0.5
-	var scale := float(prop.node.get("size_scale")) if prop.node != null and prop.node.get("size_scale") != null else 1.0
-	return PlaylotProp.extent_of(prop.def).y * 0.5 * scale
-
-
-## Keeps a riding player's movement state on the seat they are in. The rider's NODE is carried by gs-vehicle, but everything
-## reads [code]controller.state.position[/code] (timer, NPC list, HUD, [PlaylotPlayerNet]): without this a passenger is drawn
-## elsewhere at the spot they got in. Run AFTER the vehicles tick and before the timers are fed, as the players' own rule.
-func _carry_riders() -> void:
-	if vehicles == null or vehicles.ride.rider_count() == 0:
-		return
-
-	for id in players:
-		var player: PlaylotPlayer = players[id]
-
-		if not player.riding:
-			continue
-
-		var vehicle := vehicles.vehicle_of_rider(id)
-
-		if vehicle == null:
-			continue
-
-		player.adopt_ride(player.global_position, vehicle.velocity())
-
-
-## The players as perception candidates. See [member npc_candidates].
+## The players as perception candidates. See [member npc_candidates]. A player's loudness is its own speed along the ground.
+## The armed NPCs see the players and each other (a soldier on `hostile` and a rebel on `player` are candidates for one another,
+## and the senses skip the perceiver's own faction), so they are in [member npc_candidates_all]; older entities keep
+## [member npc_candidates].
 func _rebuild_npc_candidates() -> void:
-	npc_candidates.clear()
-	var used := 0
-
-	for id in players:
-		var player: PlaylotPlayer = players[id]
-
-		# Loudness is the player's own speed. A sprinting player is heard further than
-		# one edging along a wall, which is the whole reason hearing is separate from
-		# sight — and it is a number this game already has.
-		var loudness := player.speed() * 0.9
-
-		npc_candidates.append(_pooled_candidate(used, id, player.global_position, &"player", loudness))
-		used += 1
-
-		# The armed NPCs see the players and each other: a soldier on `hostile` and a rebel on `player` are candidates for one
-		# another and the senses skip the perceiver's own faction, so a rebel never picks a player. Older entities keep [member npc_candidates].
-	npc_candidates_all.assign(npc_candidates)
-
-	for entity in armed_npcs:
-		if not is_instance_valid(entity):
-			continue
-
-		var npc_entity := entity as PlaylotEntity
-		if npc_entity == null:
-			continue
-		npc_candidates_all.append(_pooled_candidate(
-			used, npc_id_of(entity), npc_entity.global_position, npc_entity.senses_faction(), 0.0
-		))
-		used += 1
-
-
-## Candidate [param index] of [member _candidate_pool], grown on first use and overwritten with these values.
-func _pooled_candidate(index: int, id: StringName, at: Vector3, faction: StringName,
-		loudness: float) -> GSNpcSenses.Candidate:
-	if index >= _candidate_pool.size():
-		_candidate_pool.append(GSNpcSenses.Candidate.new())
-	var cand := _candidate_pool[index]
-	cand.id = id
-	cand.position = at
-	cand.faction = faction
-	cand.loudness = loudness
-	return cand
+	_tick_native.rebuild_candidates(npc_candidates, npc_candidates_all, players, armed_npcs)
 
 
 func register_waypoint(entity: Node) -> void:
@@ -600,63 +399,7 @@ func _expire_debris() -> void:
 	if _debris_expiry.is_empty() or props == null:
 		return
 
-	var now := _clock_seconds()
-
-	for instance_id in _tick_native.due(_debris_expiry, now):
-		if _debris_expiry.has(instance_id) and now >= float(_debris_expiry[instance_id]):
-			_debris_expiry.erase(instance_id)
-			var _gone := props.remove(instance_id, GSPropSpawner.REASON_CLEANUP)
-
-
-## Turns each driver's movement keys into what their vehicle is being asked for. The mapping is here, not in gs-vehicle, which has no
-## input at all: a [GSVehicleCommand] is built from a keyboard, pad, touch layout or bot. Reuses [GSFpsCommand] rather than a second
-## wire format: a client already sends one per tick, sanitised, replayed by the predictor and quantised.
-func _drive_vehicles() -> void:
-	if vehicles == null or vehicles.ride.rider_count() == 0:
-		return
-
-	for id in players:
-		var player: PlaylotPlayer = players[id]
-
-		if not player.riding:
-			continue
-
-		var vehicle := vehicles.vehicle_of_rider(id)
-
-		if vehicle == null or vehicle.driver() != id:
-						# A passenger's keys do nothing, and the refusal is gs-vehicle's anyway: `set_command` checks the driver on the server
-						# every command, because a client can be edited and driving from the back seat is the hole that would give.
-			continue
-
-				# S brakes while the car still rolls forward and reverses once stopped (gs-vehicle's `brake_then_reverse`); reverse thrust alone
-				# took about three times the brake's distance. Here and not in `drive_command`, which has no vehicle to read a speed from.
-		var cmd := drive_command(player.pending_command())
-		vehicles.set_command(vehicle.instance_id, id, cmd.brake_then_reverse(vehicle.forward_speed()))
-
-
-## One tick of driving, from one tick of movement input. Static and public because it is the whole mapping, and a suite that had
-## to build a player to test it would be testing something else.
-static func drive_command(move: GSFpsCommand) -> GSVehicleCommand:
-	var cmd := GSVehicleCommand.new()
-
-	if move == null:
-		return cmd
-
-	# W and S. `move.y` is forward in GSFpsCommand and +1 is forward in
-	# GSVehicleCommand, so this is not a coincidence worth inverting.
-	cmd.throttle = move.move.y
-	# A and D. `move.x` strafes right and +1 steers right.
-	cmd.steer = move.move.x
-
-	# Crouch brakes and jump is the handbrake. Both are chosen so a player who gets into
-	# a car with their fingers where they were still has a brake under one of them.
-	cmd.brake = 1.0 if move.is_pressed(GSFpsCommand.BUTTON_CROUCH) else 0.0
-	cmd.handbrake = move.is_pressed(GSFpsCommand.BUTTON_JUMP)
-
-	cmd.aim_yaw = deg_to_rad(move.yaw)
-	cmd.aim_pitch = deg_to_rad(move.pitch)
-
-	return cmd.sanitise()
+	_tick_native.expire_debris(_debris_expiry, props, _clock_seconds())
 
 
 ## Every door moving toward where it was told, about the hinge on its left edge, written as a
@@ -664,43 +407,7 @@ static func drive_command(move: GSFpsCommand) -> GSVehicleCommand:
 func _swing_doors(step: float) -> void:
 	if _doors.is_empty() or props == null:
 		return
-
-	var ids: PackedInt64Array = _tick_native.swinging(_doors)
-	var at := 0
-	var fired := false
-
-	while at < ids.size():
-		var instance_id := ids[at]
-		at += 1
-		if not _doors.has(instance_id):
-			continue
-		var prop := props.get_prop(instance_id)
-		var state: Dictionary = _doors[instance_id]
-
-		if prop == null or not prop.is_alive() or not (prop.node is Node3D) or not prop.frozen:
-			continue
-
-		var target := 1.0 if bool(state["open"]) else 0.0
-		var t := float(state["t"])
-
-		if is_equal_approx(t, target):
-			continue
-
-		t = move_toward(t, target, step / DOOR_SECONDS)
-		state["t"] = t
-		var width := PlaylotProp.extent_of(prop.def).x
-		var pivot := Vector3(-width * 0.5, 0.0, 0.0)
-		var swing := Transform3D(Basis(Vector3.UP, deg_to_rad(90.0) * t), Vector3.ZERO)
-		var local := Transform3D(Basis.IDENTITY, pivot) * swing * Transform3D(Basis.IDENTITY, -pivot)
-		(prop.node as Node3D).global_transform = (state["base"] as Transform3D) * local
-
-		if is_equal_approx(t, target):
-			if not fired:
-				# What this sets off may start a door further down the table, which still swings this tick.
-				fired = true
-				ids = PackedInt64Array(_doors.keys())
-				at = ids.find(instance_id) + 1
-			var _said := io.fire(instance_id, &"opened" if target > 0.5 else &"closed")
+	_tick_native.swing_doors(_doors, props, io, step / DOOR_SECONDS)
 
 
 ## The player's motor mask under `mp_solidplayers`, and the standing hull the others stop at (a player's body has no shape of its
@@ -755,7 +462,6 @@ func _advance_flashlights() -> void:
 	if not authoritative:
 		return
 
-	var cfg := flashlight_conf()
 	var map_id := flashlight_map_id()
 
 	if map_id != _flashlight_map:
@@ -763,12 +469,7 @@ func _advance_flashlights() -> void:
 		for p: PlaylotPlayer in players.values():
 			p.flashlight_ready = false
 
-	for id: Variant in players:
-		var body := players[id] as PlaylotPlayer
-
-		if not body.flashlight_ready:
-			body.flashlight_ready = true
-			body.flashlight = PlaylotFlashlight.starts_on(cfg, map_id)
+	_tick_native.light_newcomers(players, _flashlight_starts)
 
 
 ## A player who is up switches their light. Refused while downed or watching, and where the config disallows it. Server side.

@@ -101,4 +101,4 @@ func equip(wearer: Node3D, trail_id: String) -> GSResult:
 
 ## The loaded trail ids, for the console.
 func ids() -> PackedStringArray:
-	return PackedStringArray() if registry == null else registry.call(&"ids")
+	return PackedStringArray() if registry == null else registry.ids()
