@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Profiles: the menu and live edits
 
 The Q menu's NPCs and pack weapons come from gs-core profiles (`docs/profiles.md` in gs-core), added to the built-in catalogue, never replacing it. Code: `game/playlot_profiles.gd`; built by `Playlot._build_addons` as `Playlot.profiles`.

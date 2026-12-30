@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # The client
 
 `game/playlot.tscn` / `PlaylotClient`: one local player, a camera, a HUD, the keys. Not headless. Keys: `PlaylotBindings` (see [keys, help and Leave](#keys-help-and-leave)); Escape releases, then opens the menu.

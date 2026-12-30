@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Netcode
 
 `game/net/`: `PlaylotNetBridge` (the gs-net bridge), `PlaylotNetLink` (the RPC node `Server/Playground`), `PlaylotPlayerNet`, `PlaylotPropNet`, `PlaylotNpcNet`, `PlaylotVehicleNet`, `PlaylotInventoryNet` ([inventory.md](inventory.md)), and the message types `PlaylotEvents` (`Kind`, events to clients) and `PlaylotRequest` / `Ask` (requests to the server).

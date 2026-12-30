@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Animation review
 
 PLAYLOT's visual QA loop for the zee weapons and the avatar, adopted from Fatal Contact's. It is game-local until gs-game's shared version lands (nightly gs-game-visual-qa-1); then these tools become thin wrappers around it.

@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Testing
 
 The family rules on suites (both counters, read stderr, cap every run, re-import after a new `class_name`) are in the family [testing.md](../../../docs/testing.md); this file is what is specific here.

@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Maps
 
 Maps are content, not projects (see gs-map's [docs/content.md](../../gs-map/docs/content.md) for why a project per map falls apart). The built-in maps are `pg_flatgrass` (hand-built: a 200 m grass plate with walls, a movement corner and the map's toys, and the default everywhere), `pg_generated` (seeded) and `pg_data` (builds any JSON map document). The custom maps are documents from playlot-maps, linked in as `maps/custom`.

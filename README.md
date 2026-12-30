@@ -274,6 +274,27 @@ The other games run on the same GameSpice addons, so they show what the platform
 
 Every game, its maps and its servers: [zeesgames.com](https://zeesgames.com).
 
+## Documentation
+
+- [`docs/anim-review.md`](docs/anim-review.md): PLAYLOT's visual QA loop for the zee weapons and the avatar, adopted from Fatal Contact's.
+- [`docs/client.md`](docs/client.md): touching the client: boot, Escape and the menu, third person and bodies, the people figure, presentation, sound and effects, the chat box, or the...
+- [`docs/comment-notes.md`](docs/comment-notes.md): The longer reasoning that used to sit above code in the files below, kept here when the comment was cut to its summary.
+- [`docs/history.md`](docs/history.md): a bug that "cannot be happening"; what this game found and how it looked.
+- [`docs/inventory.md`](docs/inventory.md): touching the bag or its wire.
+- [`docs/map-judge-rubric.md`](docs/map-judge-rubric.md): A fresh judge reads this before it looks at any frame of a converted Playlot map (a Source BSP brought over by gs-map-convert).
+- [`docs/maps.md`](docs/maps.md): changing a map, the zone export, the survey, custom map documents and their props, materials, liquids and panes, or pg_generated.
+- [`docs/modes.md`](docs/modes.md): touching the arena, the waves and downs, the shop, spectating, or hosting a party.
+- [`docs/netcode.md`](docs/netcode.md): touching game/net/, prediction, remote bodies, the READY gate, mirrors, an event or request kind, or a message script.
+- [`docs/not-yet.md`](docs/not-yet.md): planning: what is not built yet, and why each is open.
+- [`docs/profiles.md`](docs/profiles.md): the Q menu NPCs and pack weapons derived from profiles, game-tier overrides, and profile_edit (admin live edits).
+- [`docs/sandbox.md`](docs/sandbox.md): touching props, entities and NPC perception, armed NPCs, weapons and zee-gs-weapons, projectiles, the Q menu and its icons, the tools, the tool...
+- [`docs/services.md`](docs/services.md): touching chat, voice, the moderator's tools, stats and achievements, the vote and its clock, hibernation, identity, or the browser listing.
+- [`docs/simulation.md`](docs/simulation.md): touching the tick loop, the player, styles, post_move_fn, teleports and spawns, the movement tunables, the tick rate, or the module and its...
+- [`docs/spawn-providers.md`](docs/spawn-providers.md): a pack that should add weapons, NPCs or bots to the Q menu: the spawn_provider.gd contract.
+- [`docs/testing.md`](docs/testing.md): adding a check, or believing a green run.
+- [`docs/timer.md`](docs/timer.md): the run timer: why it does not ship, how a server adds gs-timer, what game/hooks/pg_timer does and what it dropped.
+- [`docs/vehicles.md`](docs/vehicles.md): touching vehicles, seats, the circuit, or what a driver feels over the wire.
+
 ## Status
 
 - This game is still a big work in progress and in development. A lot of it works, but it is not ready for general release or use yet.

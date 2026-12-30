@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # The simulation and its joins
 
 This game is the only place gs-player-controller, gs-map, gs-props, gs-npc and gs-leaderboard run together (and gs-timer, when a server links it: [timer.md](timer.md)), and every bug that cost days here was in a seam between them: a bridge reconciling on top of another bridge, a message keyed on the wrong id, a value computed and consumed by nothing. This file is those seams.
