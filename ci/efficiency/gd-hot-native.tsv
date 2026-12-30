@@ -256,9 +256,8 @@ game/net/playlot_inventory_net.gd::release::hot_gdscript	10
 game/net/playlot_inventory_net.gd::resync::hot_gdscript	5
 game/net/playlot_net_bridge.gd::_apply_join::hot_gdscript	27
 game/net/playlot_net_bridge.gd::_apply_prop::hot_gdscript	58
-game/net/playlot_net_bridge.gd::_drive_tools::hot_gdscript	54
 game/net/playlot_net_bridge.gd::_mirror_arrived::hot_gdscript	4
-game/net/playlot_net_bridge.gd::ensure_game_ticked::hot_gdscript	21
+game/net/playlot_net_bridge.gd::ensure_game_ticked::hot_gdscript	18
 game/net/playlot_net_bridge.gd::remove_peer::hot_gdscript	3
 game/net/playlot_net_bridge.gd::remove_player::hot_gdscript	26
 game/net/playlot_net_bridge.gd::server_tick::hot_gdscript	10
@@ -386,7 +385,6 @@ game/net/playlot_player_net.gd::_net_simulate::hot_gdscript	2
 game/net/playlot_player_net.gd::_net_state_applied::hot_gdscript	3
 game/net/playlot_player_net.gd::held_changed::hot_gdscript	3
 game/net/playlot_player_net.gd::pull::hot_gdscript	5
-game/net/playlot_prop_net.gd::pull::hot_gdscript	1
 game/net/playlot_prop_net.gd::ropes_drawn::hot_gdscript	5
 game/net/playlot_request.gd::_read::hot_gdscript	2
 game/net/playlot_request.gd::_type_name::hot_gdscript	1
@@ -394,7 +392,6 @@ game/net/playlot_request.gd::_validate::hot_gdscript	3
 game/net/playlot_request.gd::_write::hot_gdscript	2
 game/net/playlot_request.gd::fits::hot_gdscript	1
 game/net/playlot_request.gd::reader::hot_gdscript	1
-game/net/playlot_toy_net.gd::pull::hot_gdscript	1
 game/net/playlot_weapon_net.gd::_drop_body::hot_gdscript	10
 game/net/playlot_weapon_net.gd::_read_pose::hot_gdscript	2
 game/net/playlot_weapon_net.gd::_write_pose::hot_gdscript	2
@@ -735,7 +732,6 @@ game/playlot_geometry.gd::_material::hot_gdscript	19
 game/playlot_geometry.gd::_see_through_casts_no_shadow::hot_gdscript	2
 game/playlot_geometry.gd::_tiles_texture::hot_gdscript	3
 game/playlot_geometry.gd::light::hot_gdscript	1
-game/playlot_grenades.gd::_age_blockers::hot_gdscript	6
 game/playlot_grenades.gd::_block_sight::hot_gdscript	3
 game/playlot_grenades.gd::_blocked::hot_gdscript	3
 game/playlot_grenades.gd::_damage::hot_gdscript	3
@@ -745,7 +741,6 @@ game/playlot_grenades.gd::_victims::hot_gdscript	10
 game/playlot_grenades.gd::active_fires::hot_gdscript	1
 game/playlot_grenades.gd::active_smokes::hot_gdscript	1
 game/playlot_grenades.gd::detonate::hot_gdscript	8
-game/playlot_grenades.gd::tick::hot_gdscript	6
 game/playlot_icons.gd::_aspect_for::hot_gdscript	4
 game/playlot_icons.gd::_draw::hot_gdscript	18
 game/playlot_icons.gd::_glyph_for::hot_gdscript	9
@@ -969,18 +964,11 @@ game/playlot_multi_device.gd::set_modes::hot_gdscript	6
 game/playlot_multi_device.gd::set_pick::hot_gdscript	2
 game/playlot_multi_device.gd::set_raised::hot_gdscript	4
 game/playlot_multi_device.gd::wear::hot_gdscript	41
-game/playlot_multi_effects.gd::_ball::hot_gdscript	3
 game/playlot_multi_effects.gd::_facing::hot_gdscript	3
-game/playlot_multi_effects.gd::_fade::hot_gdscript	2
-game/playlot_multi_effects.gd::_flat::hot_gdscript	1
-game/playlot_multi_effects.gd::_line::hot_gdscript	7
 game/playlot_multi_effects.gd::_part::hot_gdscript	14
-game/playlot_multi_effects.gd::_process::hot_gdscript	1
-game/playlot_multi_effects.gd::_ring::hot_gdscript	5
 game/playlot_multi_effects.gd::_torus::hot_gdscript	6
 game/playlot_multi_effects.gd::fire::hot_gdscript	8
 game/playlot_multi_effects.gd::hold::hot_gdscript	4
-game/playlot_multi_effects.gd::tick::hot_gdscript	44
 game/playlot_multi_icons.gd::_box::hot_gdscript	2
 game/playlot_multi_icons.gd::_disc::hot_gdscript	1
 game/playlot_multi_icons.gd::_draw::hot_gdscript	16
@@ -1018,7 +1006,6 @@ game/playlot_noclip.gd::_sync_noclip_permits::hot_gdscript	7
 game/playlot_noclip.gd::may_noclip::hot_gdscript	6
 game/playlot_npc_world.gd::_armed_list::hot_gdscript	4
 game/playlot_npc_world.gd::advance::hot_gdscript	1
-game/playlot_npc_world.gd::all_npcs::hot_gdscript	8
 game/playlot_npc_world.gd::candidate_position::hot_gdscript	1
 game/playlot_npc_world.gd::now::hot_gdscript	1
 game/playlot_npc_world.gd::npcs_near::hot_gdscript	10
@@ -1050,7 +1037,6 @@ game/playlot_pickup.gd::push::hot_gdscript	3
 game/playlot_pickup.gd::release::hot_gdscript	13
 game/playlot_pickup.gd::release_all::hot_gdscript	2
 game/playlot_pickup.gd::roles_of::hot_gdscript	7
-game/playlot_pickup.gd::tick::hot_gdscript	21
 game/playlot_platform.gd::avatar_schema::hot_gdscript	34
 game/playlot_platform.gd::guest_auth_config::hot_gdscript	4
 game/playlot_platform.gd::key_for_session::hot_gdscript	8

@@ -215,8 +215,6 @@ game/net/playlot_net_bridge.gd::_apply_join::dynamic_call	1
 game/net/playlot_net_bridge.gd::_apply_join::string_build	3
 game/net/playlot_net_bridge.gd::_apply_prop::alloc	3
 game/net/playlot_net_bridge.gd::_apply_prop::string_build	3
-game/net/playlot_net_bridge.gd::_drive_tools::dynamic_call	1
-game/net/playlot_net_bridge.gd::_drive_tools::singleton_lookup	1
 game/net/playlot_net_bridge.gd::_on_arm::untyped_array	1
 game/net/playlot_net_bridge.gd::_on_arm::untyped_var	1
 game/net/playlot_net_bridge_ask.gd::_give_weapon::dynamic_call	1
