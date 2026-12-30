@@ -218,7 +218,7 @@ var _sampler: GSFpsSampler = null
 var _touch: RefCounted = null
 
 ## The tool triggers, as command buttons. Held rather than edge-triggered: the server decides what
-## a press and a hold each mean (PlaylotNetBridge._drive_tools), and a client sending only
+## a press and a hold each mean (gs-sim's GSSimPlaylotHands), and a client sending only
 ## edges would drop one to packet loss and leave a player holding a crate they let go of.
 var _net_buttons: int = 0
 

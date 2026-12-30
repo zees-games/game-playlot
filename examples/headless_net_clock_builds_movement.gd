@@ -292,7 +292,7 @@ func _test_held_over_the_wire() -> void:
 		return
 	await _exchange_steps(4)
 	# Through the real path: the client holds fire with the physics gun out, and the server's
-	# `_drive_tools` grabs on the press and lets go when the button is up.
+	# `GSSimPlaylotHands` grabs on the press and lets go when the button is up.
 	_client_bridge.ask_tool(&"phys")
 	await _exchange_steps(4)
 	var fire := GSFpsCommand.new()

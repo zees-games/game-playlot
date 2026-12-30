@@ -2,6 +2,9 @@ extends "playlot_net_bridge_ask.gd"
 
 const PlaylotHullView := preload("playlot_hull_view.gd")
 
+## Hands the connected players their commands and runs the tool in each hand.
+static var _hands: RefCounted = GSNativeHooks.make(&"GSSimPlaylotHands", "connected players neither move nor use tools")
+
 
 
 func attach(p_game: Playlot, p_net: GSNetManager, link_parent: Node) -> GSResult:
@@ -164,14 +167,9 @@ func ensure_game_ticked(tick: int) -> void:
 		return
 	_game_ticked_for = tick
 
-	for session_id in _behaviours:
-		var behaviour: PlaylotPlayerNet = _behaviours[session_id]
-		# Only what a peer sent. A bot has no peer and is driven by something else — a
-		# test, an AI — and an empty command applied over the top of that would stand
-		# it still.
-		if behaviour.player != null and behaviour.identity != null \
-				and behaviour.identity.owner_peer_id > 0:
-			behaviour.player.controller.apply_command(behaviour.last_move.duplicate_command())
+	# Only what a peer sent: a bot is driven by something else.
+	if _hands != null:
+		_hands.command(_behaviours)
 
 	var _t_g := GSFrameCost.now()
 	game.tick_once(tick)
@@ -182,8 +180,8 @@ func ensure_game_ticked(tick: int) -> void:
 	# The tools, from the buttons the commands carried. After the movement, because a
 	# gun is aimed from where the player ENDED the tick.
 	var _t_d := GSFrameCost.now()
-	for session_id in _behaviours:
-		_drive_tools(int(session_id), _behaviours[session_id])
+	if _hands != null:
+		_hands.run(self, _behaviours, game)
 	GSFrameCost.add(&"br.drive_tools", _t_d)
 
 	# After the game moved them, before the snapshot is built. A prop pulled before the
@@ -209,136 +207,27 @@ func _pull_props() -> void:
 	GSFrameCost.add(&"br.prop_pull", _t_p)
 
 
-## Runs one player's physics gun or gravity gun from the buttons their command carried. The triggers are
-## BUTTONS, per-tick and continuous, riding in [member GSFpsCommand.buttons]; reliable requests would lag
-## the mouse. The server actuates them: the client's props are frozen and drawn from snapshots.
-func _drive_tools(session_id: int, behaviour: PlaylotPlayerNet) -> void:
-	if behaviour == null or behaviour.player == null or behaviour.identity == null:
-		return
-	if behaviour.identity.owner_peer_id <= 0:
-		return
-
-	var player := behaviour.player
-	var buttons := behaviour.last_move.buttons
-	var before := int(_prev_buttons.get(session_id, 0))
-	_prev_buttons[session_id] = buttons
-
-	var primary := (buttons & GSFpsCommand.BUTTON_USER_0) != 0
-	var secondary := (buttons & GSFpsCommand.BUTTON_USER_1) != 0
-	var primary_pressed := primary and (before & GSFpsCommand.BUTTON_USER_0) == 0
-	if primary_pressed:
-		# The device's kick, for everyone: a counter that changes, not a message per shot.
-		player.multi_fire = (player.multi_fire + 1) & 0xF
-	var secondary_pressed := secondary and (before & GSFpsCommand.BUTTON_USER_1) == 0
-
-	var space := player.get_world_3d().direct_space_state if player.is_inside_tree() else null
-	var origin := player.eye_position()
-	var aim := player.aim_direction()
-	var view := Basis()
-	var delta := 1.0 / float(maxi(game.tick_rate, 1))
-	var may_touch := game.may_touch_others()
-
-	var tool_id: StringName = _tool_of.get(session_id, &"phys")
-
-	# A zee weapon owns all three buttons while it is in hand, and the physics gun none of
-	# them: falling through to it would grab a crate with every shot.
-	var rig := PlaylotZee.rig_of(player)
-	if rig != null:
-		var command := PlaylotZee.command_for(
-			buttons, behaviour.last_move.yaw, behaviour.last_move.pitch,
-			PlaylotZee.slot_of(rig), behaviour.last_aim
-		)
-		var outcome := PlaylotZee.simulate(rig, command, game.current_tick())
-		if outcome == null:
-			return
-		var _moved := PlaylotZee.shove_props(player, outcome, may_touch)
-		# NPCs hear it, and the ones it hits are hurt.
-		game.player_shots_fired(player.player_id, outcome)
-
-		if shot_fn.is_valid():
-			for shot: GSShot in outcome.shots:
-				shot_fn.call(player.player_id, shot)
-		return
-
-	# [b]A toy is run here too, for the zee weapons' reason.[/b] Its buttons went to the
-	# physics gun, so a connected player holding the launcher grabbed crates with it: the
-	# toys only ever ran on the client that held them, which on a server is a client that
-	# decides what it spawned and removed. Pressed edges for primary and secondary, a tick
-	# every tick (a charge, a cooldown, a beam). A prop it spawns is charged like one from
-	# the menu, after the spawn, and taken back out if the purse refuses.
-	var toy: PlaylotWeapon = _toy_of.get(session_id)
-	if toy != null:
-		_drive_toy(session_id, player, toy, buttons, before, space, origin, aim, delta)
-		return
-
-	if tool_id == &"grav":
-		_drive_grav_gun(player, buttons, before, space, origin, aim, delta, may_touch)
-		return
-
-	if primary_pressed:
-		var grabbed := game.phys_gun_grab(player, space, origin, aim, view, may_touch)
-		# A refusal to pick somebody up says why; a prop refusal is already reported by
-		# the spawner's own signal, and a miss is not worth a notice.
-		if not grabbed.ok and grabbed.error.context.has("pickup"):
-			_tell(peer_for_player(session_id), PlaylotEvents.Kind.NOTICE,
-				PlaylotEvents.write_notice(session_id, grabbed.error.message))
-	elif primary:
-		player.phys_gun.hold(origin, aim, view, delta)
-	elif not primary:
-		game.phys_gun_release(player)
-
-	if secondary_pressed:
-		player.phys_gun.freeze_held()
+## A weapon rig fired, threw or used something in [param player]'s hands this tick.
+func _on_rig_used(player: PlaylotPlayer, outcome: GSWeaponOutcome, may_touch: bool) -> void:
+	var _moved := PlaylotZee.shove_props(player, outcome, may_touch)
+	# NPCs hear it, and the ones it hits are hurt.
+	game.player_shots_fired(player.player_id, outcome)
+	if shot_fn.is_valid():
+		for shot: GSShot in outcome.shots:
+			shot_fn.call(player.player_id, shot)
 
 
-## One tick of a toy's buttons: pressed edges for primary, secondary and reload, a tick every tick.
-func _drive_toy(
-	session_id: int, player: PlaylotPlayer, toy: PlaylotWeapon, buttons: int, before: int,
-	space: PhysicsDirectSpaceState3D, origin: Vector3, aim: Vector3, delta: float
+## [param player] pressed the physics gun's trigger.
+func _on_grab_pressed(
+	session_id: int, player: PlaylotPlayer, space: PhysicsDirectSpaceState3D, origin: Vector3,
+	aim: Vector3, may_touch: bool
 ) -> void:
-	var primary := (buttons & GSFpsCommand.BUTTON_USER_0) != 0
-	var primary_pressed := primary and (before & GSFpsCommand.BUTTON_USER_0) == 0
-	var secondary_pressed := (buttons & GSFpsCommand.BUTTON_USER_1) != 0 \
-		and (before & GSFpsCommand.BUTTON_USER_1) == 0
-	var reload_pressed := (buttons & GSFpsCommand.BUTTON_USER_2) != 0 \
-		and (before & GSFpsCommand.BUTTON_USER_2) == 0
-	if primary_pressed:
-		_toy_result(session_id, player.player_id, toy, toy.primary(space, origin, aim))
-	elif primary:
-		# Held: the spawn mode repeats at `pg_multi_spawn_repeat`; each one kicks the device too.
-		var again := toy.held(space, origin, aim, delta)
-		if again != null:
-			player.multi_fire = (player.multi_fire + 1) & 0xF
-			_toy_result(session_id, player.player_id, toy, again)
-	if secondary_pressed:
-		_toy_result(session_id, player.player_id, toy, toy.secondary(space, origin, aim))
-	if reload_pressed:
-		_toy_result(session_id, player.player_id, toy, toy.reload(space, origin, aim))
-	toy.tick(space, origin, aim, delta)
-
-
-## One tick of the gravity gun: punt, pull, carry or drop.
-func _drive_grav_gun(
-	player: PlaylotPlayer, buttons: int, before: int, space: PhysicsDirectSpaceState3D,
-	origin: Vector3, aim: Vector3, delta: float, may_touch: bool
-) -> void:
-	var primary_pressed := (buttons & GSFpsCommand.BUTTON_USER_0) != 0 \
-		and (before & GSFpsCommand.BUTTON_USER_0) == 0
-	var secondary := (buttons & GSFpsCommand.BUTTON_USER_1) != 0
-	var secondary_pressed := secondary and (before & GSFpsCommand.BUTTON_USER_1) == 0
-	var carried_before := player.grav_gun.carried
-	if primary_pressed:
-		player.grav_gun.punt(space, origin, aim, may_touch)
-	if secondary_pressed:
-		player.grav_gun.pull(space, origin, aim, may_touch)
-	elif secondary:
-		player.grav_gun.carry(origin, aim, delta)
-	elif not secondary and player.grav_gun.is_carrying():
-		player.grav_gun.drop()
-	# A carry is told like a physics-gun hold (`HELD`), so every client draws its beam from the palm.
-	if player.grav_gun.carried != carried_before:
-		var now := player.grav_gun.carried
-		_on_held_changed(player.grav_gun.wielder, now if now != null else carried_before, now != null)
+	var grabbed := game.phys_gun_grab(player, space, origin, aim, Basis(), may_touch)
+	# A refusal to pick somebody up says why; a prop refusal is already reported by
+	# the spawner's own signal, and a miss is not worth a notice.
+	if not grabbed.ok and grabbed.error.context.has("pickup"):
+		_tell(peer_for_player(session_id), PlaylotEvents.Kind.NOTICE,
+			PlaylotEvents.write_notice(session_id, grabbed.error.message))
 
 
 # --- The client tick -------------------------------------------------------

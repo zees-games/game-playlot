@@ -445,7 +445,7 @@ func _secondary_down() -> void:
 
 func _physics_process(delta: float) -> void:
 	# On a server the SERVER actuates the tools from this client's buttons (PlaylotNetBridge.
-	# _drive_tools). Running them here too would be a second, disagreeing simulation of a rigid body
+	# GSSimPlaylotHands). Running them here too would be a second, disagreeing simulation of a rigid body
 	# that is frozen and drawn from snapshots here.
 	if link != null:
 		_net_physics(delta)

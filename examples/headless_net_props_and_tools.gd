@@ -593,7 +593,7 @@ func _test_tools() -> void:
 	await _exchange_steps(4)
 
 	# The client selects the physics gun and holds the primary trigger, which is a
-	# BUTTON on the command rather than a request — see PlaylotNetBridge._drive_tools.
+	# BUTTON on the command rather than a request — see GSSimPlaylotHands.
 	_client_bridge.ask_tool(&"phys")
 	_exchange()
 	await _steps(2)

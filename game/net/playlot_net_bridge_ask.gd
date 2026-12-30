@@ -84,7 +84,7 @@ func _give_weapon(session_id: int, id: StringName, weapon_id: StringName) -> voi
 
 	# [b]A zee weapon is run HERE, and that is the difference.[/b] The toys are actuated by
 	# the client that holds them; a gun the server did not run is a client deciding what
-	# it hit. So the server holds a rig of its own, and `_drive_tools` ticks it.
+	# it hit. So the server holds a rig of its own, and `GSSimPlaylotHands` ticks it.
 	var def := game.weapon_def(weapon_id)
 
 	# [b]The gun already in hand, asked for again, is ammunition[/b], not a fresh rig: a fresh
