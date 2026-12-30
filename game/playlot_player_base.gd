@@ -71,7 +71,7 @@ var anim: GSPlayerAnimDriver = null
 ##
 ## [b]Not a [GSFpsView], and one stood here doing nothing until 2026-10-11.[/b] The client
 ## added a `GSFpsView` after the controller had looked for one, so `controller.view` was null
-## and the view never ran: no dip, no lean, no widening, and the recoil `_present_zee` handed
+## and the view never ran: no dip, no lean, no widening, and the recoil `GSSimPlaylotFrame` handed
 ## it went nowhere. The client writes the camera itself (the interpolated eye, below), which
 ## is game-fatal-contact's arrangement, so the arithmetic comes here instead of a node that would
 ## write the same camera.

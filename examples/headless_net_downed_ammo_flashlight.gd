@@ -74,7 +74,7 @@ func _test_drawn_ammo_corrected() -> void:
 	var tick_sec := 1.0 / float(maxi(_client_game.tick_rate, 1))
 	_dac_settle = int(ceil(PlaylotZee.SETTLE_SEC / tick_sec)) + 24
 
-	# One tick on both ends, the drawn gun driven the way PlaylotClient._net_physics does.
+	# One tick on both ends, the drawn gun driven the way GSSimPlaylotDrive.tick does.
 	_dac_drive = func(drawn_fire: bool) -> void:
 		var buttons := GSFpsCommand.BUTTON_USER_0 if drawn_fire else 0
 		var command := PlaylotZee.command_for(buttons, 0.0, 0.0, PlaylotZee.slot_of(_dac_drawn))
@@ -254,7 +254,7 @@ func _test_the_aim_bit_crosses() -> void:
 	_exchange()
 	await _steps(4)
 	var rig: ZeeWeaponRig = theirs.zee_rig as ZeeWeaponRig if theirs != null else null
-	# The client's drawn gun, as PlaylotClient._arm_zee builds it, driven with the aim as `_net_physics` does.
+	# The client's drawn gun, as PlaylotClient._arm_zee builds it, driven with the aim as `GSSimPlaylotDrive.tick` does.
 	var drawn: ZeeWeaponRig = PlaylotZee.arm(mirror, _client_game.weapon_def(&"zee_smg"),
 		ZeeWeaponRig.Role.LOCAL, false, _client_game.tick_rate, _tick, null, _client_game.ads_rules) if mirror != null else null
 	var armed := rig != null and rig.current_def() != null and drawn != null

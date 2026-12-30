@@ -180,7 +180,7 @@ func _test_the_client_boots_3() -> void:
 	if _tcb_look_settings != null:
 		_tcb_look_settings.set_value(&"invert_mouse", false)
 
-	# The mouse, end to end. `_on_mouse_motion` fed `player.sampler` while `_net_physics` sampled `_sampler`,
+	# The mouse, end to end. `_on_mouse_motion` fed `player.sampler` while `GSSimPlaylotDrive.tick` sampled `_sampler`,
 	# two objects, and `GSFpsSampler.sample` polls the `InputMap` for movement, so only the view died.
 	var before_yaw: float = (
 		_tcb_client.player.controller.state.yaw if _tcb_client.player != null else 0.0
@@ -405,7 +405,7 @@ func _test_the_client_boots_7() -> void:
 	_tcb_client.mouse_capture_override = true
 
 	# The routing rule for the deployment this suite does not build: a networked client's mouse must reach
-	# `_sampler`, which `_net_physics` stamps from, while `player.sampler` is null there. Asserted on the
+	# `_sampler`, which `GSSimPlaylotDrive.tick` stamps from, while `player.sampler` is null there. Asserted on the
 	# accessor both lines go through, not by standing a whole networked client up.
 	_check(
 		_tcb_client.active_sampler() == _tcb_client.player.sampler,

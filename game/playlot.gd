@@ -21,96 +21,17 @@ func constraint_count(player_id: StringName) -> int:
 	return constraints.count_owned(player_id) if constraints != null else 0
 
 
-## A player's zee weapon fired: NPCs in earshot hear it, and NPCs it hits are hurt. The third thing a shot does, beside players
-## hurting players (the arena's) and `PlaylotZee.shove_props`.
+## What a fired shot does, in Rust: the bridge, the offline client and an armed NPC reach it there without the script.
+static var _shots: RefCounted = GSNativeHooks.make(&"GSSimPlaylotShots", "shots hurt nothing")
+
+
+## A player's zee weapon fired: NPCs in earshot hear it, and what it hits is hurt (`shoot_toy`, `take_damage`, a pack's
+## monster, `hurt_pane`, `hurt_prop`, in that order). The third thing a shot does, beside players hurting players (the
+## arena's) and `PlaylotZee.shove_props`.
+# native-twin: GSSimPlaylotShots.player
 func player_shots_fired(player_id: StringName, outcome: GSWeaponOutcome) -> void:
-	if outcome == null:
-		return
-
-	var player: Variant = players.get(player_id)
-
-	if not (player is CollisionObject3D) or not (player as Node3D).is_inside_tree():
-		return
-
-	var shooter := player as CollisionObject3D
-
-	# Before the `used` test: what a grenade's release produces is a spawn, and whether a
-	# weapon calls that a use is the weapon's business. A spawn left in an outcome is a
-	# grenade that cost one and never existed.
-	if projectiles != null:
-		var _thrown := projectiles.accept(outcome, player_id, shooter)
-
-	if not outcome.used:
-		return
-
-	npc_sounds.emit(
-		GSNpcAiSounds.Kind.COMBAT, shooter.global_position, GUNFIRE_RADIUS,
-		npc_world.now() if npc_world != null else 0.0, 0.5, player_id
-	)
-
-	var exclude: Array[RID] = [shooter.get_rid()]
-
-	for hit in PlaylotZee.trace_outcome(shooter.get_world_3d().direct_space_state, outcome, exclude):
-		var collider: Variant = hit["collider"]
-
-		# A toy first: a shot beach ball bounces away, a shot bell rings. The toy box's push,
-		# never the prop shove below, whose damage-sized impulse sends a ball off at 40 m/s.
-		if shoot_toy(collider, hit):
-			continue
-
-		if collider is Node and (collider as Node).has_method("take_damage"):
-			(collider as Node).call("take_damage", float(hit["damage"]), player_id)
-		elif collider is Node and addons != null and addons.hurt_monster(self, collider as Node, float(hit["damage"]), player_id, hit["point"], hit["direction"]):
-			pass
-		elif collider is Node and hurt_pane(collider as Node, float(hit["damage"]), player_id):
-			pass
-		elif collider is Node:
-			var _broke := hurt_prop(collider as Node, float(hit["damage"]), player_id)
-
-
-## An armed NPC's weapon fired: what it hits is hurt — another NPC always, a player only
-## while the arena is on (a sandbox where nobody can be killed stays one) — a loose prop is
-## shoved, and everything in earshot hears it.
-func npc_shots_fired(entity: Node3D, outcome: GSWeaponOutcome) -> void:
-	if outcome == null or entity == null or not entity.is_inside_tree():
-		return
-
-	var shooter_id := npc_id_of(entity)
-
-	if projectiles != null:
-		var _thrown := projectiles.accept(outcome, shooter_id, entity)
-
-	npc_sounds.emit(
-		GSNpcAiSounds.Kind.COMBAT, entity.global_position, GUNFIRE_RADIUS,
-		npc_world.now(), 0.5, shooter_id
-	)
-
-	var exclude: Array[RID] = [(entity as CollisionObject3D).get_rid()]
-
-	for hit in PlaylotZee.trace_outcome(entity.get_world_3d().direct_space_state, outcome, exclude):
-		var collider: Variant = hit["collider"]
-		var damage := float(hit["damage"])
-
-		if shoot_toy(collider, hit):
-			continue
-
-		if collider is Node and (collider as Node).has_method("take_damage"):
-			(collider as Node).call("take_damage", damage, shooter_id)
-		elif collider is Node and addons != null and addons.hurt_monster(self, collider as Node, damage, shooter_id, hit["point"], hit["direction"]):
-			pass
-		elif collider is PlaylotPlayer:
-			if arena_hurt.is_valid():
-				arena_hurt.call(shooter_id, (collider as PlaylotPlayer).player_id, damage, float(hit["distance"]))
-		elif collider is StaticBody3D and hurt_pane(collider as Node, damage, shooter_id):
-			pass
-		elif collider is RigidBody3D:
-			# Hurt first: a shot that breaks a crate leaves nothing to shove.
-			var _broke := hurt_prop(collider as Node, damage, shooter_id)
-			if not (collider as RigidBody3D).freeze and (collider as Node3D).is_inside_tree():
-				(collider as RigidBody3D).apply_impulse(
-					(hit["direction"] as Vector3) * damage * SHOT_IMPULSE,
-					(hit["point"] as Vector3) - (collider as Node3D).global_position
-				)
+	if _shots != null:
+		_shots.player(self, player_id, outcome)
 
 
 ## The catalogue id a weapon lies in the world as.

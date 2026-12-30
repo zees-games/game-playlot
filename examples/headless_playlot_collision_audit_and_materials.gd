@@ -136,7 +136,7 @@ func _test_toys() -> void:
 	_check(_t_ball.body.global_position.x > b0.x + 0.5, "a player walking into the beach ball sends it on ahead",
 		"moved %.2f m" % (_t_ball.body.global_position.x - b0.x))
 
-	# Shot through the game's own hit scan (player_shots_fired → PlaylotZee.trace_outcome):
+	# Shot through the game's own hit scan (player_shots_fired → GSSimPlaylotShots):
 	# the second ball flies off, and nobody's prop shove sent it at forty metres a second.
 	var other := _t_box.toy(_toy_index("beach_ball") + 1)
 	var o0 := other.body.global_position

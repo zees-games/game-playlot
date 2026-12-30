@@ -112,49 +112,6 @@ func _gear_of(body: Node3D) -> StringName:  # hot-script: asked once per audible
 	return GSAudioStock.gear_of_weapon(tool) if body == player else &""
 
 
-## The client's tick, driven by the netcode clock rather than the engine's frame: the engine's
-## rate and the server's need not agree (the bridge adopts the server's on HELLO).
-func _net_physics(delta: float) -> void:
-	if net == null or bridge == null or not net.is_running():
-		return
-
-	# Snapshots read since the last frame are reconciled before the clock moves: the replay runs to the clock's
-	# tick, and after `advance` that is a tick `predict_tick` has yet to simulate, so it was played twice.
-	net.flush_reconcile()
-
-	var ticks := net.clock.advance(delta)
-
-	var sampler := active_sampler()
-
-	# The clock above has advanced; only the sampling waits, so the mouse does not pile up
-	# a turn behind the cover and the server sees an idle body until it lifts.
-	if sampler == null or _covered():
-		return
-
-	# Each pass is its own tick: `advance` has already moved the clock by all of them, so `input_tick()` is the LAST one on every pass; subtract the passes still to come.
-	# Arithmetic here, not a new gs-net call, so a pack runs on any client shell.
-	for i in range(ticks):
-		if net.clock.is_synced():
-			var tick := net.clock.input_tick() - (ticks - 1 - i)
-			var command := sampler.sample(delta)
-			command.buttons |= _net_buttons
-			bridge.client_tick(tick, command, _aim_sent())
-
-			# The hands, from the same command the server will run. No authority: what it
-			# fires is drawn and heard here and decided there.
-			var rig := _zee_rig()
-			if rig != null:
-				var drawn_command := PlaylotZee.command_for(
-					command.buttons, command.yaw, command.pitch, PlaylotZee.slot_of(rig), _aim_sent()
-				)
-				var drawn := PlaylotZee.simulate(rig, drawn_command, tick)
-				if drawn != null:
-					var _flown := bridge.predict_launches(drawn, player)
-				# How long it has been quiet, so the server's count may correct it
-				# (`PlaylotPlayerNet._net_state_applied`) without undoing a shot in flight.
-				PlaylotZee.note_drawn(player, rig, drawn_command, 1.0 / float(maxi(playlot.tick_rate, 1)))
-
-
 func _build_view() -> void:
 	camera = Camera3D.new()
 	camera.name = "Camera"
@@ -443,54 +400,15 @@ func _secondary_down() -> void:
 				hud.notice(pulled.error.message)
 
 
+static var _drive: RefCounted = GSNativeHooks.make(&"GSSimPlaylotDrive", "the local player does not move or shoot")
+
+
+## The local tick. Connected: the netcode clock's ticks, each sampled, predicted and sent, and the drawn gun run from the
+## same command (the server decides what it hits). Offline: the held tools and the gun, which is then the authority.
+# native-twin: GSSimPlaylotDrive.tick
 func _physics_process(delta: float) -> void:
-	# On a server the SERVER actuates the tools from this client's buttons (PlaylotNetBridge.
-	# GSSimPlaylotHands). Running them here too would be a second, disagreeing simulation of a rigid body
-	# that is frozen and drawn from snapshots here.
-	if link != null:
-		_net_physics(delta)
-		return
-
-	if player == null or _covered():
-		return
-
-	# Held from the physics loop, because the spring writes a velocity the solver consumes on this
-	# step. In _process a variable number of physics steps apply it, and the prop jitters at the
-	# rate the frame time varies.
-	if _holding:
-		player.phys_gun.hold(
-			player.eye_position(), player.aim_direction(), _view_basis(), delta
-		)
-
-	if _pulling:
-		player.grav_gun.carry(
-			player.eye_position(), player.aim_direction(), delta
-		)
-
-	# A weapon gets a tick whether or not a button is down: a charge, a cooldown and
-	# a beam are all things that have to run between clicks, and a weapon that were
-	# only ticked while firing could not have any of them.
-	if weapon != null:
-		weapon.tick(
-			_space(), player.eye_position(), player.aim_direction(), delta
-		)
-
-	# Offline the client IS the server: its rig has the authority and its shots shove.
-	var rig := _zee_rig()
-	if rig != null:
-		var state := player.controller.state
-		var outcome := PlaylotZee.simulate(
-			rig,
-			PlaylotZee.command_for(
-				_zee_buttons, state.yaw, state.pitch, PlaylotZee.slot_of(rig), _aim_sent()
-			),
-			Engine.get_physics_frames()
-		)
-		if outcome == null:
-			return
-		var _moved := PlaylotZee.shove_props(player, outcome, playlot.may_touch_others())
-		# And the NPCs it hits are hurt, and the ones in earshot hear it.
-		playlot.player_shots_fired(player_id, outcome)
+	if _drive != null:
+		_drive.tick(self, delta)
 
 
 ## What the server says we are holding, the only answer that counts. A refused purchase has to

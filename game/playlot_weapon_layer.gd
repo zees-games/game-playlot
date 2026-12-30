@@ -13,6 +13,8 @@ signal picked(player_id: StringName, state: Dictionary)
 ## How far in front of the eye a thrown gun starts, so it clears the thrower's own body.
 const REACH := 0.6
 
+static var _shots: RefCounted = GSNativeHooks.make(&"GSSimPlaylotShots", "nobody picks a dropped gun up")
+
 ## The server owner's cvars; they outlive a map change, so the game owns them, not the layer.
 var rules: GSWeaponDropRules = _walk_over_rules()
 var drops: GSWeaponDrops = null
@@ -53,18 +55,21 @@ func throw_for(player_id: StringName) -> int:
 	return id
 
 
-## An unarmed player standing at a dropped gun takes it. Server side.
+## Unarmed players standing at a dropped gun take it. Server side.
+# native-twin: GSSimPlaylotShots.pick_up
 func tick(_delta: float) -> void:
-	if drops == null or not drops.is_authority or drops.count() == 0:
+	if _shots != null:
+		_shots.pick_up(self, 0.5)
+
+
+# hot-script: rules an unarmed player has walked onto a dropped gun, which may be refused
+func _take(player_id: StringName) -> void:
+	if not _alive(player_id):
 		return
-	for player_id: StringName in drops.players_in_reach(game.players, 0.5, drops.rules.pickup_radius_for(null)):
-		var player: Node = game.players[player_id]
-		if player.zee_rig != null or not _alive(player_id):
-			continue
-		var hands := _Hands.new()
-		var at: Vector3 = player.controller.state.position + Vector3.UP * 0.5
-		if drops.take_for(hands, at, _entity(player_id)) != 0:
-			picked.emit(player_id, hands.state)
+	var hands := _Hands.new()
+	var at: Vector3 = game.players[player_id].controller.state.position + Vector3.UP * 0.5
+	if drops.take_for(hands, at, _entity(player_id)) != 0:
+		picked.emit(player_id, hands.state)
 
 
 ## Called as a player dies: whatever they hold stays on the floor. Server side.

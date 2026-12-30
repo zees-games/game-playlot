@@ -585,19 +585,16 @@ static func refill(rig: Node) -> bool:
 ## a shot the server has not heard of yet. game-zombie-zone's `VIEW_RIG_SETTLE_SEC`.
 const SETTLE_SEC := 0.6
 
+static var _drive: RefCounted = GSNativeHooks.make(&"GSSimPlaylotDrive", "the drawn gun is never corrected")
+static var _shots: RefCounted = GSNativeHooks.make(&"GSSimPlaylotShots", "shots shove nothing")
+
 
 ## One tick of the drawn gun's quiet clock on [param player] (`zee_quiet`): reset by a trigger,
 ## a reload or a switch, else counted up by [param delta] simulated seconds.
+# native-twin: GSSimPlaylotDrive.note_drawn
 static func note_drawn(player: Node, rig: Node, command: GSWeaponCommand, delta: float) -> void:
-	var arsenal := arsenal_of(rig)
-	if player == null or arsenal == null:
-		return
-
-	var busy := command != null and (command.is_pressed(GSWeaponCommand.BUTTON_ATTACK)
-		or command.is_pressed(GSWeaponCommand.BUTTON_RELOAD))
-	busy = busy or arsenal.is_reloading() or arsenal.is_switching()
-	var quiet: float = float(player.get("zee_quiet")) if player.get("zee_quiet") != null else 0.0
-	player.set("zee_quiet", 0.0 if busy else quiet + maxf(delta, 0.0))
+	if _drive != null:
+		_drive.note_drawn(player, rig, command, delta)
 
 
 static func rig_is_melee(rig: Node) -> bool:
@@ -618,46 +615,6 @@ static func rig_magazine_empty(rig: Node) -> bool:
 
 	var def := current_def(rig)
 	return def != null and def.ammo_type != &"" and arsenal.current().magazine_empty()
-
-
-## Where every pellet of every shot in [param outcome] lands: `[{collider, point,
-## direction, damage}]`, nearest hit per pellet, [param exclude] ignored.
-##
-## [b]Pellets, not the shot's direction.[/b] A shot made by a weapon has its spread already
-## rolled into `pellets`, and tracing the direction instead puts every shotgun pellet down
-## one line — a shotgun that is a rifle.
-static func trace_outcome(
-	space: PhysicsDirectSpaceState3D, outcome: GSWeaponOutcome, exclude: Array[RID]
-) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-
-	if space == null or outcome == null:
-		return out
-
-	for shot: GSShot in outcome.shots:
-		var directions: Array = shot.pellets if not shot.pellets.is_empty() else [shot.direction]
-		var per_pellet := shot.damage
-
-		for direction in directions:
-			var dir: Vector3 = (direction as Vector3).normalized()
-			var query := PhysicsRayQueryParameters3D.create(
-				shot.origin, shot.origin + dir * maxf(shot.max_range, 1.0)
-			)
-			query.exclude = exclude
-			var found := space.intersect_ray(query)
-
-			if found.is_empty():
-				continue
-
-			out.append({
-				"collider": found["collider"],
-				"point": found["position"],
-				"direction": dir,
-				"damage": per_pellet,
-				"distance": shot.origin.distance_to(found["position"]),
-			})
-
-	return out
 
 
 ## A tick's buttons and view as a weapon command.
@@ -690,38 +647,11 @@ static func slot_of(rig: Node) -> int:
 ## what a punt could: nothing frozen, nothing another player owns unless the server lets
 ## players touch each other's props. A second answer to "may I move that crate" would be
 ## a server where you cannot pick somebody's crate up and can shoot it across the map.
+# native-twin: GSSimPlaylotShots.shove
 static func shove_props(
 	player: Node, outcome: GSWeaponOutcome, may_touch_others: bool
 ) -> int:
-	if outcome == null or player == null or not (player is Node3D):
-		return 0
-
-	var gun: GSGravGun = player.get("grav_gun")
-
-	if gun == null or not (player as Node3D).is_inside_tree():
-		return 0
-
-	var space := (player as Node3D).get_world_3d().direct_space_state
-	var moved := 0
-
-	for shot: GSShot in outcome.shots:
-		var direction := shot.direction.normalized()
-		var reach := gun.reach
-		gun.reach = shot.max_range
-		var prop := gun.target(space, shot.origin, direction)
-		gun.reach = reach
-
-		if prop == null or not gun.may_act_on(prop, may_touch_others).ok:
-			continue
-		if prop.frozen or not (prop.node is RigidBody3D):
-			continue
-
-		var body := prop.node as RigidBody3D
-		var damage := maxf(shot.total_damage(), shot.damage * float(maxi(shot.pellet_count, 1)))
-		body.apply_central_impulse(direction * damage * IMPULSE_PER_DAMAGE)
-		moved += 1
-
-	return moved
+	return _shots.shove(player, outcome, may_touch_others) if _shots != null else 0
 
 
 # Views

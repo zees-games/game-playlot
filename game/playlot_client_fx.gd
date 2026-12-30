@@ -202,84 +202,18 @@ func _build_pause() -> void:
 		_bind_look()
 
 
-func _process(_delta: float) -> void:
-	var driving := mouse_drives_view()
-	if _was_driving and not driving:
-		# The button's release goes to whatever took the pointer, so the aim is let go.
-		_aiming = false
-		# Freed with nothing open and Escape held: the platform's first Escape.
-		if hud != null and not _menu_is_open() and Input.is_physical_key_pressed(KEY_ESCAPE):
-			hud.notice("Click to play. Escape again for the menu.")
-	_was_driving = driving
-	_multi_tick(_delta)
-	_multi_present()
-	if _touch != null:
-		_touch.sync(_menu_is_open() or _input_busy())
-	if presentation != null:
-	# Once a frame, with the camera position: gs-audio and gs-fx do not tick themselves,
-	# and `_process` does not run while paused.
-		var eye := camera.global_position if camera != null and camera.is_inside_tree() \
-			else Vector3.ZERO
-		var forward := -camera.global_transform.basis.z \
-			if camera != null and camera.is_inside_tree() else Vector3.FORWARD
-		if platform != null and platform.slide_sounds != null and presentation.steps != null:
-			presentation.steps.surf_rules = platform.slide_sounds.get(&"surf_rules")
-		presentation.present(_delta, eye, forward)
-		presentation.keep_walkers(playlot.players.values())
-		var stack_now := playlot.player_stack
-		if stack_now != null and stack_now.physics != null and stack_now.physics.layout != null and camera != null:
-			presentation.follow_roof(_delta, eye, camera.get_world_3d().direct_space_state, stack_now.physics.layout.mask_of([&"world"]))
-			var shot_rig: Object = _zee_rig()
-			if shot_rig != null and is_instance_valid(shot_rig) and shot_rig.has_method(&"shot_fx"):
-				var shot_fx: Object = shot_rig.call(&"shot_fx")
-				if shot_fx != null:
-					shot_fx.set(&"roof", presentation.shot_roof)
-		_present_tool_beam(eye, forward)
-
-	var _bodies := present_frame(net, playlot, -1.0, player)
-	_present_splashes()
-	_fit_selection_box()
-
-	# After the interpolation, so a remote player's marker is placed where this frame
-	# draws them rather than where the last frame did.
-	_present_beacons(_delta)
-	_present_flashlights()
-
-	# `is_inside_tree`, not just null: a camera whose parent was freed is live but out of the
-	# scene, and writing its transform errors every frame.
-	if player == null or camera == null or not camera.is_inside_tree():
-		return
-
-	if not player.is_inside_tree():
-		return
-
-	var punch := _present_zee()
-
-	# The camera follows the SIMULATED eye, not a parented node: the sim steps per tick and a
-	# parented camera would judder. Shake is added on the drawn camera, never to the aim.
-	var shake := presentation.camera_shake() \
-		if presentation != null and presentation.fx != null else Vector3.ZERO
-	# `render_eye_position` inside, not `eye_position`: the blend of the last two ticks,
-	# because the simulation moves once a tick and the screen does not (see PlaylotPlayer).
-	# The camera motion, the recoil's punch and the player's field of view on top.
-	var fov := float(presentation.settings.get_int(&"field_of_view", 100)) \
-		if presentation != null and presentation.settings != null else 100.0
-	# The aim's zoom multiplies the lens after the speed widening (`present_camera`), from the
-	# player's own field of view, so it never compounds.
-	var hands: Variant = zee_view if PlaylotZee.is_view_model(zee_view) and _zee_rig() != null else null
-	var zoom: float = hands.aim_fov_scale() if hands != null else 1.0
-	# The look slows with the lens, so a zoomed scope is steady to aim (the arena's look_scale).
-	for sampler: GSFpsSampler in [_sampler, player.sampler]:
-		if sampler != null:
-			sampler.look_scale = zoom
-	player.present_camera(camera, _delta, fov, shake, punch, zoom)
-	_present_view_arms(_delta)
-	if hud != null:
-		hud.follow_hands(hands)
+static var _frame: RefCounted = GSNativeHooks.make(&"GSSimPlaylotFrame", "the camera and the picture stand still")
 
 
-## Sway, bob and the hands hidden in third person, once a frame. Returns the camera's half of the recoil (degrees, x pitch y yaw), which the camera write adds: presentation only, the command's
-## angles and so the shot are untouched. Whether the sights may come up: only first person, with the pointer on the view, no menu up, a zee gun in hand and the player alive.
+## The drawn frame: sounds and effects at the eye, everybody drawn at this frame's time, then the hands and the camera.
+## The hooks it calls by name (`_multi_tick`, `_present_beacons`, `present_camera`, ...) are still the script's.
+# native-twin: GSSimPlaylotFrame.run
+func _process(delta: float) -> void:
+	if _frame != null:
+		_frame.run(self, delta)
+
+
+## Whether the sights may come up: only first person, with the pointer on the view, no menu up, a zee gun in hand and the player alive.
 func _aim_may() -> bool:
 	return _zee_rig() != null and mouse_drives_view() and not _menu_is_open() and view_id() == &"fp" and player != null and not player.downed
 
@@ -289,26 +223,6 @@ func _aim_may() -> bool:
 func _aim_sent() -> bool:
 	var hands: Variant = zee_view if PlaylotZee.is_view_model(zee_view) else null
 	return _aim_may() and (bool(hands.is_aim_held()) if hands != null else _aiming)
-
-
-func _present_zee() -> Vector2:
-	if toy_view != null and is_instance_valid(toy_view):
-		toy_view.visible = view_id() == &"fp"
-
-	var rig := _zee_rig()
-
-	if rig == null or zee_view == null:
-		return Vector2.ZERO
-
-	zee_view.visible = view_id() == &"fp"
-	# Down the sights: only first person, with the pointer on the view and no menu up.
-	var hands: Variant = zee_view if PlaylotZee.is_view_model(zee_view) else null
-	if hands != null:
-		hands.aim_input(_aiming and _aim_may())
-	var state := player.controller.state
-	rig.call(&"drive_view", Vector2.ZERO, player.speed(), state.is_grounded(), state.is_crouched())
-	var punch: Variant = rig.call(&"view_punch")
-	return punch if punch is Vector2 else Vector2.ZERO
 
 
 func _exit_tree() -> void:

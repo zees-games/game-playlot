@@ -207,16 +207,6 @@ func _pull_props() -> void:
 	GSFrameCost.add(&"br.prop_pull", _t_p)
 
 
-## A weapon rig fired, threw or used something in [param player]'s hands this tick.
-func _on_rig_used(player: PlaylotPlayer, outcome: GSWeaponOutcome, may_touch: bool) -> void:
-	var _moved := PlaylotZee.shove_props(player, outcome, may_touch)
-	# NPCs hear it, and the ones it hits are hurt.
-	game.player_shots_fired(player.player_id, outcome)
-	if shot_fn.is_valid():
-		for shot: GSShot in outcome.shots:
-			shot_fn.call(player.player_id, shot)
-
-
 ## [param player] pressed the physics gun's trigger.
 func _on_grab_pressed(
 	session_id: int, player: PlaylotPlayer, space: PhysicsDirectSpaceState3D, origin: Vector3,

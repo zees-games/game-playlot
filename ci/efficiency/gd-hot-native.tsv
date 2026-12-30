@@ -422,11 +422,9 @@ game/playlot.gd::is_creative::hot_gdscript	2
 game/playlot.gd::is_legacy_key::hot_gdscript	2
 game/playlot.gd::match_id::hot_gdscript	1
 game/playlot.gd::may_touch_others::hot_gdscript	1
-game/playlot.gd::npc_shots_fired::hot_gdscript	29
 game/playlot.gd::phys_gun_release::hot_gdscript	2
 game/playlot.gd::pick_up_weapon::hot_gdscript	1
 game/playlot.gd::pickup_id_of::hot_gdscript	1
-game/playlot.gd::player_shots_fired::hot_gdscript	25
 game/playlot.gd::record_key::hot_gdscript	1
 game/playlot.gd::remove_player::hot_gdscript	21
 game/playlot.gd::rescan_props::hot_gdscript	5
@@ -585,8 +583,6 @@ game/playlot_client_flash.gd::_toggle_flashlight::hot_gdscript	2
 game/playlot_client_fx.gd::_aim_may::hot_gdscript	1
 game/playlot_client_fx.gd::_aim_sent::hot_gdscript	2
 game/playlot_client_fx.gd::_look_position::hot_gdscript	6
-game/playlot_client_fx.gd::_present_zee::hot_gdscript	13
-game/playlot_client_fx.gd::_process::hot_gdscript	51
 game/playlot_client_fx.gd::_rebuild_wet_boxes::hot_gdscript	7
 game/playlot_client_fx.gd::_splash_check::hot_gdscript	16
 game/playlot_client_held_view.gd::_arm_toy_view::hot_gdscript	25
@@ -626,8 +622,6 @@ game/playlot_client_net.gd::_apply_server_tool::hot_gdscript	21
 game/playlot_client_net.gd::_avatar_figure::hot_gdscript	8
 game/playlot_client_net.gd::_cycle_weapon::hot_gdscript	13
 game/playlot_client_net.gd::_follow_arena::hot_gdscript	6
-game/playlot_client_net.gd::_net_physics::hot_gdscript	22
-game/playlot_client_net.gd::_physics_process::hot_gdscript	31
 game/playlot_client_net.gd::_primary_down::hot_gdscript	20
 game/playlot_client_net.gd::_secondary_down::hot_gdscript	26
 game/playlot_client_net.gd::_set_arena_on::hot_gdscript	6
@@ -1423,7 +1417,6 @@ game/playlot_weapon_layer.gd::get_def::hot_gdscript	2
 game/playlot_weapon_layer.gd::give::hot_gdscript	1
 game/playlot_weapon_layer.gd::has_slot::hot_gdscript	1
 game/playlot_weapon_layer.gd::throw_for::hot_gdscript	12
-game/playlot_weapon_layer.gd::tick::hot_gdscript	10
 game/playlot_weapons.gd::built_in::hot_gdscript	38
 game/playlot_weapons.gd::categories::hot_gdscript	6
 game/playlot_weapons.gd::find::hot_gdscript	4
@@ -1503,7 +1496,6 @@ game/playlot_zee.gd::missing_notice::hot_gdscript	1
 game/playlot_zee.gd::net_apply::hot_gdscript	7
 game/playlot_zee.gd::net_pull::hot_gdscript	3
 game/playlot_zee.gd::net_specs::hot_gdscript	9
-game/playlot_zee.gd::note_drawn::hot_gdscript	8
 game/playlot_zee.gd::npc_can_use::hot_gdscript	6
 game/playlot_zee.gd::pack_art::hot_gdscript	13
 game/playlot_zee.gd::pack_def::hot_gdscript	3
