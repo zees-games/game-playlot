@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # The sandbox half
 
 Props, entities, weapons, the Q menu, the tools and everything a builder touches. The modes that turn the sandbox into a game (arena, waves, shop) are in [modes.md](modes.md); the bag is in [inventory.md](inventory.md).

@@ -69,11 +69,6 @@ func _sent(mover: Variant) -> Variant:
 	return [behaviour.last_view_q, behaviour.last_view_tick, behaviour.last_view_back, behaviour.last_view_span]
 
 
-## [method _sent] for each of [param movers], four ints a row: lag, tick, back, span. -1 lag is nothing sent.
-func sent_rows(movers: Array[Variant]) -> PackedInt64Array:
-	return PlaylotPlayers.sent_rows(_bridge.get(&"_behaviours"), movers)
-
-
 func _drawn(other: Variant, older: int, span: int, render: float) -> Variant:
 	var theirs: Object = _bridge.behaviour_for(session_of(other))
 	var net: Object = _bridge.get(&"net")

@@ -159,7 +159,7 @@ func _add(
 	_tick_native.keep_constraint(c.id, a, b, a_local, b_local, length, kind == Kind.ROPE)
 
 	if kind == Kind.ROPE and draw_ropes:
-		_show_rope(c)
+		_make_rope_view(c)
 
 	GSLog.debug(CHANNEL, "constraint made", {
 		"kind": KIND_NAMES[kind], "owner": String(owner), "id": c.id,
@@ -209,12 +209,11 @@ func remove(c: Constraint) -> void:
 
 	if c.kind == Kind.ROPE:
 		for body in [c.a, c.b]:
-			if body == null or not is_instance_valid(body):
-				continue
-			var listed := _ropes_of(body)
-			for i in range(listed.size() - 1, -1, -1):
-				if int((listed[i] as Dictionary).get("id", -1)) == c.id:
-					listed.remove_at(i)
+			if is_instance_valid(body):
+				var listed := _ropes_of(body)
+				for i in range(listed.size() - 1, -1, -1):
+					if int((listed[i] as Dictionary).get("id", -1)) == c.id:
+						listed.remove_at(i)
 
 
 ## Removes every constraint on [param body], or only those of [param kind] (-1 for all).
@@ -320,7 +319,7 @@ func _physics_process(delta: float) -> void:
 
 
 ## The line a rope is drawn as. It follows its two ends by itself.
-func _show_rope(c: Constraint) -> void:
+func _make_rope_view(c: Constraint) -> void:
 	if not ClassDB.class_exists(&"GSSimRopeView"):
 		return
 

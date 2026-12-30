@@ -51,7 +51,7 @@ func _register_net_vars() -> void:
 
 
 ## Called by gs-sim on a snapshot that changed the weapon or what it is doing, never for each one.
-func _show_weapon_state() -> void:
+func _on_weapon_state() -> void:
 	_show_weapon()
 
 	if _model == null:

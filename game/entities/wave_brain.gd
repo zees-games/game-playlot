@@ -32,27 +32,27 @@ func _build() -> void:
 		# Reactive: a plain sequence would ask the guard once and chase nobody.
 		GSNpcAiSequence.reactive_with(&"chase", [
 			# Seen AND reacted to, or no player could ever surprise one.
-			_leaf(&"sees", &"_sees", GSNpcAiNativeLeaf.Op.SEES),
+			_make_leaf(&"sees", &"_sees", GSNpcAiNativeLeaf.Op.SEES),
 			GSNpcAiSelector.new(&"engage", [
 				# Three on a player at a time; the rest ring round to the side they do not face.
 				GSNpcAiSequence.reactive_with(&"attack", [
-					_leaf(&"has a slot", &"_has_slot", GSNpcAiNativeLeaf.Op.ATTACK_SLOT),
+					_make_leaf(&"has a slot", &"_has_slot", GSNpcAiNativeLeaf.Op.ATTACK_SLOT),
 					# Spread, or a converging wave climbs itself and stops dead.
-					_leaf(&"advance", &"_advance", GSNpcAiNativeLeaf.Op.ADVANCE, 1.0, 0.0, 1.8),
+					_make_leaf(&"advance", &"_advance", GSNpcAiNativeLeaf.Op.ADVANCE, 1.0, 0.0, 1.8),
 				] as Array[GSNpcAiNode]),
-				_leaf(&"surround", &"_surround", GSNpcAiNativeLeaf.Op.SURROUND, 0.8, 4.0, 1.8),
+				_make_leaf(&"surround", &"_surround", GSNpcAiNativeLeaf.Op.SURROUND, 0.8, 4.0, 1.8),
 			] as Array[GSNpcAiNode]),
 		] as Array[GSNpcAiNode]),
 		# Go to where they were and look round, then give up.
 		GSNpcAiSequence.reactive_with(&"search", [
-			_leaf(&"remembers", &"_remembers", GSNpcAiNativeLeaf.Op.REMEMBERS),
-			_leaf(&"look", &"_search", GSNpcAiNativeLeaf.Op.SEARCH, 0.8, 0.0, 1.8),
+			_make_leaf(&"remembers", &"_remembers", GSNpcAiNativeLeaf.Op.REMEMBERS),
+			_make_leaf(&"look", &"_search", GSNpcAiNativeLeaf.Op.SEARCH, 0.8, 0.0, 1.8),
 		] as Array[GSNpcAiNode]),
 		# Where players actually go on this map, for the NPCs with the tactics to know it.
-		_leaf(&"patrol", &"_patrol", GSNpcAiNativeLeaf.Op.PATROL, 0.5, 40.0),
-		_leaf(&"wander", &"_wander", GSNpcAiNativeLeaf.Op.WANDER, 0.4, 6.0),
+		_make_leaf(&"patrol", &"_patrol", GSNpcAiNativeLeaf.Op.PATROL, 0.5, 40.0),
+		_make_leaf(&"wander", &"_wander", GSNpcAiNativeLeaf.Op.WANDER, 0.4, 6.0),
 	] as Array[GSNpcAiNode])
 
 
-func _leaf(label: StringName, method: StringName, op: GSNpcAiNativeLeaf.Op, scale: float = 1.0, radius: float = 0.0, spacing: float = 0.0) -> GSNpcAiNativeLeaf:
+func _make_leaf(label: StringName, method: StringName, op: GSNpcAiNativeLeaf.Op, scale: float = 1.0, radius: float = 0.0, spacing: float = 0.0) -> GSNpcAiNativeLeaf:
 	return GSNpcAiNativeLeaf.new(label, op, scale, radius, spacing, GSNpcAiNativeLeaf.hook_of(self, method))

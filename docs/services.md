@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Services: chat, voice, moderation, stats, the vote, identity, the browser
 
 ## Chat: gs-chat's, and exactly one path

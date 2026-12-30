@@ -53,34 +53,34 @@ var _visited: int = 0
 
 func _build() -> void:
 	tree = GSNpcAiSelector.new(&"root", [
-		_leaf(&"flee", &"_flee", GSNpcAiNativeLeaf.Op.FLEE, 1.3),
+		_make_leaf(&"flee", &"_flee", GSNpcAiNativeLeaf.Op.FLEE, 1.3),
 		GSNpcAiSequence.reactive_with(&"fight", [
-			_leaf(&"has a target", &"_has_target", GSNpcAiNativeLeaf.Op.HAS_TARGET),
+			_make_leaf(&"has a target", &"_has_target", GSNpcAiNativeLeaf.Op.HAS_TARGET),
 			GSNpcAiSelector.new(&"engage", [
 				GSNpcAiSequence.reactive_with(&"melee", [
-					_leaf(&"melee weapon", &"_melee_ready", GSNpcAiNativeLeaf.Op.MELEE_SLOT),
-					_leaf(&"close in", &"_close_in", GSNpcAiNativeLeaf.Op.CLOSE_IN),
+					_make_leaf(&"melee weapon", &"_melee_ready", GSNpcAiNativeLeaf.Op.MELEE_SLOT),
+					_make_leaf(&"close in", &"_close_in", GSNpcAiNativeLeaf.Op.CLOSE_IN),
 				] as Array[GSNpcAiNode]),
 				GSNpcAiSequence.reactive_with(&"break off", [
-					_leaf(&"badly hurt", &"_should_break_off", GSNpcAiNativeLeaf.Op.BADLY_HURT),
-					_leaf(&"to cover", &"_to_cover", GSNpcAiNativeLeaf.Op.TO_COVER),
+					_make_leaf(&"badly hurt", &"_should_break_off", GSNpcAiNativeLeaf.Op.BADLY_HURT),
+					_make_leaf(&"to cover", &"_to_cover", GSNpcAiNativeLeaf.Op.TO_COVER),
 				] as Array[GSNpcAiNode]),
 				GSNpcAiSequence.reactive_with(&"flank", [
-					_leaf(&"flank role", &"_flank_ready", GSNpcAiNativeLeaf.Op.FLANK_ROLE),
-					_leaf(&"go round", &"_flank", GSNpcAiNativeLeaf.Op.FLANK),
+					_make_leaf(&"flank role", &"_flank_ready", GSNpcAiNativeLeaf.Op.FLANK_ROLE),
+					_make_leaf(&"go round", &"_flank", GSNpcAiNativeLeaf.Op.FLANK),
 				] as Array[GSNpcAiNode]),
-				_leaf(&"suppress", &"_suppress", GSNpcAiNativeLeaf.Op.SUPPRESS),
+				_make_leaf(&"suppress", &"_suppress", GSNpcAiNativeLeaf.Op.SUPPRESS),
 			] as Array[GSNpcAiNode]),
 		] as Array[GSNpcAiNode]),
-		_leaf(&"search", &"_search", GSNpcAiNativeLeaf.Op.SEARCH, 0.7, 0.0, 1.6),
+		_make_leaf(&"search", &"_search", GSNpcAiNativeLeaf.Op.SEARCH, 0.7, 0.0, 1.6),
 		# A friendly NPC keeps near the player who spawned it when there is nobody to fight.
-		_leaf(&"follow", &"_follow_owner", GSNpcAiNativeLeaf.Op.FOLLOW),
+		_make_leaf(&"follow", &"_follow_owner", GSNpcAiNativeLeaf.Op.FOLLOW),
 		# Ahead of the heat-map patrol and behind everything that fights: what an NPC does with nothing to do.
-		_leaf(&"route", &"_walk_route", GSNpcAiNativeLeaf.Op.ROUTE),
-		_leaf(&"patrol", &"_patrol", GSNpcAiNativeLeaf.Op.PATROL, 0.5, 40.0),
-		_leaf(&"hold", &"_hold", GSNpcAiNativeLeaf.Op.HOLD),
+		_make_leaf(&"route", &"_walk_route", GSNpcAiNativeLeaf.Op.ROUTE),
+		_make_leaf(&"patrol", &"_patrol", GSNpcAiNativeLeaf.Op.PATROL, 0.5, 40.0),
+		_make_leaf(&"hold", &"_hold", GSNpcAiNativeLeaf.Op.HOLD),
 	] as Array[GSNpcAiNode])
 
 
-func _leaf(label: StringName, method: StringName, op: GSNpcAiNativeLeaf.Op, scale: float = 1.0, radius: float = 0.0, spacing: float = 0.0) -> GSNpcAiNativeLeaf:
+func _make_leaf(label: StringName, method: StringName, op: GSNpcAiNativeLeaf.Op, scale: float = 1.0, radius: float = 0.0, spacing: float = 0.0) -> GSNpcAiNativeLeaf:
 	return GSNpcAiNativeLeaf.new(label, op, scale, radius, spacing, GSNpcAiNativeLeaf.hook_of(self, method))

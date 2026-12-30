@@ -337,13 +337,13 @@ func _present_splashes() -> void:
 	if presentation == null or playlot == null or playlot.liquids.is_empty():
 		_wet.clear()
 		if _splash_native != null:
-			_splash_native.forget_liquids()
+			_splash_native.clear_liquids()
 		return
 	# Two dictionaries swapped each frame and no list of bodies: this ran every frame and its allocations were half its cost.
 	if _wet_index == null or not _wet_index.is_for(playlot.liquids):
 		_rebuild_wet_boxes()
 		if _splash_native != null:
-			_splash_native.forget_liquids()
+			_splash_native.clear_liquids()
 	if _splash_in_library():
 		return
 	var now := _wet_next

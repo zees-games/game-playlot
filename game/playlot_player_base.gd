@@ -129,7 +129,7 @@ var zee_quiet: float = 0.0
 ## Built on a client from the server's WEAPON event by [method PlaylotZee.Art.show_held].
 var zee_world: Node3D = null
 
-## The weapon [method _look_up_hold] last looked up, and the arms it is held with.
+## The weapon [method _on_hold_changed] last looked up, and the arms it is held with.
 var _hold_id: StringName = &"-"
 ## This player alone, id to itself, for the roster calls asked about one: filled in place, never built a frame.
 var _alone: Dictionary[StringName, Node] = {}
@@ -306,6 +306,7 @@ func refresh_body() -> void:
 ## once a tick, but only where the game ticks every player — the authority; a client ticks
 ## only its own, so a remote player's body kept whatever way it faced when it was built and
 ## slid across the floor sideways.
+# native-twin: GSSimPlaylotFaces.present
 func face_body(_batch: GSHumanoidFigureBatch = null) -> void:
 	_alone[player_id] = self
 	var _shown := PlaylotFaces.present(_alone, true)
@@ -313,7 +314,7 @@ func face_body(_batch: GSHumanoidFigureBatch = null) -> void:
 
 ## The arms [param id] is held with, once a weapon: a gun's, a blade's, or none for a thrown one. Read by the frame's
 ## native call, which then tells the figure ([method GSHumanoidFigure.set_hold]).
-func _look_up_hold(id: StringName) -> void:
+func _on_hold_changed(id: StringName) -> void:
 	_hold_id = id
 	_hold_kind = GSHumanoidFigure.Hold.NONE
 	if not PlaylotZee.is_world_model(zee_world):

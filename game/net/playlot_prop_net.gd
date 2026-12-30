@@ -93,8 +93,10 @@ func _register_net_vars() -> void:
 
 ## Authority only: where the physics server left the prop, its look and its ropes, into the replicated fields. The bridge
 ## has every one read at once each tick; this is for a script that extends this one.
+# native-twin: GSSimBodyMirror.pull
 func pull() -> void:
-	pull_now(self)
+	if mirror != null:
+		mirror.pull(self)
 
 
 ## `func() -> float`: seconds per server tick, for the `mirror_velocity` meta gs-sim keeps on the node, which whoever
@@ -118,28 +120,13 @@ func ropes_drawn() -> int:
 
 ## `GSSimBodyMirror`: reads every body into its behaviour before a snapshot and draws a client's from it. Null
 ## without a gs-sim that has it.
-static var _mirror: Object = null
-
-
-static func mirror() -> Object:
-	if _mirror == null and ClassDB.class_exists(&"GSSimBodyMirror"):
-		_mirror = ClassDB.instantiate(&"GSSimBodyMirror")
-
-	return _mirror
+static var mirror: RefCounted = GSNativeHooks.make(&"GSSimBodyMirror", "props do not reach the wire")
 
 
 ## Names what gs-sim does for this script: where the body is and how it is drawn. A script that extends it and has a
 ## `pull` or a `_draw` of its own keeps it.
 func _setup_mirror(shape: StringName, stock: String) -> void:
-	var native := mirror()
+	var native := mirror
 
 	if native != null:
 		native.call(&"bind", self, stock, shape)
-
-
-## Reads one body now, for its announcement; the bridge reads all of them every tick.
-static func pull_now(behaviour: GSNetBehaviour) -> void:
-	var native := mirror()
-
-	if native != null:
-		native.pull(behaviour)

@@ -136,7 +136,7 @@ var _gravity: float = 9.8
 var _flashes: Array[Flash] = []
 ## gs-sim's `GSSimPlaylotFlight`, which flies everything. Required: there is no script twin.
 var _native: Object = null
-## The flights [method _apply_flight] is working through, taken before any leaves [member _live].
+## The flights [method _on_flight_events] is working through, taken before any leaves [member _live].
 var _due: Array[Flying] = []
 ## The numbers the flight is stepped by, refilled each tick.
 var _rules_now := PackedFloat64Array()
@@ -323,7 +323,7 @@ func tick(delta: float) -> void:
 		_rules_now[5] = THROWER_GRACE_TICKS * 8
 		var events: PackedInt32Array = _native.fly(_live, space, _rules_now, authority)
 		if not events.is_empty():
-			_apply_flight(events)
+			_on_flight_events(events)
 
 	effects.tick(delta)
 	_age_flashes(delta)
@@ -331,7 +331,7 @@ func tick(delta: float) -> void:
 
 ## What the flight left to the script: `index * 4` + 0 to detonate, 1 for one lost by a client (the DETONATE went with a
 ## connection), 2 to announce the danger.
-func _apply_flight(events: PackedInt32Array) -> void:
+func _on_flight_events(events: PackedInt32Array) -> void:
 	_due.clear()
 	for event in events:
 		_due.append(_live[event >> 2])
@@ -351,10 +351,7 @@ func _apply_flight(events: PackedInt32Array) -> void:
 
 ## A prediction the server never confirmed (it refused the throw) goes after two seconds.
 func _expire_predicted(rate: int) -> void:
-	if _predicted.is_empty():
-		return
-	var gone: PackedInt32Array = _native.stale(_predicted, _live, rate * 2)
-	for at in gone:
+	for at: int in _native.stale(_predicted, _live, rate * 2):
 		var p := _predicted[at]
 		_undraw(p)
 		_live.erase(p)

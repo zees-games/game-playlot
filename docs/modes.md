@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # The modes: arena, waves, shop, spectating, hosting
 
 **Every mode is off by default, and the cvar is the argument.** A server where somebody can shoot you while you build, where a wave arrives, or where a jeep costs credits is a *different server*; turning one into the other because an addon is installed is exactly what a cvar exists to prevent. The browser listing shows which are on ([services.md](services.md#the-server-browsers-server-half)).

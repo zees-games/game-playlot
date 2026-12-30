@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # The run timer is optional
 
 The playlot does not ship gs-timer. A sandbox has no use for a run timer until somebody builds a course, so the game, its suites and its pack run without it, and nothing outside `game/hooks/pg_timer/` names a gs-timer class. A server owner (or a subscriber who delivers it) adds the timer, and `game/hooks/pg_timer` turns it on.

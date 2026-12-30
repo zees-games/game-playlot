@@ -108,36 +108,32 @@ const ADOPTS: Array[Array] = [
 ]
 
 static var _no_extras: Array[Variant] = []
-static var _shared_work: RefCounted = null
-static var _shared_wire: RefCounted = null
+static var _wire: RefCounted = _make_wire()
+static var _shared_work: RefCounted = _make_player_work()
 
 ## Both halves of a tick, a peer's command and the step, in gs-sim. The server and the predictor call it directly; the two
 ## methods below are for a script that calls or extends them.
-var _work: RefCounted = _player_work()
+var _work: RefCounted = _shared_work
 
 
 ## One object for every behaviour, or null without the library.
-static func _player_work() -> RefCounted:
-	if _shared_work == null:
-		var native := GSNativeHooks.make(&"GSSimPlaylotPlayerWork", "players do not tick")
-		var work := GSNativeHooks.make(&"GSSimNetPlayerWork", "players take no input and do not tick")
-
-		if native != null and work != null and _wire() != null:
-			native.seats(_wire())
-			work.setup(INPUTS, _no_extras, &"step_controller", true, false, false)
-			work.step_by(native, &"simulate", GSFpsNetSync)
-			_shared_work = work
-
-	return _shared_work
+static func _make_player_work() -> RefCounted:
+	var native := GSNativeHooks.make(&"GSSimPlaylotPlayerWork", "players do not tick")
+	var work := GSNativeHooks.make(&"GSSimNetPlayerWork", "players take no input and do not tick")
+	if native == null or work == null or _wire == null:
+		return null
+	native.seats(_wire)
+	work.setup(INPUTS, _no_extras, &"step_controller", true, false, false)
+	work.step_by(native, &"simulate", GSFpsNetSync)
+	return work
 
 
 ## What copies a player to and from the wire, one for every behaviour, or null without the library.
-static func _wire() -> RefCounted:
-	if _shared_wire == null:
-		_shared_wire = GSNativeHooks.make(&"GSSimPlaylotSeatWire", "players do not reach the wire")
-		if _shared_wire != null:
-			_shared_wire.setup(PULLS, ADOPTS)
-	return _shared_wire
+static func _make_wire() -> RefCounted:
+	var wire := GSNativeHooks.make(&"GSSimPlaylotSeatWire", "players do not reach the wire")
+	if wire != null:
+		wire.setup(PULLS, ADOPTS)
+	return wire
 
 
 func _register_net_vars() -> void:
@@ -209,7 +205,7 @@ func _net_simulate(tick: int, delta: float) -> void:
 ## A rig that has gone leaves the last values: the counter stops, so nothing fires.
 func pull() -> void:
 	var t := GSFrameCost.now()
-	var wire := _wire()
+	var wire := _wire
 	if wire != null:
 		wire.pull(self, GSFpsNetSync.timer_scale)
 	GSFrameCost.add(&"pn.pull", t)
@@ -230,7 +226,7 @@ func pull() -> void:
 ## every shot it fired. Nothing else writes the server's count back: the drawn rig simulates from
 ## the same buttons, so the two agree until the server refuses a shot or refills the gun.
 func _net_state_applied(tick: int) -> void:
-	var wire := _wire()
+	var wire := _wire
 	if wire != null:
 		wire.applied(self, tick, GSFpsNetSync.timer_scale)
 
@@ -238,7 +234,7 @@ func _net_state_applied(tick: int) -> void:
 ## Every frame on a remote player. Without this the interpolator's work sits in a
 ## property nothing reads and the remote player moves in snapshot-sized steps.
 func _net_interpolated(_tick: int) -> void:
-	var wire := _wire()
+	var wire := _wire
 	if wire != null:
 		wire.interpolated(self, GSFpsNetSync.timer_scale)
 
@@ -247,6 +243,6 @@ func _net_interpolated(_tick: int) -> void:
 ## replicated switch/reload/charge/fitted state on it now (not the fire counter): gs-net skips
 ## [method _net_state_applied] on unchanged snapshots, so none may come back to do it.
 func held_changed() -> void:
-	var wire := _wire()
+	var wire := _wire
 	if wire != null:
 		wire.held(self)

@@ -200,12 +200,12 @@ func ensure_game_ticked(tick: int) -> void:
 
 
 ## Copies every prop, NPC and vehicle into its replicated fields, once a tick.
+# native-twin: GSSimBodyMirror.pull_all
 func _pull_props() -> void:
 	var _t_p := GSFrameCost.now()
-	var native := PlaylotPropNet.mirror()
-	if native != null:
-		native.pull_all(_prop_nets)
-		native.pull_list(_toy_nets)
+	if PlaylotPropNet.mirror != null:
+		PlaylotPropNet.mirror.pull_all(_prop_nets)
+		PlaylotPropNet.mirror.pull_list(_toy_nets)
 	GSFrameCost.add(&"br.prop_pull", _t_p)
 
 
@@ -725,6 +725,5 @@ func _exit_tree() -> void:
 func _mirror_arrived(net_id: int, behaviour: PlaylotPropNet) -> void:
 	if behaviour != null:
 		behaviour.mirror_of = _mirror_node
-	var native := PlaylotPropNet.mirror()
-	if native != null:
-		native.peer_came(_prop_nets, net_id)
+	if PlaylotPropNet.mirror != null:
+		PlaylotPropNet.mirror.peer_came(_prop_nets, net_id)

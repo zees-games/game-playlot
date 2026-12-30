@@ -144,15 +144,10 @@ func _patrol(ctx: GSNpcAiContext) -> void:
 	# motion: it averages to standing still, and an NPC that never goes anywhere is one
 	# players never meet.
 	var steering := GSNpcAiSteering.native()
-
-	if steering == null:
-		return
-
-	var out: PackedFloat64Array = steering.wander(
-		atan2(_heading.z, _heading.x), 0.35,
-		(npc.seed if npc != null else 0) + int(ctx.now * 3.0)
-	)
-	_heading = Vector3(out[1], 0.0, out[2])
+	if steering != null:
+		var out: PackedFloat64Array = steering.wander(atan2(_heading.z, _heading.x), 0.35,
+			(npc.seed if npc != null else 0) + int(ctx.now * 3.0))
+		_heading = Vector3(out[1], 0.0, out[2])
 
 	# Slower than a chase. An NPC that patrols at full speed cannot be crept up on and
 	# cannot be outrun, which removes both halves of the encounter.

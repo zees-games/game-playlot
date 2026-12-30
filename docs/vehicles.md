@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Vehicles
 
 ## A vehicle is a prop with seats in it

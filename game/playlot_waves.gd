@@ -279,8 +279,7 @@ func tick(current_tick: int, delta: float) -> void:
 	# tick is a list of where everybody was.
 	game.tick_native().wave_candidates(_candidate_rows, game.players, PLAYER_PREFIX)
 	spawner.set_candidates(_candidate_rows)
-	var positions := _report_players()
-	_learn(delta, positions)
+	_learn(delta, _report_players())
 
 	if director.spawn_points.is_empty():
 		_seed_spawn_points()

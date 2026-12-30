@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Spawn providers
 
 How an optional pack puts weapons, NPCs and bots in the Q menu without the playlot naming it. The sibling of the [addons folder hook](sandbox.md#the-addons-folder-hook), for things a player gives themselves or spawns, not for actions.

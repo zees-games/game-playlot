@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Converted map judge rubric
 
 A fresh judge reads this before it looks at any frame of a converted Playlot map (a Source BSP brought over by gs-map-convert). It answers one question: **would a player who loads this map in a modern shooter or sandbox (CS:S, Garry's Mod, CS2) notice something wrong?** The default answer is **no, not ready**. `production_ready: true` must be earned by the frames. A metric that passes, an author's note or "it is better than before" earns nothing.

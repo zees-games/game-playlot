@@ -483,7 +483,7 @@ game/playlot_addons.gd::reapply_weapons::hot_gdscript	19
 game/playlot_addons.gd::release::hot_gdscript	6
 game/playlot_addons.gd::scan::hot_gdscript	13
 game/playlot_addons.gd::scan_providers::hot_gdscript	28
-game/playlot_addons.gd::send::hot_gdscript	2
+game/playlot_addons.gd::send::hot_gdscript	4
 game/playlot_addons.gd::skipped::hot_gdscript	1
 game/playlot_ambience.gd::cvar_types::hot_gdscript	6
 game/playlot_arena.gd::_adjust_damage::hot_gdscript	15
@@ -500,6 +500,7 @@ game/playlot_arena.gd::item_catalogue::hot_gdscript	13
 game/playlot_arena.gd::player_for_entity::hot_gdscript	1
 game/playlot_arena.gd::release::hot_gdscript	10
 game/playlot_arena.gd::set_enabled::hot_gdscript	14
+game/playlot_arena.gd::tick::hot_gdscript	8
 game/playlot_avatar_library.gd::apply_loadout_limits::hot_gdscript	5
 game/playlot_avatar_library.gd::client_for::hot_gdscript	3
 game/playlot_avatar_library.gd::equip_actions::hot_gdscript	5

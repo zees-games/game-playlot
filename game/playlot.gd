@@ -368,7 +368,6 @@ func add_player(id: StringName, display_name: String, p_record_key: StringName =
 
 
 	players[id] = player
-	player_rows.reseat()
 	player.set_water(water_boxes())
 	_apply_movement_to(player)
 
@@ -449,7 +448,6 @@ func remove_player(id: StringName) -> void:
 	(players[id] as PlaylotPlayer).queue_free()
 
 	players.erase(id)
-	player_rows.reseat()
 	if block_rules != null:
 		block_rules.forget(id)
 	apply_pass_through()

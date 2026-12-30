@@ -27,7 +27,7 @@ var net_count: int = 0
 
 
 func _register_net_vars() -> void:
-	var native := PropNet.mirror()
+	var native := PropNet.mirror
 	if native != null:
 		native.call(&"bind", self, "playlot_toy_net.gd", &"toy")
 
@@ -39,8 +39,10 @@ func _register_net_vars() -> void:
 
 
 ## Authority only: the toy's state into the replicated fields. The bridge has every one read at once each tick.
+# native-twin: GSSimBodyMirror.pull
 func pull() -> void:
-	PropNet.pull_now(self)
+	if PropNet.mirror != null:
+		PropNet.mirror.pull(self)
 
 
 ## Whether a state has arrived: before one the fields are zero, and a toy posed from them would

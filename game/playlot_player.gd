@@ -246,13 +246,14 @@ func pending_command() -> GSFpsCommand:
 ## Placed at the SIMULATED position, the one the client's camera follows: the render state
 ## on the local player and the interpolated one on a remote player, both written into
 ## `controller.state` once a frame.
+# native-twin: GSSimPlaylotFaces.beacons
 func present_beacon(delta: float, local_view: bool) -> bool:
 	_alone[player_id] = self
 	return not PlaylotFaces.beacons(_alone, self if local_view else null, delta, true).is_empty()
 
 
 ## Builds [member beacon_marker], once, the first frame this player is beaconed.
-func _new_beacon_marker() -> void:
+func _make_beacon_marker() -> void:
 	beacon_marker = GSFxBeacon.new()
 	beacon_marker.name = "Beacon"
 	# Red-orange, the colour nothing in a grey dev-textured sandbox is, and brighter than
