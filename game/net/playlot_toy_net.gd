@@ -26,25 +26,6 @@ var net_on: bool = false
 var net_count: int = 0
 
 
-func _register_net_vars() -> void:
-	var native := PropNet.mirror
-	if native != null:
-		native.call(&"bind", self, "playlot_toy_net.gd", &"toy")
-
-	replicate(&"net_position", GSNetVar.Type.VECTOR3_POSITION).interpolated()
-	# Nine bits an element, under a degree: nobody lines a ball up to a degree.
-	replicate(&"net_rotation", GSNetVar.Type.QUATERNION).bits(9).interpolated()
-	replicate(&"net_on", GSNetVar.Type.BOOL)
-	replicate(&"net_count", GSNetVar.Type.UINT).bits(8)
-
-
-## Authority only: the toy's state into the replicated fields. The bridge has every one read at once each tick.
-# native-twin: GSSimBodyMirror.pull
-func pull() -> void:
-	if PropNet.mirror != null:
-		PropNet.mirror.pull(self)
-
-
 ## Whether a state has arrived: before one the fields are zero, and a toy posed from them would
 ## jump to the world's origin.
 var _seen: bool = false
