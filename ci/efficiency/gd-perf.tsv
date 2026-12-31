@@ -280,12 +280,6 @@ game/net/playlot_weapon_net.gd::_on_dropped::untyped_array	1
 game/net/playlot_weapon_net.gd::_on_picked::untyped_array	1
 game/net/playlot_weapon_net.gd::_on_picked::untyped_var	1
 game/net/playlot_weapon_net.gd::apply::alloc	1
-game/net/playlot_weapon_net.gd::read_drop::alloc	1
-game/net/playlot_weapon_net.gd::read_drop::untyped_array	1
-game/net/playlot_weapon_net.gd::read_gone::alloc	1
-game/net/playlot_weapon_net.gd::read_gone::untyped_array	1
-game/net/playlot_weapon_net.gd::read_settled::alloc	1
-game/net/playlot_weapon_net.gd::read_settled::untyped_array	1
 game/playlot.gd::_claim_record_key::alloc	1
 game/playlot.gd::add_player::alloc	1
 game/playlot.gd::add_player::dynamic_call	1

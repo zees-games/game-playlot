@@ -327,9 +327,7 @@ func _build_match() -> GSResult:
 
 	match_node.state_changed.connect(_on_state_changed)
 	match_node.round_preparing.connect(func(_round: int) -> void: game.weapon_layer.clear())
-	game.weapon_layer.alive_fn = func(id: StringName) -> bool:
-		var health := health_of(id)
-		return health != null and health.alive
+	game.weapon_layer.arena = self
 	match_node.respawn_due.connect(_on_respawn_due)
 
 	return GSResult.success(null)

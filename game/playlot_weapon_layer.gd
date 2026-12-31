@@ -19,8 +19,10 @@ static var _shots: RefCounted = GSNativeHooks.make(&"GSSimPlaylotShots", "nobody
 var rules: GSWeaponDropRules = _walk_over_rules()
 var drops: GSWeaponDrops = null
 var game: Node = null
-## `(player_id) -> bool`; the arena points it at its health, so the dead throw and take nothing.
-var alive_fn: Callable = Callable()
+## The arena, once its match runs: the dead throw and take nothing. Everybody counts as alive without one.
+var arena: Node = null
+## The empty hands an unarmed player takes a gun with; the native tick reads it.
+var _hands := _Hands.new()
 
 
 ## Names itself and joins [param owner_game], on either side.
@@ -62,16 +64,6 @@ func tick(_delta: float) -> void:
 		_shots.pick_up(self, 0.5)
 
 
-# hot-script: rules an unarmed player has walked onto a dropped gun, which may be refused
-func _take(player_id: StringName) -> void:
-	if not _alive(player_id):
-		return
-	var hands := _Hands.new()
-	var at: Vector3 = game.players[player_id].controller.state.position + Vector3.UP * 0.5
-	if drops.take_for(hands, at, _entity(player_id)) != 0:
-		picked.emit(player_id, hands.state)
-
-
 ## Called as a player dies: whatever they hold stays on the floor. Server side.
 func drop_dead(player_id: StringName) -> void:
 	var r := rules.resolve(null)
@@ -109,7 +101,10 @@ func _take_gun(player: Node) -> Dictionary:
 
 
 func _alive(player_id: StringName) -> bool:
-	return not alive_fn.is_valid() or bool(alive_fn.call(player_id))
+	if not is_instance_valid(arena):
+		return true
+	var health: GSHealth = arena.health_of(player_id)
+	return health != null and health.alive
 
 
 func _entity(player_id: StringName) -> int:

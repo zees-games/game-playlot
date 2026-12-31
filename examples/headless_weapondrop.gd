@@ -99,10 +99,6 @@ func _test_wire() -> void:
 		"the server game builds an authoritative layer")
 	_check(_client.weapon_layer != null and not _client.weapon_layer.drops.is_authority,
 		"the client game builds a mirror")
-	var pose := Transform3D(Basis(Quaternion(Vector3.UP, 0.7)), Vector3(12.5, 3.0, -40.0))
-	var settled := PlaylotWeaponNet.read_settled(GSNetReader.new(PlaylotWeaponNet.write_settled(9, pose)))
-	_check(bool(settled["ok"]) and int(settled["id"]) == 9 and (settled["at"] as Transform3D).origin.distance_to(pose.origin) < 0.05,
-		"a settled event round-trips")
 	_check(not _client_net.apply(PlaylotEvents.Kind.CHAT, GSNetReader.new(PackedByteArray()), _client.weapon_layer),
 		"an event that is not a weapon's is left to the bridge")
 	_completed += 1

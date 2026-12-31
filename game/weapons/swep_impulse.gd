@@ -16,6 +16,8 @@ extends "playlot_weapon.gd"
 ## physics gun could, which is the answer a player expects when they ask why a frozen
 ## tower did not move.
 
+static var _shots: RefCounted = GSNativeHooks.make(&"GSSimPlaylotShots", "the shockwave moves nothing")
+
 
 func _primary(_space: Variant, origin: Vector3, _aim: Vector3) -> GSResult:
 	return _blast(origin, 1.0)
@@ -32,34 +34,4 @@ func _blast(origin: Vector3, sign_of: float) -> GSResult:
 		return GSResult.fail(GSError.CODE_STATE, "This weapon has no world.")
 
 	var radius := tune(&"radius", 9.0)
-	var force := tune(&"force", 900.0)
-	var moved := 0
-
-	for prop in spawner.all_props():
-		# Frozen props are left alone. Freezing is how a builder says "this is
-		# finished", and a blast that undid it would make the two tools fight.
-		if prop.frozen or prop.is_held():
-			continue
-
-		var body := prop.body()
-
-		if body == null:
-			continue
-
-		var away := body.global_position - origin
-		var distance := away.length()
-
-		if distance < 0.05 or distance > radius:
-			continue
-
-		# Falls off with distance, so the edge of the radius is a nudge rather than a
-		# cliff — a constant impulse inside a sphere makes a prop crossing the
-		# boundary jump, which reads as a physics glitch.
-		var falloff := 1.0 - distance / radius
-
-		body.apply_central_impulse(
-			(away / distance + Vector3.UP * 0.3) * force * falloff * sign_of
-		)
-		moved += 1
-
-	return GSResult.success(moved)
+	return GSResult.success(_shots.shockwave(spawner, origin, radius, tune(&"force", 900.0), sign_of))

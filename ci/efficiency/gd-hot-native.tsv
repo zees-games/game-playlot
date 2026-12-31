@@ -380,15 +380,9 @@ game/net/playlot_request.gd::_write::hot_gdscript	2
 game/net/playlot_request.gd::fits::hot_gdscript	1
 game/net/playlot_request.gd::reader::hot_gdscript	1
 game/net/playlot_weapon_net.gd::_drop_body::hot_gdscript	10
-game/net/playlot_weapon_net.gd::_read_pose::hot_gdscript	2
-game/net/playlot_weapon_net.gd::_write_pose::hot_gdscript	2
 game/net/playlot_weapon_net.gd::apply::hot_gdscript	21
-game/net/playlot_weapon_net.gd::read_drop::hot_gdscript	8
-game/net/playlot_weapon_net.gd::read_gone::hot_gdscript	3
-game/net/playlot_weapon_net.gd::read_settled::hot_gdscript	3
 game/net/playlot_weapon_net.gd::send_snapshot::hot_gdscript	5
 game/net/playlot_weapon_net.gd::watch::hot_gdscript	10
-game/net/playlot_weapon_net.gd::write_settled::hot_gdscript	4
 game/playlot.gd::_apply_movement_to::hot_gdscript	2
 game/playlot.gd::_claim_record_key::hot_gdscript	9
 game/playlot.gd::_colour_for::hot_gdscript	2
@@ -1607,7 +1601,6 @@ game/weapons/playlot_weapon.gd::tick::hot_gdscript	2
 game/weapons/playlot_weapon.gd::tune::hot_gdscript	4
 game/weapons/playlot_weapon_def.gd::name_or_id::hot_gdscript	1
 game/weapons/playlot_weapon_def.gd::validate::hot_gdscript	7
-game/weapons/swep_impulse.gd::_blast::hot_gdscript	21
 game/weapons/swep_impulse.gd::_primary::hot_gdscript	1
 game/weapons/swep_impulse.gd::_secondary::hot_gdscript	1
 game/weapons/swep_launcher.gd::_ammunition::hot_gdscript	3
