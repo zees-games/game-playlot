@@ -32,14 +32,6 @@ func watch(layer: Node) -> void:
 
 
 ## Every gun lying about, at rest where it lies, for a joiner.
-func send_snapshot(peer_id: int, layer: Node) -> void:
-	if layer == null or layer.drops == null:
-		return
-	for entry: Dictionary in layer.drops.snapshot():
-		_bridge._tell(peer_id, PlaylotEvents.Kind.WEAPON_DROP,
-			_drop_body(entry["state"], int(entry["id"]), entry["at"], Vector3.ZERO, float(entry["life"]), bool(entry["rest"])))
-
-
 ## The gun left the hands: the player is on the physics gun again, as on any unequip.
 func _on_thrown(player_id: StringName) -> void:
 	_bridge._select_tool(_bridge.session_of(player_id), player_id, &"phys")
