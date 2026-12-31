@@ -16,20 +16,6 @@ static func available() -> bool:
 	return GSAddonApi.build_level("gs_player_char") >= NEEDS_LEVEL
 
 
-## The grip for a hands_reached call, reusing [param old] while the weapon and hand count hold.
-static func update(old: GSViewGrip, anchor: Node3D, grip: Vector3, fore: Vector3, pose: StringName) -> GSViewGrip:
-	var one := pose in ONE_HAND
-	var made := old
-	if made == null or made.anchor != anchor or made.is_two_hand() == one:
-		made = GSViewGrip.one_hand(anchor, grip) if one else GSViewGrip.two_hand(anchor, grip, fore)
-	made.grip = grip
-	if not one:
-		made.support = fore
-	if "kind" in made:
-		made.kind = POSE_KINDS.get(pose, &"rifle")
-	return made
-
-
 ## The multi-tool's hand: open and relaxed, palm forward and down so the palm emitter faces the aim, fingers
 ## loose. [method wrist] grips with it; [method add_poses] teaches it to the arms.
 const MULTI_KIND := &"multitool"

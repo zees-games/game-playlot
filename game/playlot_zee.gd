@@ -207,10 +207,6 @@ static func is_world_model(x: Variant) -> bool:
 	return extends_zee(x, "view/zee_world_model.gd")
 
 
-static func is_view_model(x: Variant) -> bool:
-	return extends_zee(x, "view/zee_view_model.gd")
-
-
 # Catalogue
 
 ## The catalogue, built once. Every rig is handed this one rather than building its own.

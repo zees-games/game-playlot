@@ -107,11 +107,6 @@ func _adopt() -> void:  # hot-script: wiring once per adopted player, not per ti
 	_sync_hud()
 
 
-# Asked only as a step plays: only our own tool is known here, the rest keep the default.
-func _gear_of(body: Node3D) -> StringName:  # hot-script: asked once per audible step
-	return GSAudioStock.gear_of_weapon(tool) if body == player else &""
-
-
 func _build_view() -> void:
 	camera = Camera3D.new()
 	camera.name = "Camera"
@@ -155,16 +150,6 @@ func _build_view_switch() -> void:
 		GSLog.warn(CHANNEL, "no view switch for the local player", {
 			"player": String(player_id)
 		})
-
-## A hit of this player's the server confirmed: the marker and the number on the body.
-func _on_hit(victim: int, amount: float, point: Vector3, killed: bool, headshot: bool) -> void:
-	if hud != null:
-		hud.confirm_hit(victim, amount, point, killed, headshot)
-	_draw_body_hit(_zee_rig(), point)
-	var camera := get_viewport().get_camera_3d() if get_viewport() != null else null
-	if presentation != null and presentation.decals != null and camera != null:
-		var _blood := presentation.on_body_hit(victim, point, camera.global_position)
-
 
 ## The wheel on gs-menu's previous and next weapon actions (so a rebind works) and the pad
 ## shoulders. A held prop keeps the wheel for push and pull; a wheel event is never a key, so
@@ -298,69 +283,6 @@ func _cycle_weapon() -> void:
 		return
 
 	_set_tool(playlot.weapons[index + 1].id)
-
-
-func _primary_down() -> void:
-	if toy_view != null and is_instance_valid(toy_view):
-		toy_view.call(&"kick")
-	if bridge == null and player != null:
-		# Offline nobody counts the shots: this client does, so its third-person device fires too.
-		player.multi_fire = (player.multi_fire + 1) & 0xF
-	if bridge != null:
-		_net_buttons |= GSFpsCommand.BUTTON_USER_0
-		return
-
-	if _zee_rig() != null:
-		_zee_buttons |= GSFpsCommand.BUTTON_USER_0
-		return
-
-	if weapon != null:
-		_report(weapon.primary(
-			_space(), player.eye_position(), player.aim_direction()
-		))
-		return
-
-	match tool:
-		TOOL_PHYS:
-			_grab()
-		TOOL_GRAV:
-			_punt()
-
-
-func _secondary_down() -> void:
-	if bridge != null:
-		_net_buttons |= GSFpsCommand.BUTTON_USER_1
-		return
-
-	if _zee_rig() != null:
-		_zee_buttons |= GSFpsCommand.BUTTON_USER_1
-		return
-
-	if weapon != null:
-		_report(weapon.secondary(
-			_space(), player.eye_position(), player.aim_direction()
-		))
-		return
-
-	match tool:
-		TOOL_PHYS:
-			# Freezing is the physics gun's right-click everywhere it exists, and it lets
-			# go of what it froze — which is what makes building one-handed.
-			if _holding:
-				var frozen := player.phys_gun.freeze_held()
-				_holding = false
-
-				if not frozen.ok and hud != null:
-					hud.notice(frozen.error.message)
-		TOOL_GRAV:
-			var pulled := player.grav_gun.pull(
-				_space(), player.eye_position(), player.aim_direction(),
-				playlot.may_touch_others()
-			)
-			_pulling = pulled.ok
-
-			if not pulled.ok and hud != null:
-				hud.notice(pulled.error.message)
 
 
 ## What the server says we are holding, the only answer that counts. A refused purchase has to
@@ -548,20 +470,6 @@ func decorate_loadout_choice(_slot_id: String, choice: Dictionary) -> Dictionary
 			if card is Dictionary:
 				out.merge(card as Dictionary)
 	return out
-
-
-func _set_reload(down: bool) -> void:
-	# Offline, a toy's reload — the tool gun's third button — is run here, on the press.
-	# Online it rides the same bit the zee weapons' reload does, and the server runs it.
-	if down and bridge == null and weapon != null and _zee_rig() == null:
-		_report(weapon.reload(_space(), player.eye_position(), player.aim_direction()))
-
-	if down:
-		_zee_buttons |= GSFpsCommand.BUTTON_USER_2
-		_net_buttons |= GSFpsCommand.BUTTON_USER_2
-	else:
-		_zee_buttons &= ~GSFpsCommand.BUTTON_USER_2
-		_net_buttons &= ~GSFpsCommand.BUTTON_USER_2
 
 
 ## The figure an avatar action plays on: that peer's player, or the local one offline.

@@ -3,12 +3,6 @@ extends "playlot_client_ui.gd"
 
 ## The held weapon's and the worn tool's first-person view: arming, seating the hands, disarming.
 
-func _zee_rig() -> Node:
-	if player == null or not is_instance_valid(player):
-		return null
-	return PlaylotZee.rig_of(player)
-
-
 ## Builds the hands under the camera and a rig to drive them. The rig has the authority only
 ## offline; connected, the server holds the deciding rig (`PlaylotNetBridge._give_weapon`)
 ## and this one is the gun that moves.
@@ -51,19 +45,6 @@ func _arm_zee(def: PlaylotWeaponDef) -> bool:
 		PlaylotZee.Art.show_held(player, def)
 
 	return true
-
-
-## The weapon's own measured grip and fore-end, onto the arms.
-func _on_hands_reached(anchor: Node3D, grip: Vector3, fore: Vector3, pose: StringName) -> void:
-	var hands: Variant = zee_view if PlaylotZee.is_view_model(zee_view) else null
-	if hands != null and hands.equipped() != _seated_for and hands.aim_fraction() <= 0.0:
-		# At the hip the grip is the art's rest grip in the view model's own space.
-		_seated_for = hands.equipped()
-		hand_seat_offset = HAND_SEAT - grip
-	var made := PlaylotViewGrip.update(held_grip, anchor, grip, fore, pose)
-	if made != held_grip:
-		held_grip = made
-		(view_arms as GSPlayerViewArms).set_held(held_grip)
 
 
 func _disarm_zee() -> void:

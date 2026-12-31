@@ -180,11 +180,6 @@ func _make_multi_mount(who: PlaylotPlayer) -> void:
 	who.multi_mount_fire = who.multi_fire
 
 
-func _primary_down() -> void:
-	_spawn_firing = true
-	super()
-
-
 func _primary_up() -> void:
 	_spawn_firing = false
 	super()
@@ -215,14 +210,6 @@ func _notification(what: int) -> void:
 		# No key-up arrives after an alt-tab; release() leaves a right-clicked board up.
 		if game_menu != null:
 			game_menu.scoreboard.release()
-
-
-## Right click in spawn mode opens the Q menu, pinned, to pick something else.
-func _secondary_down() -> void:
-	if tool == &"spawn" and _zee_rig() == null and menu != null and screens != null:
-		open_spawn_menu()
-		return
-	super()
 
 
 func open_spawn_menu() -> void:

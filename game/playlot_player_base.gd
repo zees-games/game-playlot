@@ -640,26 +640,5 @@ func aim_direction() -> Vector3:
 	return GSFpsMotor.aim_for(controller.state.yaw, controller.state.pitch)
 
 
-## The duck-typed lookup gs-weapon's player bridge asks a carrier for.
-##
-## [b]Without it every shot leaves the body's origin pointing north.[/b]
-## `GSWeaponPlayerBridge` takes a shot's origin and aim from a controller it finds through
-## `component()`, and a player without the method falls back to the node's transform —
-## whose basis is identity here, because the yaw lives in the controller's state. Every
-## shot fires, costs ammunition and hits nothing; mg-smash-copter found it as twenty drawn
-## rounds in a row. `GSFpsController` as well as `GSPlayerController`, because the bridge
-## asks for the base and this player holds the first-person subclass.
-func component(type_name: StringName) -> Object:
-	match String(type_name):
-		"GSPlayerController", "GSFpsController":
-			return controller
-		_:
-			# The rig's class name only exists while the zee_weapons addon is installed.
-			if type_name == PlaylotZee.rig_class() and type_name != &"":
-				return zee_rig
-			return null
-
-
-
 ## Set by [method teleport], read once by [method take_teleported].
 var _teleported: bool = false
