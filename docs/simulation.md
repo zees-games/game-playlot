@@ -13,7 +13,7 @@ This game is the only place gs-player-controller, gs-map, gs-props, gs-npc and g
 3. every player: sample (if local), then `controller.simulate_tick` (`PlaylotPlayer.simulate`)
 4. pickup, projectiles, debris, doors, liquids, pane impacts
 5. `GSSimPlaylotTick.carry_riders` copies each rider's seat position into `controller.state.position` (a run timer, the NPC list, the HUD and `PlaylotPlayerNet` all read it, and nothing else writes it while seated)
-6. the run timer, if a server has one (`Playlot.run_timer.tick`), with the position the move **just produced**
+6. the run timer, if a server has one (gs-sim hands every player to the manager of `Playlot.run_timer`), with the position the move **just produced**
 
 **A run timer must come after the move.** The timer works out whether the player crossed a line during this tick from where they were and where they now are; ticking it first shifts every run by exactly one tick, and by a different amount at each tick rate, which is the tick-rate dependence gs-timer's sub-tick fractions exist to remove. It is also the shape a gs-net bridge and a dedicated server use.
 

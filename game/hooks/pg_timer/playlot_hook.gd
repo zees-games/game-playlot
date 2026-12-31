@@ -8,7 +8,7 @@ extends Node
 ## `res://addons/gs_timer` is there: a server owner links or copies gs-timer's addon in (or a
 ## subscriber delivers it), and on the next start the courses' zones are timed again. The
 ## playlot itself knows only the duck-typed surface it calls on [member Playlot.run_timer]
-## (`tick`, `add_player`, `on_map_changed`, `start_for`, ...), all of which is this file.
+## (`add_player`, `on_map_changed`, `start_for`, ...), all of which is this file.
 ##
 ## [b]Every gs-timer script is loaded by path and every call goes through [method Object.call].[/b]
 ## A script that named `GSTimerManager` would not compile in a checkout without the addon, and
@@ -31,7 +31,6 @@ const ZONE := ROOT + "/core/gs_timer_zone.gd"
 const ZONE_SET := ROOT + "/core/gs_timer_zone_set.gd"
 const TRACK := ROOT + "/core/gs_timer_track.gd"
 const RUN := ROOT + "/core/gs_timer_run.gd"
-const REPLAY := ROOT + "/replay/gs_timer_replay.gd"
 const HUD := ROOT + "/ui/gs_timer_hud.gd"
 
 ## The GSTimerManager, or null when the addon is absent.
@@ -48,16 +47,12 @@ var _kind: Dictionary[String, int] = {}
 
 var _track: GDScript = null
 var _run: GDScript = null
-var _flags: Dictionary[String, int] = {}
 
 ## player id -> whether admin help was on last tick, for the edge log.
 var _assisted: Dictionary[StringName, bool] = {}
 
 ## What runs after every move, natively. Held here because a Callable does not keep a RefCounted alive.
 var _hooks: RefCounted = GSNativeHooks.make(&"GSSimPlaylotHooks", "timer zones do not push, slow or limit a player")
-
-## Whether the installed gs-timer (API 5) can take every player at once.
-var _batches := false
 
 var _hud: Control = null
 var _hud_player: StringName = &""
@@ -83,7 +78,6 @@ func playlot_register(menu) -> void:
 	_copy_ints(zone_script.get_script_constant_map()["Kind"], _kind)
 	_track = load(TRACK)
 	_run = load(RUN)
-	_copy_ints((load(REPLAY) as GDScript).get_script_constant_map(), _flags)
 
 	# A GSTimerConfig rather than exports one at a time, so the timer is configured through the
 	# same layered path as everything else. The game has already resolved its tick rate from
@@ -101,7 +95,6 @@ func playlot_register(menu) -> void:
 	manager.name = "Timers"
 	manager.set("config", config)
 	add_child(manager)
-	_batches = manager.has_method("tick_movers")
 
 	var styles: Array = (load(STYLE) as GDScript).call("defaults")
 	for style in styles:
@@ -148,16 +141,8 @@ func _define_boards() -> void:
 
 # --- What the playlot calls ---------------------------------------------------
 
-## Once a tick, after every move: the timer decides crossings from where the move put them.
-func tick(_tick: int) -> void:
-	if _batches and manager.call("tick_movers"): return
-	for id in game.players:
-		var player: Node = game.players[id]
-		var state: GSFpsState = player.controller.state
-		manager.call("tick_player",
-			game.record_key(id), state.position, state.velocity, state.is_grounded(), true, state.yaw, state.pitch,
-			state.previous_buttons, _replay_flags(player))
-
+# The tick itself is gs-sim's (`playlot_port/game.rs`): after every move it hands [member manager] every attached player
+# at once. A `tick(tick)` declared on a timer of a server's own is called instead.
 
 ## Holds the timer's engine-rate check while the server hibernates (the engine idles at a few Hz then).
 func follow_hibernation(server: Object) -> void:
@@ -177,7 +162,7 @@ func add_player(id: StringName, player: Node) -> void:
 		return
 
 	player.timer = manager.call("timer_for", key)
-	if _batches: manager.call("attach_mover", key, player)
+	manager.call("attach_mover", key, player)
 	if _hooks != null:
 		player.post_move_fn = Callable(_hooks, &"post_move").bind(_assisted)
 	_on_style_changed(player.movement_style, player)
@@ -329,22 +314,6 @@ func describe() -> Dictionary:
 		"tick_rate": int(manager.get("tick_rate")),
 		"tracks": tracks(),
 	}
-
-
-# --- On the tick ------------------------------------------------------------------
-
-## Ducked, jumped and teleported, for the replay; a ghost that is never told is smeared
-## across every teleport.
-func _replay_flags(player: Node) -> int:
-	var flags := 0
-	var state: GSFpsState = player.controller.state
-	if state.crouch_fraction > 0.5:
-		flags |= int(_flags["FLAG_DUCKED"])
-	if state.time_since_jump < 1.5 / float(maxi(player.controller.tick_rate, 1)):
-		flags |= int(_flags["FLAG_JUMPED"])
-	if player.take_teleported():
-		flags |= int(_flags["FLAG_TELEPORT"])
-	return flags
 
 
 ## The ranking half of a style follows the movement half, so a sideways run is ranked as one.
