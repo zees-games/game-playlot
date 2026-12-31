@@ -153,7 +153,6 @@ static func release_art() -> void:
 # Sound
 
 const SHOT_LAYERS := "view/zee_shot_layers.gd"
-const WEAPON_SOUND := "view/zee_weapon_sound.gd"
 
 
 ## Whether zee's layered shot player can run (zee and gs-audio both here).
@@ -164,19 +163,3 @@ static func shot_layers_available() -> bool:
 ## A fresh layered shot player (a [Node]), or null.
 static func new_shot_layers() -> Node:
 	return PlaylotZee.make(SHOT_LAYERS) as Node
-
-
-## gs-audio's shot class for zee's sound class [param weapon_class], or empty.
-static func layer_shot_class(weapon_class: StringName) -> StringName:
-	return StringName(str(PlaylotZee.call_static(SHOT_LAYERS, &"shot_class", [weapon_class], &"")))
-
-
-## Zee's sound class for [param id] and [param kind], or empty.
-static func sound_class_for(id: StringName, kind: Variant) -> StringName:
-	return StringName(str(PlaylotZee.call_static(WEAPON_SOUND, &"class_for", [id, kind], &"")))
-
-
-## Zee's sound for [param id] and [param kind], or null.
-static func sound_stream_for(id: StringName, kind: Variant) -> AudioStream:
-	var stream: Variant = PlaylotZee.call_static(WEAPON_SOUND, &"stream_for", [id, kind])
-	return stream as AudioStream if stream is AudioStream else null

@@ -45,23 +45,4 @@ func is_ready() -> bool:
 ## Gives [param fx] (a ZeeShotFx) this node's layered shot in place of one of its own.
 func attach(fx: Object) -> void:
 	if fx != null and _usable and is_inside_tree():
-		fx.set(&"shot_sound", _play.bind(fx))
-
-
-## `ZeeShotFx.shot_sound`, bound to its fx: false for a class with no stock shot, or with layered shots off on the
-## fx, leaves the fx's own sound.
-func _play(id: StringName, kind: StringName, at: Vector3, _indoors: bool, fx: Object) -> bool:
-	var weapon_class := PlaylotZee.Art.sound_class_for(id, kind)
-	if PlaylotZee.Art.layer_shot_class(weapon_class) == &"" or not is_inside_tree():
-		return false
-	if fx == null or not is_instance_valid(fx) or not bool(fx.get(&"layered_shots")) or not warm():
-		return false
-	var camera := get_viewport().get_camera_3d()
-	if not bool(_layers.call(&"fire", weapon_class, at, camera.global_position if camera != null else at)):
-		return false
-	_heard = true
-	played += 1
-	fx.emit_signal(&"heard", PlaylotZee.Art.sound_stream_for(id, kind))
-	return true
-
-
+		fx.set(&"shot_sound", play_shot.bind(fx))

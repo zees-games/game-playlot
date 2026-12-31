@@ -157,28 +157,6 @@ func is_on_body() -> bool:
 	return is_seated()
 
 
-## Turns the body to face [param yaw], in radians.
-##
-## On the rig rather than on this node: a component has no transform. Without this a
-## third-person camera orbiting a player shows a character who never turns, which reads as
-## the model being broken.
-func face(yaw: float) -> void:
-	if rig != null:
-		# The whole rotation, not only its yaw: a ride leaves the car's pitch and roll on the
-		# rig through `face_basis`, and writing `.y` alone kept them after getting out — a
-		# player standing tilted for good.
-		rig.rotation = Vector3(0.0, yaw, 0.0)
-
-
-## Turns the body to sit the way [param basis] faces, in world space: the vehicle's, for a
-## rider. Global rather than local because a rider's node is carried inside the vehicle on
-## the machine that runs the ride and is not on any other, and the body has to face the car's
-## way on both.
-func face_basis(basis: Basis) -> void:
-	if rig != null and rig.is_inside_tree():
-		rig.global_basis = basis.orthonormalized()
-
-
 ## Sits the body down, or stands it up.
 ##
 ## [b]A rider was drawn as a standing 1.8 m figure.[/b] gs-vehicle carries the rider's node

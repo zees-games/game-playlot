@@ -62,9 +62,6 @@ game/client/playlot_map_sources.gd::find::string_build	1
 game/client/playlot_map_sources.gd::source_of::dynamic_call	1
 game/client/playlot_map_sources.gd::source_of::string_build	3
 game/client/playlot_map_sources.gd::source_of::untyped_array	1
-game/client/playlot_shot_sound.gd::_play::dynamic_call	3
-game/client/playlot_shot_sound.gd::_process::dynamic_call	1
-game/client/playlot_shot_sound.gd::_process::singleton_lookup	1
 game/client/playlot_shot_sound.gd::is_ready::dynamic_call	1
 game/client/playlot_shot_sound.gd::warm::dynamic_call	2
 game/client/playlot_touch.gd::<members>::untyped_array	1
@@ -1201,16 +1198,11 @@ game/playlot_zee.gd::zee_id::alloc	1
 game/playlot_zee.gd::zee_id::dynamic_call	1
 game/playlot_zee.gd::zee_id::string_build	1
 game/playlot_zee_art.gd::art_for::alloc	1
-game/playlot_zee_art.gd::layer_shot_class::alloc	1
-game/playlot_zee_art.gd::layer_shot_class::string_build	1
 game/playlot_zee_art.gd::release_art::alloc	1
 game/playlot_zee_art.gd::shot_fx_warm::alloc	1
 game/playlot_zee_art.gd::shot_fx_warm::untyped_array	1
 game/playlot_zee_art.gd::shot_layers_available::alloc	1
 game/playlot_zee_art.gd::show_held::dynamic_call	4
-game/playlot_zee_art.gd::sound_class_for::alloc	1
-game/playlot_zee_art.gd::sound_class_for::string_build	1
-game/playlot_zee_art.gd::sound_stream_for::alloc	1
 game/playlot_zee_art.gd::use_this_games_art::alloc	1
 game/playlot_zee_art.gd::weapon_table::alloc	1
 game/playlot_zee_art.gd::weapon_table::untyped_array	1

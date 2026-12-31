@@ -60,8 +60,6 @@ game/client/playlot_map_sources.gd::find::hot_gdscript	7
 game/client/playlot_map_sources.gd::in_path::hot_gdscript	7
 game/client/playlot_map_sources.gd::name_of::hot_gdscript	8
 game/client/playlot_map_sources.gd::source_of::hot_gdscript	7
-game/client/playlot_shot_sound.gd::_play::hot_gdscript	12
-game/client/playlot_shot_sound.gd::_process::hot_gdscript	5
 game/client/playlot_shot_sound.gd::is_ready::hot_gdscript	1
 game/client/playlot_shot_sound.gd::warm::hot_gdscript	15
 game/client/playlot_touch.gd::_route::hot_gdscript	2
@@ -527,8 +525,6 @@ game/playlot_character.gd::_figure::hot_gdscript	3
 game/playlot_character.gd::_model_def::hot_gdscript	8
 game/playlot_character.gd::_sphere::hot_gdscript	4
 game/playlot_character.gd::body::hot_gdscript	1
-game/playlot_character.gd::face::hot_gdscript	2
-game/playlot_character.gd::face_basis::hot_gdscript	2
 game/playlot_character.gd::figure::hot_gdscript	1
 game/playlot_character.gd::is_body_visible::hot_gdscript	4
 game/playlot_character.gd::is_on_body::hot_gdscript	1
@@ -1503,7 +1499,6 @@ game/playlot_zee.gd::zee_id::hot_gdscript	1
 game/playlot_zee.gd::zee_script::hot_gdscript	11
 game/playlot_zee_art.gd::art_for::hot_gdscript	3
 game/playlot_zee_art.gd::art_root::hot_gdscript	9
-game/playlot_zee_art.gd::layer_shot_class::hot_gdscript	1
 game/playlot_zee_art.gd::new_scope_overlay::hot_gdscript	1
 game/playlot_zee_art.gd::new_shot_layers::hot_gdscript	1
 game/playlot_zee_art.gd::new_view_model::hot_gdscript	1
@@ -1513,8 +1508,6 @@ game/playlot_zee_art.gd::shot_fx_warm::hot_gdscript	2
 game/playlot_zee_art.gd::shot_layers_available::hot_gdscript	1
 game/playlot_zee_art.gd::show_held::hot_gdscript	24
 game/playlot_zee_art.gd::slot_ids::hot_gdscript	9
-game/playlot_zee_art.gd::sound_class_for::hot_gdscript	1
-game/playlot_zee_art.gd::sound_stream_for::hot_gdscript	2
 game/playlot_zee_art.gd::use_this_games_art::hot_gdscript	1
 game/playlot_zee_art.gd::warm_views::hot_gdscript	20
 game/playlot_zee_art.gd::weapon_table::hot_gdscript	2
