@@ -183,24 +183,10 @@ func _fresh_context() -> GSWeaponContext:
 
 ## Damage from a shot, a blow or anything else. [param by] is a candidate id — a player
 ## (`u3`) or an armed NPC — and becomes what this NPC is angry with.
+## gs-sim runs this for every stock NPC a shot or a blast hits; a script's own call goes there too.
 func take_damage(amount: float, by: StringName = &"") -> void:
-	if _dead or amount <= 0.0:
-		return
-
-	var taken := minf(amount, maxf(health, 0.0))
-	health -= amount
-
-	# The shooter's hit marker and number, when the shooter is a player (the game decides).
-	# Above the middle of the body, where a number reads, rather than wherever the pellet went.
-	if game != null and is_inside_tree():
-		game.confirm_hit(by, GSSimPlaylotGame.hit_victim_id(GSEntity.KIND_NPC, game.npc_entity_id(self)),
-			taken, global_position + Vector3.UP * 1.4, health <= 0.0)
-
-	if brain != null:
-		brain.damaged(amount, by)
-
-	if health <= 0.0:
-		_die(by)
+	if game != null:
+		game.tick_native().soldier_damage(self, amount, by)
 
 
 func _die(by: StringName) -> void:

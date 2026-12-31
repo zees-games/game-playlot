@@ -28,22 +28,7 @@ func _entity_ready() -> void:
 	)
 
 
+## gs-sim runs this for every stock chaser; a subclass's own tick calls it here.
 func _entity_tick(delta: float) -> void:
-	var chasing := target()
-	var speed := tune(&"speed", 4.0)
-
-	if chasing == null:
-		drive(_wander, speed * 0.4, delta)
-		return
-
-	var to_target := chasing.global_position - global_position
-	to_target.y = 0.0
-
-	# Stops just short rather than walking into them: a rigid body pressing against a
-	# CharacterBody3D every tick pushes the player around the map, and a player being
-	# shoved by something they cannot damage is the worst thing in this file.
-	if to_target.length() < tune(&"stand_off", 1.6):
-		look_at_direction(to_target)
-		return
-
-	drive(to_target, speed, delta)
+	if game != null:
+		game.tick_native().brain_tick(self, delta)

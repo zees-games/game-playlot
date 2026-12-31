@@ -15,12 +15,6 @@ extends "playlot_entity.gd"
 ## [method PlaylotEntity.tune] exists for — the alternative is a second script that
 ## differs by two numbers and drifts from this one.
 
-## How far off course a turn may be, in degrees either way.
-const TURN_SPREAD := 140.0
-
-## Below this fraction of the goal speed for a whole reconsider, it is stuck.
-const STUCK_FRACTION := 0.25
-
 var _heading: Vector3 = Vector3.FORWARD
 var _next_turn: float = 0.0
 var _rng := RandomNumberGenerator.new()
@@ -37,39 +31,17 @@ func _entity_ready() -> void:
 	_next_turn = tune(&"turn_seconds", 3.0)
 
 
+## gs-sim runs this for every stock wanderer; a subclass's own tick calls it here.
 func _entity_tick(delta: float) -> void:
-	var speed := tune(&"speed", 3.0)
-
-	if age >= _next_turn:
-		_reconsider(speed)
-
-	drive(_heading, speed, delta)
-
-	var hop_speed := tune(&"hop", 0.0)
-
-	if hop_speed > 0.0 and _rng.randf() < delta * 0.8:
-		hop(hop_speed)
+	if game != null:
+		game.tick_native().brain_tick(self, delta)
 
 
-## Picks a new heading, turning harder when the last one went nowhere.
+## Picks a new heading, turned round when the last one went nowhere. gs-sim calls it only on a class that overrides it.
 func _reconsider(speed: float) -> void:
-	var flat := Vector3(linear_velocity.x, 0.0, linear_velocity.z)
-	var stuck := flat.length() < speed * STUCK_FRACTION
-
-	# Turned around when stuck rather than nudged. A wall is the commonest reason to
-	# be going nowhere, and a small correction against one just walks back into it —
-	# which reads as an NPC vibrating in a corner for the rest of the round.
-	_heading = (
-		-_heading.rotated(Vector3.UP, _rng.randf_range(-0.6, 0.6))
-		if stuck
-		else _random_heading()
-	)
-
-	_next_turn = age + tune(&"turn_seconds", 3.0)
+	if game != null:
+		game.tick_native().wanderer_reconsider(self, speed)
 
 
 func _random_heading() -> Vector3:
-	return _heading.rotated(
-		Vector3.UP,
-		deg_to_rad(_rng.randf_range(-TURN_SPREAD, TURN_SPREAD))
-	).normalized()
+	return game.tick_native().wanderer_heading(self) if game != null else _heading

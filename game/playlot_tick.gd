@@ -226,12 +226,6 @@ func decide_npc_death(body: Node3D, by: StringName, damage: float = 0.0) -> GSPl
 	return death
 
 
-## The combat entity id an armed NPC shoots as. Its candidate id's number: unique, stable
-## for its life, and never a player's session id because those are small.
-func npc_entity_id(entity: Node) -> int:
-	return entity.get_instance_id()
-
-
 ## The player's motor mask under `mp_solidplayers`, and the standing hull the others stop at (a player's body has no shape of its
 ## own): with the rule on, somebody walking into you stops at your shoulder. Through `apply_to`, which goes through `set_collision_mask`
 ## (a style does not undo it) and makes the players' layer one a player may walk out of.

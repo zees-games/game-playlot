@@ -202,28 +202,7 @@ func tune(key: StringName, fallback: float) -> float:
 ## wants the nearest thing and has no opinions about it. A committed target is what a
 ## chaser wants.
 func target() -> PlaylotPlayer:
-	if game == null or npc == null or game.npc_senses == null:
-		return null
-
-	var id := _target_id
-	if not (_ticking and _targeted and npc.is_alive() and npc.target_id == _target_id):
-		id = game.npc_senses.update_target(npc, game.npc_candidates, age, game.npc_candidates.size())
-		_target_id = id
-		_targeted = true
-
-	if id == &"":
-		return null
-
-	var found: Variant = game.players.get(id)
-
-	# A target that has left. Cleared here rather than left for the grace period to
-	# expire, because a disconnected player has no position and steering at their last
-	# one walks the NPC to an empty corner for two and a half seconds.
-	if not (found is PlaylotPlayer):
-		npc.target_id = &""
-		return null
-
-	return found
+	return game.tick_native().target_of(self) as PlaylotPlayer if game != null else null
 
 
 ## A flash blinds this NPC for [param seconds] on the clock its senses read; gs-npc API 6.
@@ -298,31 +277,12 @@ func look_at_direction(direction: Vector3) -> void:
 ## `contact_monitor` is on, which costs the solver work on every prop in the world for
 ## the sake of the handful that are entities.
 func is_on_ground(reach: float = 0.25) -> bool:
-	var world := get_world_3d()
-
-	if world == null:
-		return false
-
-	var feet := global_position - Vector3.UP * (
-		PlaylotProp.extent_of(def).y * 0.5 if def != null else 0.5
-	)
-
-	var query := PhysicsRayQueryParameters3D.create(
-		feet + Vector3.UP * 0.05, feet - Vector3.UP * reach
-	)
-	query.exclude = [get_rid()]
-
-	return not world.direct_space_state.intersect_ray(query).is_empty()
+	return game != null and game.tick_native().on_ground(self, reach)
 
 
 ## Jumps, if there is something to jump off.
 func hop(speed: float) -> bool:
-	if not is_on_ground():
-		return false
-
-	linear_velocity = Vector3(linear_velocity.x, speed, linear_velocity.z)
-
-	return true
+	return game != null and game.tick_native().hop(self, speed)
 
 
 func describe() -> Dictionary:

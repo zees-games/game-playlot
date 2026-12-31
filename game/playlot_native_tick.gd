@@ -87,11 +87,36 @@ func hold_rope(a: RigidBody3D, b: RigidBody3D, a_local: Vector3, b_local: Vector
 		var _pulled: bool = _native.hold_rope(a, b, a_local, b_local, length, bias, delta)
 
 
-## Where in [param live] the bodies within [param reach] of [param centre] along the ground may be; the caller tests each again.
-func near_bodies(live: Array[GSPropInstance], centre: Vector3, reach: float) -> PackedInt32Array:
-	if _native == null:
-		return PackedInt32Array()
-	return _native.near_bodies(live, centre, reach)
+## The stock tick of a wanderer, chaser or spinner, for a subclass that calls it.
+func brain_tick(entity: Node3D, step: float) -> void:
+	if _entities != null:
+		_entities.brain_tick(entity, step)
+
+
+func wanderer_reconsider(entity: Node3D, speed: float) -> void:
+	if _entities != null:
+		_entities.wanderer_reconsider(entity, speed)
+
+
+func wanderer_heading(entity: Node3D) -> Vector3:
+	return _entities.wanderer_heading(entity) if _entities != null else Vector3.FORWARD
+
+
+func target_of(entity: Node3D) -> Node3D:
+	return _entities.target_of(entity) if _entities != null else null
+
+
+func on_ground(entity: Node3D, reach: float) -> bool:
+	return _entities != null and bool(_entities.on_ground(entity, reach))
+
+
+func hop(entity: Node3D, speed: float) -> bool:
+	return _entities != null and bool(_entities.hop(entity, speed))
+
+
+func soldier_damage(entity: Node3D, amount: float, by: StringName) -> void:
+	if _entities != null:
+		_entities.soldier_damage(entity, amount, by)
 
 
 ## The positions of the [param nodes] within [param radius] of [param node], without itself.
