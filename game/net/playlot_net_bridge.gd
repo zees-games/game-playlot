@@ -148,65 +148,6 @@ func remove_player(session_id: int) -> void:
 	roster_changed.emit(session_id)
 
 
-func server_tick(tick: int) -> void:
-	_tick = tick
-	_game_ticked_for = -1
-	weapon_net.watch(game.weapon_layer)
-	# With a player the game ticks inside the net tick, which pulls. Without one it ticks after the snapshot is built.
-	if _behaviours.is_empty():
-		_pull_props()
-	var _t_net := GSFrameCost.now()
-	if net != null:
-		net.server_tick(tick)
-	GSFrameCost.add(&"br.gsnet_tick", _t_net)
-	ensure_game_ticked(tick)
-
-
-func ensure_game_ticked(tick: int) -> void:
-	if _game_ticked_for == tick or game == null:
-		return
-	_game_ticked_for = tick
-
-	# Only what a peer sent: a bot is driven by something else.
-	if _hands != null:
-		_hands.command(_behaviours)
-
-	var _t_g := GSFrameCost.now()
-	game.tick_once(tick)
-	if game.hull_view != null:
-		game.hull_view.record(tick)
-	GSFrameCost.add(&"br.game_tick_once", _t_g)
-
-	# The tools, from the buttons the commands carried. After the movement, because a
-	# gun is aimed from where the player ENDED the tick.
-	var _t_d := GSFrameCost.now()
-	if _hands != null:
-		_hands.run(self, _behaviours, game)
-	GSFrameCost.add(&"br.drive_tools", _t_d)
-
-	# After the game moved them, before the snapshot is built. A prop pulled before the
-	# physics step would replicate where it was last tick, which is the whole family's
-	# "produced correctly and consumed by nothing" one step along: correct data, wrong
-	# instant, and nothing errors.
-	if not _behaviours.is_empty():
-		_pull_props()
-
-	# Every bag the server changed this tick, to its owner, once. After the game ticked,
-	# because a spawn from the bag happens inside it.
-	if inventory_net != null:
-		inventory_net.flush()
-
-
-## Copies every prop, NPC and vehicle into its replicated fields, once a tick.
-# native-twin: GSSimBodyMirror.pull_all
-func _pull_props() -> void:
-	var _t_p := GSFrameCost.now()
-	if PlaylotPropNet.mirror != null:
-		PlaylotPropNet.mirror.pull_all(_prop_nets)
-		PlaylotPropNet.mirror.pull_list(_toy_nets)
-	GSFrameCost.add(&"br.prop_pull", _t_p)
-
-
 ## [param player] pressed the physics gun's trigger.
 func _on_grab_pressed(
 	session_id: int, player: PlaylotPlayer, space: PhysicsDirectSpaceState3D, origin: Vector3,

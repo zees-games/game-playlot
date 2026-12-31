@@ -109,6 +109,7 @@ const ADOPTS: Array[Array] = [
 
 static var _no_extras: Array[Variant] = []
 static var _wire: RefCounted = _make_wire()
+var _seat_scale: Script = GSFpsNetSync
 static var _shared_work: RefCounted = _make_player_work()
 
 ## Both halves of a tick, a peer's command and the step, in gs-sim. The server and the predictor call it directly; the two
@@ -202,47 +203,3 @@ func _net_simulate(tick: int, delta: float) -> void:
 		_work.simulate(self, tick, delta)
 
 
-## A rig that has gone leaves the last values: the counter stops, so nothing fires.
-func pull() -> void:
-	var t := GSFrameCost.now()
-	var wire := _wire
-	if wire != null:
-		wire.pull(self, GSFpsNetSync.timer_scale)
-	GSFrameCost.add(&"pn.pull", t)
-
-
-## The server's answer, adopted wholesale. On the owner it is the rewind half of
-## reconciliation and the predictor replays every unacknowledged command on top.
-##
-## [b]The node is not moved on a predicted entity:[/b] receive_snapshot calls this before the
-## predictor reconciles, and reconcile's first act is to read the node as "what the client is
-## showing". Moving it here makes the measured error the whole replay distance, and the
-## correction rate reads as if every snapshot snapped. A rider is the exception: nothing was
-## predicted, so the server's answer is what the client should be showing; without it the node,
-## and the camera under it, stays where they got in.
-##
-## The owner's own count (owner-only fields) also goes onto the gun this client draws, once that
-## has been quiet for [constant PlaylotZee.SETTLE_SEC], long enough for the server to have heard
-## every shot it fired. Nothing else writes the server's count back: the drawn rig simulates from
-## the same buttons, so the two agree until the server refuses a shot or refills the gun.
-func _net_state_applied(tick: int) -> void:
-	var wire := _wire
-	if wire != null:
-		wire.applied(self, tick, GSFpsNetSync.timer_scale)
-
-
-## Every frame on a remote player. Without this the interpolator's work sits in a
-## property nothing reads and the remote player moves in snapshot-sized steps.
-func _net_interpolated(_tick: int) -> void:
-	var wire := _wire
-	if wire != null:
-		wire.interpolated(self, GSFpsNetSync.timer_scale)
-
-
-## The WEAPON event just (re)built the held world model, maybe after its snapshot. Put the
-## replicated switch/reload/charge/fitted state on it now (not the fire counter): gs-net skips
-## [method _net_state_applied] on unchanged snapshots, so none may come back to do it.
-func held_changed() -> void:
-	var wire := _wire
-	if wire != null:
-		wire.held(self)

@@ -1,4 +1,9 @@
-extends GSGameNetIo
+extends GSSimPlaylotNet
+
+const _io_result := GSResult
+var net: GSNetManager = null
+var link: Node = null
+var rtt_source: Callable = Callable()
 
 
 const Playlot := preload("../playlot.gd")
@@ -308,118 +313,6 @@ func net_id_of_node(node: Node) -> int:
 			return behaviour.identity.net_id
 
 	return 0
-
-
-func client_tick(tick: int, command: GSFpsCommand, aim: bool = false) -> void:
-	if net == null or net.is_server or game == null:
-		return
-
-	_tick = tick
-
-	var packet := PlaylotNetCommand.new()
-	packet.tick = tick
-	packet.delta = net.clock.tick_duration()
-	packet.move = command if command != null else GSFpsCommand.new()
-	packet.aim = aim
-	# The view the hull rewind uses, from this tick's frame: the server and the replay both read it back off the packet.
-	if game.hull_view != null and game.hull_view.live():
-		game.hull_view.fill(packet, tick)
-
-	# Into the local history BEFORE predicting: reconciliation replays it.
-	net.local_inputs().push(packet)
-
-	# The behaviour simulates from last_move, on a fresh tick and on a replayed one
-	# alike — the predictor's replay sets it through _net_apply_input, and this is the
-	# fresh tick's equivalent.
-	var mine: PlaylotPlayerNet = _behaviours.get(local_player_id)
-	if mine != null:
-		mine.last_move = packet.move
-		mine.last_aim = aim
-		mine.last_view_q = packet.view_lag_q
-		mine.last_view_back = packet.view_back
-		mine.last_view_span = packet.view_span
-		mine.last_view_tick = packet.tick
-
-	if link != null:
-		var payload := net.encode_ack()
-		var writer := GSNetWriter.new()
-		GSNetInput.write_batch(writer, _input_copies(packet))
-		payload.append_array(writer.to_bytes())
-		link.send_input(payload)
-
-	# The client game ticks once: predicted players simulate through their behaviours,
-	# and every timer — including remote players' — is fed afterwards. Props are not
-	# simulated here at all; they are drawn from snapshots.
-	if inventory_net != null:
-		inventory_net.poll()
-
-	if _client_ticked_for != tick:
-		_client_ticked_for = tick
-		# Through the predictor, which remembers each tick: a snapshot can only skip its replay when the
-		# tick it describes was remembered.
-		net.predict_tick(tick, packet)
-		game.tick_timers_only(tick)
-
-
-## [param packet] and the commands before it from the local replay history, oldest first,
-## for one input packet. See [constant INPUT_COPIES].
-func _input_copies(packet: GSNetInput) -> Array:
-	var batch: Array = Array(net.local_inputs().recent(INPUT_COPIES, packet.tick - 1))
-	batch = batch.slice(maxi(0, batch.size() - (INPUT_COPIES - 1)))
-	batch.append(packet)
-	return batch
-
-
-func receive_input(peer_id: int, payload: PackedByteArray) -> GSResult:
-	if net == null or not net.is_server:
-		return GSResult.fail(GSError.CODE_FORBIDDEN, "Only the server takes input.")
-	if not _player_of_peer.has(peer_id):
-		return GSResult.fail(GSError.CODE_FORBIDDEN, "That peer has no player.")
-	if payload.size() <= ACK_BYTES:
-		return GSResult.fail(GSError.CODE_PARSE, "Input packet is too short.")
-
-	net.receive_ack_payload(peer_id, payload.slice(0, ACK_BYTES))
-
-	# A batch: this tick's command and the ones before it (see [constant INPUT_COPIES]).
-	# Copies of ticks already simulated are skipped rather than pushed, or each would count
-	# as a late input; the packet's own tick is always pushed, so a late one still counts.
-	var batch := GSNetInput.read_batch(
-		GSNetReader.new(payload.slice(ACK_BYTES)),
-		func() -> GSNetInput: return PlaylotNetCommand.new()
-	)
-	if batch.is_empty():
-		return GSResult.fail(GSError.CODE_PARSE, "Input packet carries no command.")
-	var buffer := net.input_buffer_for(peer_id)
-	var newest := batch[batch.size() - 1]
-	var pushed := GSResult.success(false)
-	for input in batch:
-		if input != newest and input.tick <= buffer.last_consumed_tick():
-			continue
-		pushed = buffer.push(input)
-	return pushed
-
-
-## A voice frame off [method PlaylotNetLink.send_voice], either direction. Not a
-## [PlaylotEvent]: voice is fifty packets a second and events are reliable, so a talk spurt
-## would queue behind prop spawns. Nor through [GSNetManager]: the packet has its own header in [GSVoicePacket].
-func receive_voice(peer_id: int, payload: PackedByteArray) -> GSResult:
-	if payload.is_empty():
-		return GSResult.fail(GSError.CODE_INVALID, "An empty voice frame.")
-
-	if net != null and net.is_server:
-		if peer_id <= 0 or player_for_peer(peer_id) == 0:
-			# A peer with nobody in the world. Refused rather than relayed: the router
-			# stamps the speaker from this id, so relaying one that belongs to nobody
-			# puts a voice in the game with no name on it.
-			return GSResult.fail(
-				GSError.CODE_FORBIDDEN, "That peer has nobody in the world."
-			)
-
-		voice_requested.emit(peer_id, payload)
-		return GSResult.success(null)
-
-	voice_arrived.emit(payload)
-	return GSResult.success(null)
 
 
 func _join_body(session_id: int) -> PackedByteArray:
