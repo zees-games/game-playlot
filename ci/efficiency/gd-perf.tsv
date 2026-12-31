@@ -78,7 +78,6 @@ game/client/playlot_touch.gd::touch_layout::string_build	1
 game/client/playlot_voice.gd::<members>::untyped_array	1
 game/client/playlot_voice.gd::_send::dynamic_call	1
 game/client/playlot_voice.gd::set_talking::alloc	1
-game/entities/npc_hunter.gd::_chase::alloc	2
 game/entities/npc_hunter.gd::_entity_ready::alloc	1
 game/entities/npc_hunter.gd::describe::untyped_array	1
 game/entities/npc_soldier.gd::_die::alloc	1

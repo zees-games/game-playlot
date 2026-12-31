@@ -83,18 +83,7 @@ game/entities/balloon.gd::_entity_ready::hot_gdscript	4
 game/entities/balloon.gd::_physics_process::hot_gdscript	2
 game/entities/npc_chaser.gd::_entity_ready::hot_gdscript	3
 game/entities/npc_chaser.gd::_entity_tick::hot_gdscript	11
-game/entities/npc_hunter.gd::_chase::hot_gdscript	17
 game/entities/npc_hunter.gd::_entity_ready::hot_gdscript	35
-game/entities/npc_hunter.gd::_entity_tick::hot_gdscript	5
-game/entities/npc_hunter.gd::_has_target::hot_gdscript	1
-game/entities/npc_hunter.gd::_patrol::hot_gdscript	6
-game/entities/npc_hunter.gd::_reacted::hot_gdscript	3
-game/entities/npc_hunter.gd::_refresh_character::hot_gdscript	9
-game/entities/npc_hunter.gd::_search::hot_gdscript	8
-game/entities/npc_hunter.gd::_sees_somebody::hot_gdscript	5
-game/entities/npc_hunter.gd::_target_position::hot_gdscript	2
-game/entities/npc_hunter.gd::_to_target::hot_gdscript	6
-game/entities/npc_hunter.gd::_turn_toward::hot_gdscript	5
 game/entities/npc_soldier.gd::_die::hot_gdscript	10
 game/entities/npc_soldier.gd::_drive_weapon::hot_gdscript	2
 game/entities/npc_soldier.gd::_entity_ready::hot_gdscript	23
@@ -129,7 +118,7 @@ game/entities/playlot_entity.gd::target::hot_gdscript	14
 game/entities/playlot_entity.gd::tune::hot_gdscript	4
 game/entities/playlot_entity.gd::tune_string::hot_gdscript	4
 game/entities/spawn_point.gd::_entity_ready::hot_gdscript	3
-game/entities/spawn_point.gd::_entity_tick::hot_gdscript	9
+game/entities/spawn_point.gd::_entity_tick::hot_gdscript	2
 game/entities/spawn_point.gd::spawn_one::hot_gdscript	7
 game/entities/waypoint.gd::_entity_ready::hot_gdscript	4
 game/entities/waypoint.gd::link::hot_gdscript	5
@@ -992,7 +981,6 @@ game/playlot_native_tick.gd::drive::hot_gdscript	1
 game/playlot_native_tick.gd::hold_rope::hot_gdscript	2
 game/playlot_native_tick.gd::look_at::hot_gdscript	2
 game/playlot_native_tick.gd::near_bodies::hot_gdscript	3
-game/playlot_native_tick.gd::near_nodes::hot_gdscript	3
 game/playlot_native_tick.gd::note_movers::hot_gdscript	17
 game/playlot_native_tick.gd::sense::hot_gdscript	10
 game/playlot_native_tick.gd::walk_into::hot_gdscript	2

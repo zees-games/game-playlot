@@ -119,13 +119,6 @@ func soldier_damage(entity: Node3D, amount: float, by: StringName) -> void:
 		_entities.soldier_damage(entity, amount, by)
 
 
-## The positions of the [param nodes] within [param radius] of [param node], without itself.
-func near_nodes(nodes: Array[PlaylotEntity], node: Node3D, radius: float) -> PackedVector3Array:
-	if _native == null:
-		return PackedVector3Array()
-	return _native.near_nodes(nodes, node, radius)
-
-
 ## Every constraint, once when it is made; see [code]GSSimPlaylot.keep_constraint[/code].
 # native-twin: GSSimPlaylot.keep_constraint
 func keep_constraint(id: int, a: RigidBody3D, b: RigidBody3D, a_local: Vector3, b_local: Vector3, length: float, rope: bool) -> void:

@@ -43,21 +43,9 @@ func configure_point(p_kind: StringName, p_weapon: StringName, p_interval: float
 	_next_at = age + 1.0
 
 
-func _entity_tick(_delta: float) -> void:
-	if age < _next_at or game == null or instance == null:
-		return
-
-	_next_at = age + interval
-
-	_made = _made.filter(func(n: Variant) -> bool: return is_instance_valid(n) and (n as Node).is_inside_tree())
-
-	if _made.size() >= limit:
-		return
-
-	var made := spawn_one()
-
-	if made != null:
-		_made.append(made)
+func _entity_tick(delta: float) -> void:
+	if game != null:
+		game.tick_native().brain_tick(self, delta)
 
 
 ## Makes one NPC now, above this point. Null when the spawner refuses (a limit, a budget).
