@@ -26,90 +26,6 @@ func _attach_inventory() -> void:
 			inventory_refused.emit(reason))
 
 
-## Re-dresses a player whose avatar changed after they joined, and tells everybody.
-func refresh_skins(session_id: int) -> void:
-	if net == null or not net.is_server or not skin_fn.is_valid():
-		return
-	var player: PlaylotPlayer = game.players.get(_player_key(session_id))
-	var dressed: Variant = skin_fn.call(session_id)
-	if player == null or not (dressed is PackedInt32Array) or (dressed as PackedInt32Array) == player.skins:
-		return
-	player.set_skins(dressed)
-	_broadcast(PlaylotEvents.Kind.JOIN, _join_body(session_id))
-
-
-func add_player(
-	peer_id: int, session_id: int, display_name: String, record_key: StringName = &""
-) -> GSResult:
-	if net == null or not net.is_server:
-		return GSResult.fail(GSError.CODE_FORBIDDEN, "Only the server adds players.")
-
-	var id := _player_key(session_id)
-
-	if peer_id > 0:
-		_player_of_peer[peer_id] = session_id
-		_peer_of_player[session_id] = peer_id
-
-	# add_player emits player_added, which _on_player_added answers by building the
-	# entity and announcing the JOIN. The peer mapping is set FIRST so that handler
-	# can find the peer this player belongs to.
-	var player := game.add_player(id, display_name, record_key)
-
-	if player == null:
-		_player_of_peer.erase(peer_id)
-		_peer_of_player.erase(session_id)
-		return GSResult.fail(GSError.CODE_STATE, "The game refused the player.")
-
-	if _ready_unseated.has(peer_id):
-		_ready_unseated.erase(peer_id)
-		_admit(peer_id)
-
-	return GSResult.success(player)
-
-
-## A player the game made itself (a bot, a test) gets an entity like one a peer asked for. Its peer
-## id is zero, which is not the broadcast address by accident: [method _tell] refuses zero, because
-## `net.send(msg, 0)` IS a broadcast and once sent every player's private message to everybody.
-func _on_player_added(id: StringName) -> void:
-	if net == null or not net.is_server:
-		return
-
-	var session_id := session_of(id)
-
-	if _behaviours.has(session_id):
-		return
-
-	var player: PlaylotPlayer = game.players.get(id)
-	if player == null:
-		return
-
-	# Dressed before the JOIN that describes them goes out, so nobody sees the stock look
-	# first and the member's own a moment later.
-	if skin_fn.is_valid():
-		var dressed: Variant = skin_fn.call(session_id)
-		if dressed is PackedInt32Array:
-			player.set_skins(dressed)
-
-	var identity := _build_entity(player, peer_for_player(session_id))
-	var registered := net.registry.register(identity, 0, net.clock.tick, net.config)
-
-	if not registered.ok:
-		GSLog.warn(CHANNEL, "could not replicate a player", {"error": str(registered.error)})
-		return
-
-	_broadcast(PlaylotEvents.Kind.JOIN, _join_body(session_id))
-	roster_changed.emit(session_id)
-
-
-func _on_player_removed(id: StringName) -> void:
-	var session_id := session_of(id)
-	if _behaviours.has(session_id):
-		# The game removed it itself; the entity and the LEAVE are still ours.
-		_release_entity(session_id)
-		_broadcast(PlaylotEvents.Kind.LEAVE, PlaylotEvents.write_player(session_id))
-		roster_changed.emit(session_id)
-
-
 ## Replicates everything [param spawner] spawns, as props are: a PROP event says what it is and a
 ## [PlaylotPropNet] moves it. Called by the module once the waves exist. Through the prop path,
 ## not a second one; the definition is found in [member npc_catalogue] when the prop catalogue lacks it.
@@ -154,14 +70,6 @@ func ask_addon_item(key: String, at: Vector3) -> void:
 ## A player's saved builds, to that player. Server side.
 func send_builds(peer_id: int, list: Array) -> void:
 	_tell(peer_id, PlaylotEvents.Kind.BUILDS, PlaylotEvents.write_builds(list))
-
-
-## A line on one player's HUD. Server side.
-func _drop_toy(session_id: int) -> void:
-	var toy: PlaylotWeapon = _toy_of.get(session_id)
-	if toy != null:
-		toy.holster()
-	_toy_of.erase(session_id)
 
 
 ## The replicated multi-tool state follows `_tool_of`: a mode of the tool is its index, a zee gun is none.

@@ -95,55 +95,6 @@ func attach(p_game: Playlot, p_net: GSNetManager, link_parent: Node) -> GSResult
 	return GSResult.success(true)
 
 
-func remove_peer(peer_id: int) -> void:
-	_ready_unseated.erase(peer_id)
-
-	if _player_of_peer.has(peer_id):
-		remove_player(int(_player_of_peer[peer_id]))
-
-
-## Removes a player whether or not a peer is behind it — a bot has none.
-func remove_player(session_id: int) -> void:
-	if not _behaviours.has(session_id):
-		return
-
-	var peer_id := peer_for_player(session_id)
-	var was_ready := _ready_peers.has(peer_id)
-	_player_of_peer.erase(peer_id)
-	_peer_of_player.erase(session_id)
-	_ready_peers.erase(peer_id)
-	_tool_of.erase(session_id)
-	held_props.erase(session_id)
-	_prev_buttons.erase(session_id)
-	_drop_toy(session_id)
-	_armed_of.erase(session_id)
-	_multi_pick_of.erase(session_id)
-
-	# Released before the game is told, so _on_player_removed finds nothing and this stays the one
-	# place a leaving player is announced.
-	_release_entity(session_id)
-
-	if inventory_net != null:
-		inventory_net.release(peer_id, session_id)
-
-	game.remove_player(_player_key(session_id))
-
-	if net != null and peer_id > 0:
-		# By whether gs-net has the peer, not `was_ready`: a real disconnect is already off the
-		# ready set, and keying on it leaked every disconnected peer's buffers for the server's life.
-		if net.peers().has(peer_id):
-			net.remove_peer(peer_id)
-		if net.interest != null:
-			net.interest.forget_peer(peer_id)
-
-	_broadcast(PlaylotEvents.Kind.LEAVE, PlaylotEvents.write_player(session_id))
-	# Off the ready set by now, so the broadcast skipped them; a still-connected one is told, a
-	# closed socket is not sent to (rpc_id would log an unknown peer).
-	if was_ready and link != null and link.can_reach(peer_id):
-		_tell(peer_id, PlaylotEvents.Kind.LEAVE, PlaylotEvents.write_player(session_id))
-	roster_changed.emit(session_id)
-
-
 ## [param player] pressed the physics gun's trigger.
 func _on_grab_pressed(
 	session_id: int, player: PlaylotPlayer, space: PhysicsDirectSpaceState3D, origin: Vector3,

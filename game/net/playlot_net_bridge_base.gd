@@ -205,19 +205,6 @@ static func session_of(id: Variant) -> int:
 	return String(id).trim_prefix("u").to_int()
 
 
-## The net behaviour of a session's player, or null.
-func behaviour_for(session_id: int) -> PlaylotPlayerNet:
-	return _behaviours.get(session_id)
-
-
-func peer_for_player(session_id: int) -> int:
-	return int(_peer_of_player.get(session_id, 0))
-
-
-func player_for_peer(peer_id: int) -> int:
-	return int(_player_of_peer.get(peer_id, 0))
-
-
 ## What a session wears, as [face, top, legs] kit skins (see `playlot_avatars.gd`), or an
 ## empty array for the stock look. Set by the module from gs-platform; asked as a player is
 ## added, before their JOIN.

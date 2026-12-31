@@ -181,27 +181,6 @@ func _toy_result(session_id: int, id: StringName, toy: PlaylotWeapon, res: GSRes
 			PlaylotEvents.write_notice(session_id, paid.error.message))
 
 
-## Everybody who has said they can receive. Server side. The set chat and voice are addressed
-## against, not [method GSServer.sessions]: a session exists from the moment a socket connects,
-## a ready peer has built its scene and can be sent to.
-func ready_peers() -> PackedInt32Array:
-	var out := PackedInt32Array()
-
-	for peer_id in _ready_peers.keys():
-		out.append(int(peer_id))
-
-	return out
-
-
-func peer_is_ready(peer_id: int) -> bool:
-	return _ready_peers.has(peer_id)
-
-
-## Takes a peer off the broadcast set without touching anything else. Server side.
-func mark_not_ready(peer_id: int) -> void:
-	_ready_peers.erase(peer_id)
-
-
 ## The ordered style table, for a test that has to check how it was BUILT rather than
 ## what it contains — see the note in `attach`.
 func style_table() -> Array[StringName]:

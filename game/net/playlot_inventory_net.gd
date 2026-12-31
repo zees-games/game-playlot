@@ -171,47 +171,8 @@ func bind_client(p_inventory: PlaylotInventory) -> void:
 # --- Server ----------------------------------------------------------------
 
 ## The key the bag of [param session_id] is held under.
-func bag_key(session_id: int) -> StringName:
-	if bag_key_fn.is_valid():
-		var key := str(bag_key_fn.call(session_id))
-		if key != "":
-			return StringName(key)
-	return _session_key(session_id)
-
-
 static func _session_key(session_id: int) -> StringName:
 	return StringName("u%d" % session_id)
-
-
-## A peer is ready: it gets its whole bag, and nothing before that.
-##
-## [b]At admission and not at join.[/b] Anything sent to a peer before it has said it can
-## receive lands on a scene that does not exist yet and is lost — the rule every other
-## message in this bridge follows.
-func admit(peer_id: int, session_id: int) -> void:
-	if not is_server or inventory == null or peer_id <= 0:
-		return
-	var key := bag_key(session_id)
-	_peer_of_bag[key] = peer_id
-	_bag_of_peer[peer_id] = key
-	_last_seq[peer_id] = 0
-	_send_doc(peer_id, key, 0)
-	_dirty.erase(key)
-
-
-## A player left. Their bag is kept if it belongs to somebody the server can recognise
-## again, and dropped with the session if not.
-func release(peer_id: int, session_id: int) -> void:
-	if not is_server or inventory == null:
-		return
-	var key: StringName = _bag_of_peer.get(peer_id, bag_key(session_id))
-	if int(_peer_of_bag.get(key, -1)) == peer_id:
-		_peer_of_bag.erase(key)
-	_bag_of_peer.erase(peer_id)
-	_last_seq.erase(peer_id)
-	_dirty.erase(key)
-	if key == _session_key(session_id):
-		inventory.forget(key)
 
 
 func _server_op(peer_id: int, session_id: int, key: StringName, seq: int, op_dict: Dictionary) -> void:
