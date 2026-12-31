@@ -736,8 +736,7 @@ func key_for(action: StringName) -> String:
 	return str(PlaylotBindings.make().row_for_action(action).get("default", action))
 
 
-## Puts a refusal on the HUD, and says nothing about a success. An empty message is a refusal
-## already told through `GSPropSpawner.refused`; printing it again would show the line twice.
+## Custom splash hooks use these tables.
 var _wet: Dictionary[int, bool] = {}
 ## Last frame's [member _wet], cleared and refilled as the next one (no dictionary per frame).
 var _wet_next: Dictionary[int, bool] = {}

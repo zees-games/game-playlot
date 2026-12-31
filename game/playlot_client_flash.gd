@@ -17,11 +17,7 @@ func _flash_audio_ref() -> GSNodeRef:
 	return GSNodeRef.of_path(presentation.audio.get_path())
 
 
-## The light on the eye follows the server's state (but not for 0.4 s after our own switch, which is shown at once); everybody else's beam, and ours when the camera is not our eye, comes from the crowd.
-func _present_flashlights() -> void:
-	if camera == null or not camera.is_inside_tree() or player == null or playlot == null:
-		return
-
+func _make_flashlights() -> void:
 	var cfg := playlot.flashlight_conf()
 
 	if flash == null or not is_instance_valid(flash):
@@ -40,11 +36,6 @@ func _present_flashlights() -> void:
 		flash_crowd.config = cfg
 		flash_crowd.audio = _flash_audio_ref()
 		add_child(flash_crowd)
-
-	var own_eye := view_id() == &"fp"
-	var allowed: bool = _eye_light != null and _eye_light.step(flash, flash_crowd, player, playlot.players, camera, own_eye, playlot.flashlight_map_id(), _flash_msec)
-	if _eye_beams != null:
-		_eye_beams.place_moved(playlot.players, player if own_eye else null, allowed, flash_crowd)
 
 
 ## The flashlight key: shown at once, asked of the server.
