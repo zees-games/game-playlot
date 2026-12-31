@@ -70,9 +70,6 @@ func predict_launches(outcome: GSWeaponOutcome, owner_body: Node = null) -> int:
 
 	var rid := (owner_body as CollisionObject3D).get_rid() if owner_body is CollisionObject3D else RID()
 
-	for spawn: GSWeaponSpawn in outcome.spawns:
-		var _f: Variant = game.projectiles.predict(spawn, _player_key(local_player_id), rid)
-
-	return outcome.spawns.size()
+	return game.projectiles.predict_all(outcome.spawns, _player_key(local_player_id), rid)
 
 
