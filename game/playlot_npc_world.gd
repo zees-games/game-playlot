@@ -14,11 +14,8 @@ const PlaylotEntity := preload("entities/playlot_entity.gd")
 
 var game: Node = null
 
+## Seconds the world has run. The native tick (`GSSimPlaylotGame`) adds to it.
 var _now: float = 0.0
-
-
-func advance(delta: float) -> void:
-	_now += delta
 
 
 func now() -> float:

@@ -38,16 +38,3 @@ func watch_npc_spawner(spawner: GSNpcSpawner, catalogue: GSNpcCatalogue) -> void
 	# Before `removed`, while the body is there: how it falls, sent with the PROP_GONE.
 	spawner.died.connect(func(npc: GSNpcInstance, by: StringName) -> void:
 		var _fall := game.decide_npc_death(npc.node as Node3D, by, npc.def.max_health if npc.def != null else 0.0))
-
-
-## The local thrower's own launches, flown now; [method _apply_projectile] adopts them when
-## the server's launch arrives. Returns how many.
-func predict_launches(outcome: GSWeaponOutcome, owner_body: Node = null) -> int:
-	if game.projectiles == null or game.projectiles.authority or outcome == null:
-		return 0
-
-	var rid := (owner_body as CollisionObject3D).get_rid() if owner_body is CollisionObject3D else RID()
-
-	return game.projectiles.predict_all(outcome.spawns, _player_key(local_player_id), rid)
-
-

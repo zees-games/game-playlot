@@ -543,9 +543,7 @@ func _build_waves_stage() -> GSResult:
 	waves.spawner.died.connect(func(_npc: GSNpcInstance, by: StringName) -> void:
 		shop.on_wave_kill(by))
 
-	waves.health_fn = func(id: StringName) -> float:
-		var health := arena.health_of(id)
-		return health.fraction() if health != null else 1.0
+	waves.health_fn = arena.health_fraction
 
 	return GSResult.success(null)
 

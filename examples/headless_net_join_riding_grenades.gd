@@ -632,7 +632,7 @@ func _test_own_grenade_predicted() -> void:
 	var on_blast := func(_serial: int, at: Vector3, _radius: float) -> void: blasts.append(at)
 	_client_game.projectiles.detonated.connect(on_blast)
 
-	var _n := _client_bridge.predict_launches(make.call())
+	var _n := _client_game.projectiles.predict_all(make.call().spawns, mine, RID())
 	_check(_client_game.projectiles.live_count() == 1, "the client flies it the moment it is thrown",
 		"%d live before any round trip" % _client_game.projectiles.live_count())
 
@@ -651,7 +651,7 @@ func _test_own_grenade_predicted() -> void:
 		"the server's blast ends it once", "%d blasts, %d live" % [blasts.size(), _client_game.projectiles.live_count()])
 
 	# A throw the server never confirms is taken back.
-	var _m := _client_bridge.predict_launches(make.call())
+	var _m := _client_game.projectiles.predict_all(make.call().spawns, mine, RID())
 	await _steps(_server_game.tick_rate * 3)
 	_check(_client_game.projectiles.live_count() == 0, "a refused throw is taken back after a while")
 	_done()

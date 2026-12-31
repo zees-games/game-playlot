@@ -170,11 +170,6 @@ func bind_client(p_inventory: PlaylotInventory) -> void:
 
 # --- Server ----------------------------------------------------------------
 
-## The key the bag of [param session_id] is held under.
-static func _session_key(session_id: int) -> StringName:
-	return StringName("u%d" % session_id)
-
-
 ## The server said who this client is. A HELLO is a new admission, so it is a new bag:
 ## anything from before it — a previous connection's ops, a previous connection's bag — is
 ## void, and the server has just reset its sequence for this peer to zero.

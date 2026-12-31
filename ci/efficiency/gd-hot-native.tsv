@@ -230,7 +230,6 @@ game/net/playlot_inventory_net.gd::_replay::hot_gdscript	6
 game/net/playlot_inventory_net.gd::_rewind::hot_gdscript	3
 game/net/playlot_inventory_net.gd::_send_doc::hot_gdscript	8
 game/net/playlot_inventory_net.gd::_server_op::hot_gdscript	16
-game/net/playlot_inventory_net.gd::_session_key::hot_gdscript	1
 game/net/playlot_inventory_net.gd::admit::hot_gdscript	8
 game/net/playlot_inventory_net.gd::ask_buy::hot_gdscript	2
 game/net/playlot_inventory_net.gd::bag_key::hot_gdscript	5
@@ -269,9 +268,7 @@ game/net/playlot_net_bridge_ask.gd::style_table::hot_gdscript	1
 game/net/playlot_net_bridge_ask.gd::vote::hot_gdscript	3
 game/net/playlot_net_bridge_base.gd::_apply_toys::hot_gdscript	11
 game/net/playlot_net_bridge_base.gd::_ask::hot_gdscript	2
-game/net/playlot_net_bridge_base.gd::_behaviour_for::hot_gdscript	7
 game/net/playlot_net_bridge_base.gd::_charge::hot_gdscript	3
-game/net/playlot_net_bridge_base.gd::_death_of::hot_gdscript	4
 game/net/playlot_net_bridge_base.gd::_input_copies::hot_gdscript	4
 game/net/playlot_net_bridge_base.gd::_join_body::hot_gdscript	11
 game/net/playlot_net_bridge_base.gd::_may_charge::hot_gdscript	3
@@ -339,7 +336,6 @@ game/net/playlot_net_bridge_mid.gd::_tell_selection::hot_gdscript	5
 game/net/playlot_net_bridge_mid.gd::_tell_world_props::hot_gdscript	19
 game/net/playlot_net_bridge_mid.gd::ask_addon_item::hot_gdscript	3
 game/net/playlot_net_bridge_mid.gd::ask_load_build::hot_gdscript	3
-game/net/playlot_net_bridge_mid.gd::predict_launches::hot_gdscript	6
 game/net/playlot_net_bridge_mid.gd::refresh_skins::hot_gdscript	8
 game/net/playlot_net_bridge_mid.gd::send_builds::hot_gdscript	1
 game/net/playlot_net_bridge_mid.gd::tell_notice::hot_gdscript	2
@@ -562,8 +558,6 @@ game/playlot_client_flash.gd::_toggle_flashlight::hot_gdscript	2
 game/playlot_client_fx.gd::_aim_may::hot_gdscript	1
 game/playlot_client_fx.gd::_aim_sent::hot_gdscript	2
 game/playlot_client_fx.gd::_look_position::hot_gdscript	6
-game/playlot_client_fx.gd::_rebuild_wet_boxes::hot_gdscript	7
-game/playlot_client_fx.gd::_splash_check::hot_gdscript	16
 game/playlot_client_held_view.gd::_arm_toy_view::hot_gdscript	25
 game/playlot_client_held_view.gd::_arm_zee::hot_gdscript	27
 game/playlot_client_held_view.gd::_disarm_zee::hot_gdscript	19
@@ -684,7 +678,6 @@ game/playlot_constraints.gd::touches::hot_gdscript	1
 game/playlot_constraints.gd::weld::hot_gdscript	22
 game/playlot_downs.gd::_entity_of::hot_gdscript	1
 game/playlot_downs.gd::_player_of::hot_gdscript	1
-game/playlot_downs.gd::_position_of::hot_gdscript	4
 game/playlot_downs.gd::_rules::hot_gdscript	11
 game/playlot_downs.gd::begin_revive::hot_gdscript	11
 game/playlot_downs.gd::cancel_revive::hot_gdscript	2
@@ -975,9 +968,7 @@ game/playlot_native_tick.gd::note_movers::hot_gdscript	17
 game/playlot_native_tick.gd::sense::hot_gdscript	10
 game/playlot_native_tick.gd::walk_into::hot_gdscript	2
 game/playlot_noclip.gd::_sync_noclip_permits::hot_gdscript	7
-game/playlot_noclip.gd::may_noclip::hot_gdscript	6
 game/playlot_npc_world.gd::_armed_list::hot_gdscript	4
-game/playlot_npc_world.gd::advance::hot_gdscript	1
 game/playlot_npc_world.gd::candidate_position::hot_gdscript	1
 game/playlot_npc_world.gd::now::hot_gdscript	1
 game/playlot_npc_world.gd::npcs_near::hot_gdscript	10

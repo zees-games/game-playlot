@@ -172,13 +172,6 @@ func stand_up(player_id: StringName, reset_incaps: bool = false) -> void:
 		effects.stand_up(_entity_of(player_id), reset_incaps)
 
 
-func _position_of(entity: int) -> Vector3:
-	var player: PlaylotPlayer = game.players.get(_player_of(entity), null)
-	if player == null or player.controller == null:
-		return Vector3(1e9, 1e9, 1e9)
-	return player.controller.state.position
-
-
 func _on_damaged(entity: int, amount: float, _type: StringName, _source: int) -> void:
 	if arena == null:
 		return

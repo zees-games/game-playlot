@@ -1,6 +1,5 @@
 extends "playlot_client_flash.gd"
 
-const _PropNet := preload("net/playlot_prop_net.gd")
 var _splash_native := GSSimPlaylot.new()
 var _wet_source: Variant = null
 var _wet_size := 0
@@ -209,59 +208,3 @@ func _look_position(row: Dictionary) -> Variant:
 		if who != player and who.display_name == row["name"]:
 			return who.global_position + Vector3.UP * 1.5
 	return null
-
-
-## Custom splash hooks keep their own liquid grid and body checks.
-func _custom_splashes() -> void:
-	if _wet_index == null or not _wet_index.is_for(playlot.liquids):
-		_rebuild_wet_boxes()
-	var now := _wet_next
-	now.clear()
-	for id: Variant in playlot.players:
-		_splash_check(playlot.players[id] as Node3D, now)
-	for prop: GSPropInstance in playlot.props.live_props():
-		_splash_check(prop.node as Node3D, now)
-	if bridge != null:
-		var nets := bridge._prop_nets
-		for key: Variant in nets:
-			var net := nets[key] as _PropNet
-			if net != null and is_instance_valid(net.prop):
-				_splash_check(net.prop, now)
-	_wet_next = _wet
-	_wet = now
-
-
-## Whether [param body] is in a liquid now, into [param now]; a splash where it was dry last frame.
-func _splash_check(body: Node3D, now: Dictionary[int, bool]) -> void:
-	if body == null or not is_instance_valid(body) or not body.is_inside_tree():
-		return
-	var key := body.get_instance_id()
-	# A sleeping body the physics moves (not a frozen mirror placed by the net) has not moved since it was last asked: its answer stands.
-	var rigid := body as RigidBody3D
-	if rigid != null and rigid.sleeping and not rigid.freeze and _wet.has(key):
-		now[key] = _wet[key]
-		return
-	var at := body.global_position
-	var surface := NAN
-	# Half a metre over the surface counts (boxes are grown once in _rebuild_wet_boxes): a crate floats with its centre above the
-	# water, and asked of the box itself it never went in, so nothing ever splashed. Only the boxes near it on the grid are asked,
-	# in list order, so the first box found is the one the whole walk found.
-	for i: int in _wet_index.candidates(at):
-		if _wet_boxes[i].has_point(at):
-			surface = _wet_tops[i]
-			break
-	now[key] = not is_nan(surface)
-	if not is_nan(surface) and _wet.has(key) and not bool(_wet[key]):
-		presentation.on_splash(Vector3(at.x, surface, at.z))
-
-
-## The liquids' boxes grown half a metre upward for the splash test, and their surface heights, so the per-body check builds nothing.
-func _rebuild_wet_boxes() -> void:
-	_wet_boxes.clear()
-	_wet_tops.clear()
-	for liquid: Dictionary in playlot.liquids:
-		var box: AABB = liquid["box"]
-		_wet_boxes.append(AABB(box.position, box.size + Vector3(0.0, 0.5, 0.0)))
-		_wet_tops.append(box.end.y)
-	# The grid's margin covers the half metre the boxes were grown (upward only, so it does not widen them on the grid).
-	_wet_index = GSLiquidIndex.new(playlot.liquids, 0.5)

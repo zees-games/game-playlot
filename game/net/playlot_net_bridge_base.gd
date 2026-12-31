@@ -211,28 +211,6 @@ static func session_of(id: Variant) -> int:
 var skin_fn: Callable = Callable()
 
 
-## The fall [method Playlot.decide_npc_death] left on a killed body, or null.
-static func _death_of(node: Object, reason: StringName) -> GSPlayerDeath:
-	if reason != GSNpcSpawner.REASON_KILLED or node == null or not is_instance_valid(node):
-		return null
-	var death: Variant = node.get_meta(&"pg_death") if node.has_meta(&"pg_death") else null
-	return death as GSPlayerDeath
-
-
-## Which replicated behaviour a definition wants. One table, read by both ends.
-static func _behaviour_for(def: GSPropDef) -> PlaylotPropNet:
-	# A wave NPC has no prop definition at all; it is a body to move, like any prop.
-	if def == null:
-		return PlaylotPropNet.new()
-	if PlaylotSpawnables.kind_of(def) == PlaylotSpawnables.Kind.VEHICLE:
-		return PlaylotVehicleNet.new()
-	# An armed NPC replicates its weapon too: which one, and the fire counter a watcher's
-	# world model kicks on. Same catalogue reading on both ends, so both pick this.
-	if bool(def.meta.get("armed", false)):
-		return PlaylotNpcNet.new()
-	return PlaylotPropNet.new()
-
-
 ## Client: every player holding something, as `[{player, prop}]` with this client's own
 ## nodes (the player's mirror and the prop's), skipping any it has not built yet.
 func holders() -> Array:

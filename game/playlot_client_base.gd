@@ -689,17 +689,6 @@ func key_for(action: StringName) -> String:
 	return str(PlaylotBindings.make().row_for_action(action).get("default", action))
 
 
-## Custom splash hooks use these tables.
-var _wet: Dictionary[int, bool] = {}
-## Last frame's [member _wet], cleared and refilled as the next one (no dictionary per frame).
-var _wet_next: Dictionary[int, bool] = {}
-## The map liquids' splash boxes (grown half a metre) and surface heights, rebuilt when the liquids array changes.
-var _wet_boxes: Array[AABB] = []
-var _wet_tops: PackedFloat32Array = PackedFloat32Array()
-## [member _wet_boxes] on a grid, so a body asks only the boxes near it (a converted map can carry thousands).
-var _wet_index: GSLiquidIndex = null
-
-
 ## What B says outside the arena (the server's `closed_fn` says the same).
 const LOADOUT_ARENA_ONLY := "Loadouts are in the arena."
 

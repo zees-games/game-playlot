@@ -194,8 +194,6 @@ game/net/playlot_inventory_net.gd::_send_doc::alloc	1
 game/net/playlot_inventory_net.gd::_send_doc::dynamic_call	1
 game/net/playlot_inventory_net.gd::_server_op::alloc	1
 game/net/playlot_inventory_net.gd::_server_op::untyped_array	1
-game/net/playlot_inventory_net.gd::_session_key::alloc	1
-game/net/playlot_inventory_net.gd::_session_key::string_build	1
 game/net/playlot_inventory_net.gd::ask_buy::dynamic_call	1
 game/net/playlot_inventory_net.gd::bag_key::alloc	1
 game/net/playlot_inventory_net.gd::bag_key::dynamic_call	1
@@ -233,7 +231,6 @@ game/net/playlot_net_bridge_ask.gd::send_chat::untyped_array	1
 game/net/playlot_net_bridge_ask.gd::style_table::alloc	1
 game/net/playlot_net_bridge_base.gd::<members>::untyped_array	15
 game/net/playlot_net_bridge_base.gd::_apply_toys::untyped_array	1
-game/net/playlot_net_bridge_base.gd::_behaviour_for::dynamic_call	1
 game/net/playlot_net_bridge_base.gd::_charge::dynamic_call	1
 game/net/playlot_net_bridge_base.gd::_input_copies::alloc	1
 game/net/playlot_net_bridge_base.gd::_input_copies::untyped_array	2
@@ -754,7 +751,6 @@ game/playlot_multitool.gd::pick::string_build	1
 game/playlot_multitool.gd::pick_parts::alloc	2
 game/playlot_multitool.gd::unpack::alloc	1
 game/playlot_multitool.gd::unpack::untyped_array	1
-game/playlot_noclip.gd::may_noclip::dynamic_call	1
 game/playlot_npc_world.gd::candidate_position::dynamic_call	1
 game/playlot_npc_world.gd::npcs_near::alloc	1
 game/playlot_npc_world.gd::npcs_near::dynamic_call	2
