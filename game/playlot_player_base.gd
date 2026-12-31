@@ -526,18 +526,6 @@ func speed() -> float:
 	return controller.state.horizontal_speed()
 
 
-func eye_position() -> Vector3:
-	return controller.motor.eye_position(controller.state)
-
-
-## Where the eye is DRAWN this frame: the last two ticks blended by how far this frame sits
-## between them ([method GSFpsController.render_state]). Aim, reach and every trace still use
-## [method eye_position]; this is the camera's alone.
-##
-## A predicted eye moves once a tick, so on a screen faster than the tick some frames stand still
-## (62 of 593 in `tools/screenshot_net.sh --walk`). Not while riding: the controller is not
-## simulated in a vehicle, so a blend toward its stale previous tick drags the view backwards.
-## A teleport resets the blend itself (`GSFpsController.teleport`).
 static func camera_motion_picks() -> GSFpsViewMotion:
 	var m := GSFpsViewMotion.new()
 	m.landing_dip = 0.06
@@ -579,39 +567,7 @@ func set_camera_motion_scales(landing: float, strafe: float, widen: float) -> vo
 	camera_motion.apply_scales(camera_motion_picks(), landing, strafe, 0.0, widen)
 
 
-## Writes [param camera] for this frame: the interpolated eye, the view's angles, and the
-## motion cues on top, plus [param shake] (metres) and [param punch] (degrees, x pitch y yaw:
-## the recoil's camera half). [param base_fov] is the lens before the widening. The one place
-## the first-person camera is written, so a render tool draws exactly what the client does.
-func present_camera(camera: Camera3D, delta: float, base_fov: float, shake: Vector3 = Vector3.ZERO, punch: Vector2 = Vector2.ZERO, zoom: float = 1.0) -> void:
-	var dip := 0.0
-	var nod := 0.0
-	var lean := 0.0
-	var widen := 0.0
-
-	if camera_motion != null:
-		if riding:
-			camera_motion.snap()
-		else:
-			var drawn := controller.render_state()
-			_kick_landing(drawn)
-			camera_motion.advance(drawn, delta)
-			dip = camera_motion.eye_drop()
-			nod = camera_motion.pitch()
-			lean = camera_motion.roll()
-			widen = camera_motion.fov_added()
-
-	camera.global_position = render_eye_position() + Vector3(0.0, dip, 0.0) + shake
-	camera.global_rotation = Vector3(
-		deg_to_rad(controller.state.pitch + nod + punch.x),
-		deg_to_rad(controller.state.yaw + punch.y),
-		deg_to_rad(lean)
-	)
-	# [param zoom] is a zee gun's aim (1 at the hip), after the widening, as game-fatal-contact's lens.
-	camera.fov = (base_fov + widen) * (clampf(zoom, 0.01, 1.0) if is_finite(zoom) else 1.0)
-
-
-## Holds a landing until the drawn eye reaches the floor ([method _kick_landing]): the signal
+## Holds a landing until the drawn eye reaches the floor (the native `present_camera` plays it): the signal
 ## comes from the tick that lands, and the frames after it still draw part of the fall, so a
 ## kick here would add the dip to the last of the fall (game-fatal-contact measured the jump).
 func _on_landed(impact: float) -> void:
@@ -619,25 +575,6 @@ func _on_landed(impact: float) -> void:
 		return
 	_landing_impact = maxf(_landing_impact, impact)
 	_landing_tick = controller.state.tick
-
-
-func _kick_landing(drawn: GSFpsState) -> void:
-	if _landing_impact <= 0.0:
-		return
-	if drawn.position.y > controller.state.position.y + 0.005 and controller.state.tick <= _landing_tick + 1:
-		return
-	camera_motion.note_landing(_landing_impact)
-	_landing_impact = 0.0
-
-
-func render_eye_position() -> Vector3:
-	if riding or controller == null or controller.motor == null:
-		return eye_position()
-	return controller.motor.eye_position(controller.render_state())
-
-
-func aim_direction() -> Vector3:
-	return GSFpsMotor.aim_for(controller.state.yaw, controller.state.pitch)
 
 
 ## Set by [method teleport], read once by [method take_teleported].
