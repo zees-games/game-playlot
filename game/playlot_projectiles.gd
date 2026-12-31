@@ -1,4 +1,4 @@
-extends Node3D
+extends GSSimPlaylotProjectiles
 
 const PlaylotPlayer := preload("playlot_player.gd")
 const PlaylotGrenades := preload("playlot_grenades.gd")
@@ -306,58 +306,6 @@ func clear() -> void:
 
 ## One tick: fly, bounce, stick, detonate what is due, and announce the danger. gs-sim flies them all and names the
 ## rows with more to do.
-func tick(delta: float) -> void:
-	if _native == null:
-		return
-	var rate := maxi(roundi(1.0 / delta), 1)
-	_expire_predicted(rate)
-
-	if not _live.is_empty():
-		var space := get_world_3d().direct_space_state if is_inside_tree() else null
-		_rules_now.resize(6)
-		_rules_now[0] = _gravity
-		_rules_now[1] = delta
-		_rules_now[2] = rate
-		_rules_now[3] = THROWER_GRACE_TICKS
-		_rules_now[4] = DANGER_EVERY_TICKS
-		_rules_now[5] = THROWER_GRACE_TICKS * 8
-		var events: PackedInt32Array = _native.fly(_live, space, _rules_now, authority)
-		if not events.is_empty():
-			_on_flight_events(events)
-
-	effects.tick(delta)
-	_age_flashes(delta)
-
-
-## What the flight left to the script: `index * 4` + 0 to detonate, 1 for one lost by a client (the DETONATE went with a
-## connection), 2 to announce the danger.
-func _on_flight_events(events: PackedInt32Array) -> void:
-	_due.clear()
-	for event in events:
-		_due.append(_live[event >> 2])
-
-	for at in events.size():
-		var f := _due[at]
-		match events[at] & 3:
-			0:
-				_detonate(f, f.position)
-				_live.erase(f)
-			1:
-				_undraw(f)
-				_live.erase(f)
-			2:
-				_announce_danger(f)
-
-
-## A prediction the server never confirmed (it refused the throw) goes after two seconds.
-func _expire_predicted(rate: int) -> void:
-	for at: int in _native.stale(_predicted, _live, rate * 2):
-		var p := _predicted[at]
-		_undraw(p)
-		_live.erase(p)
-		_predicted.remove_at(at)
-
-
 ## A client's half of a detonation: the server said serial [param serial] went off at
 ## [param at]. The local copy goes and the flash is drawn where the server put it.
 func detonate_remote(serial: int, at: Vector3, radius: float, fx: int = 0, seconds: float = 0.0) -> void:
@@ -634,15 +582,6 @@ func _flash(at: Vector3, radius: float) -> void:
 	entry.node = flash
 	entry.material = material
 	_flashes.append(entry)
-
-
-func _age_flashes(delta: float) -> void:
-	if _native == null or _flashes.is_empty():
-		return
-	var over: PackedInt32Array = _native.age_flashes(_flashes, delta, FLASH_SECONDS)
-	for at in over:
-		_retire(_flashes[at])
-		_flashes.remove_at(at)
 
 
 func _retire(entry: Flash) -> void:

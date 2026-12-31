@@ -106,144 +106,9 @@ func activate_addon_item(
 	return addons.activate(key, ctx)
 
 
-## The simulation loop: a fixed step accumulated from the frame time, not the frame's own delta, which would make the same play move
-## differently per machine and a run's time depend on frame rate. The budget bound stops a spike spending the next frame on a hundred ticks.
-func _physics_process(delta: float) -> void:
-	if external_tick:
-		return
-
-	var step := 1.0 / float(maxi(tick_rate, 1))
-
-	_accumulator += delta
-
-	var budget := 8
-
-	while _accumulator >= step and budget > 0:
-		_accumulator -= step
-		budget -= 1
-		_tick += 1
-		_simulate_tick(step)
-
-	if _accumulator >= step:
-		GSLog.debug(CHANNEL, "tick budget exhausted; dropping simulation time", {
-			"dropped_s": snappedf(_accumulator, 0.001)
-		})
-		_accumulator = 0.0
-
-
-## One simulated tick for everything, in the order a dedicated server uses: move every player, then time the tick with the
-## position the move produced. Timing first shifts every run by one tick, a different amount at each tickrate.
-func _simulate_tick(step: float) -> void:
-	_advance_flashlights()
-	var _t_props_maps := GSFrameCost.now()
-	props.advance(step)
-	maps.advance(step)
-	GSFrameCost.add(&"tick.props_maps", _t_props_maps)
-
-	# Drivers' intent, then the chassis, before the players move: a rider's own move is skipped.
-	var _t_vehicles := GSFrameCost.now()
-	_tick_native.drive_vehicles(vehicles, players)
-	vehicles.tick(step)
-	GSFrameCost.add(&"tick.vehicles", _t_vehicles)
-
-	# What the entities can see, rebuilt before any of them thinks: a list built at the end of a tick is last tick's positions,
-	# and a chaser steering at them lags its target by one tick.
-	var _t_npc_candidates := GSFrameCost.now()
-	_rebuild_npc_candidates()
-	GSFrameCost.add(&"tick.npc_candidates", _t_npc_candidates)
-
-	var _t_npc_world := GSFrameCost.now()
-	if npc_world != null:
-		npc_world.advance(step)
-	GSFrameCost.add(&"tick.npc_world", _t_npc_world)
-
-	var _t_entities := GSFrameCost.now()
-	_tick_entities(step)
-	GSFrameCost.add(&"tick.entities", _t_entities)
-
-	if authoritative:
-		_sync_noclip_permits()
-
-	var _t_players_simulate := GSFrameCost.now()
-	player_rows.tick(players, _tick, step)
-	GSFrameCost.add(&"tick.players_simulate", _t_players_simulate)
-
-	# The toys after everybody moved: a walk into a ball pushes it, weight tips a see-saw.
-	var _t_toys := GSFrameCost.now()
-	_advance_toys(step)
-	GSFrameCost.add(&"tick.toys", _t_toys)
-
-	# Held players after every holder has moved and aimed, and before the timers.
-	var _t_pickup_weapons := GSFrameCost.now()
-	pickup.tick(players, step)
-	weapon_layer.tick(step)
-	GSFrameCost.add(&"tick.pickup_weapons", _t_pickup_weapons)
-
-	# After everybody has moved, so a grenade is swept against the world as the tick
-	# leaves it, which is also where anybody it could hit now is.
-	var _t_projectiles := GSFrameCost.now()
-	if projectiles != null:
-		projectiles.tick(step)
-	GSFrameCost.add(&"tick.projectiles", _t_projectiles)
-
-	var _t_debris_doors_liquid := GSFrameCost.now()
-	_expire_debris()
-	_swing_doors(step)
-	_liquid_tick(step)
-	_pane_impacts()
-	GSFrameCost.add(&"tick.debris_doors_liquid", _t_debris_doors_liquid)
-
-	# After the moves and before the timers, which is the same ordering rule: a rider's
-	# position for this tick is where the vehicle carried them, not where they were.
-	var _t_riders := GSFrameCost.now()
-	_tick_native.carry_riders(vehicles, players)
-	GSFrameCost.add(&"tick.riders", _t_riders)
-
-	# Locomotion state from the movement just done: fed last tick's position it animates a tick late.
-	var _t_drive_character := GSFrameCost.now()
-	PlaylotPlayers.drive_characters(players, step)
-	GSFrameCost.add(&"tick.drive_character", _t_drive_character)
-
-	# The run timer last, with the positions every move above produced.
-	if run_timer != null:
-		run_timer.call("tick", _tick)
-
-
 ## The library's half of the tick, for the entities.
 func tick_native() -> PlaylotNativeTick:
 	return _tick_native
-
-
-## Entities before players, as the timer runs after them: an NPC moved after the player lags what collided with it by a tick.
-func _tick_entities(step: float) -> void:
-	if npc_senses != null and npc_world != null:
-		_tick_native.sense(npc_senses, entities, npc_candidates_all, npc_world.now(), _tick)
-	_tick_native.tick_entities(entities, step)
-
-
-## One authoritative tick driven from outside, at a tick number the driver chose. The net bridge calls this instead of
-## [method _physics_process] because the tick has to happen between gs-net applying inputs and building the snapshot; a game
-## running its own loop would send state from the wrong instant.
-func tick_once(tick: int) -> void:
-	_tick = tick
-	_simulate_tick(1.0 / float(maxi(tick_rate, 1)))
-
-	if player_stack != null:
-		player_stack.tick(tick)
-
-
-## The client's half of a tick: what it was told is in the air, and the run timer. A client may not simulate props (rigid bodies are not
-## reproducible across machines) or remote players (interpolated); its own player is predicted through [PlaylotPlayerNet].
-## It feeds a run timer the position it can see, so a local run reads a tick earlier than any packet could deliver it.
-func tick_timers_only(tick: int) -> void:
-	_tick = tick
-
-	# What this client was told is in the air. It decides nothing; see PlaylotProjectiles.
-	if projectiles != null:
-		projectiles.tick(1.0 / float(maxi(tick_rate, 1)))
-
-	if run_timer != null:
-		run_timer.call("tick", _tick)
 
 
 ## Puts the whole game on a tick rate decided elsewhere (a server's `sv_tickrate`, reaching a client through HELLO). Every player's
@@ -271,26 +136,9 @@ func set_tick_rate(rate: int) -> bool:
 	return true
 
 
-## What the liquids do, on the authority: buoyancy and drag on loose props (density is the catalogue's `density` when given,
-## else mass over volume), and lava, which burns a player (through [member hazard_hurt], or back to the spawn) and melts a
-## prop [constant MELT_SECONDS] after it touches it. The whole step is gs-sim's.
-func _liquid_tick(step: float) -> void:
-	if not authoritative or liquids.is_empty():
-		return
-	_tick_native.liquid_tick(self, liquids, _surface_of, step, _gravity, MELT_SECONDS)
-
-
 ## The water step's volume of one prop, m3.
 func _volume_of(prop: GSPropInstance) -> float:
 	return _tick_native.volume_of(prop)
-
-
-## The players as perception candidates. See [member npc_candidates]. A player's loudness is its own speed along the ground.
-## The armed NPCs see the players and each other (a soldier on `hostile` and a rebel on `player` are candidates for one another,
-## and the senses skip the perceiver's own faction), so they are in [member npc_candidates_all]; older entities keep
-## [member npc_candidates].
-func _rebuild_npc_candidates() -> void:
-	_tick_native.rebuild_candidates(npc_candidates, npc_candidates_all, players, armed_npcs)
 
 
 func register_waypoint(entity: Node) -> void:
@@ -384,32 +232,6 @@ func npc_entity_id(entity: Node) -> int:
 	return entity.get_instance_id()
 
 
-## Everybody against the toys this tick, after they moved: a walk into a ball pushes it, weight
-## on a see-saw tips it, then the box's own tick (the awake cap, the lost sent home). A person
-## is not a rigid body, so this is how one touches a toy at all. Server side.
-func _advance_toys(step: float) -> void:
-	if toys == null or not authoritative:
-		return
-
-	_tick_native.walk_into(toys, players, PERSON_MASS)
-	toys.advance(step)
-
-
-func _expire_debris() -> void:
-	if _debris_expiry.is_empty() or props == null:
-		return
-
-	_tick_native.expire_debris(_debris_expiry, props, _clock_seconds())
-
-
-## Every door moving toward where it was told, about the hinge on its left edge, written as a
-## transform: frozen, so nothing else moves it. Says `opened` / `closed` on arriving.
-func _swing_doors(step: float) -> void:
-	if _doors.is_empty() or props == null:
-		return
-	_tick_native.swing_doors(_doors, props, io, step / DOOR_SECONDS)
-
-
 ## The player's motor mask under `mp_solidplayers`, and the standing hull the others stop at (a player's body has no shape of its
 ## own): with the rule on, somebody walking into you stops at your shoulder. Through `apply_to`, which goes through `set_collision_mask`
 ## (a style does not undo it) and makes the players' layer one a player may walk out of.
@@ -455,21 +277,6 @@ func flashlight_conf() -> GSFlashlightConfig:
 ## The map id the light rules are asked about.
 func flashlight_map_id() -> String:
 	return String(maps.current.id) if maps != null and maps.current != null else ""
-
-
-## A new map sets everybody's light by its mood (a lit map starts dark). Server side.
-func _advance_flashlights() -> void:
-	if not authoritative:
-		return
-
-	var map_id := flashlight_map_id()
-
-	if map_id != _flashlight_map:
-		_flashlight_map = map_id
-		for p: PlaylotPlayer in players.values():
-			p.flashlight_ready = false
-
-	_tick_native.light_newcomers(players, _flashlight_starts)
 
 
 ## A player who is up switches their light. Refused while downed or watching, and where the config disallows it. Server side.

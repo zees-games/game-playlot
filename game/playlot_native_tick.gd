@@ -7,6 +7,9 @@ const PlaylotPropNet := preload("net/playlot_prop_net.gd")
 ## The game's side of gs-sim's playlot module: `GSSimPlaylot` answers one question a call, `GSSimPlaylotTick` runs a whole
 ## stage of the tick. There is no script twin, so the library is required. A mod's [GSPropPaneImpacts] is still shown every mover.
 
+const Candidate := GSNpcSenses.Candidate
+const VehicleCommand := GSVehicleCommand
+const Cleanup := GSPropSpawner.REASON_CLEANUP
 const NATIVE := &"GSSimPlaylot"
 const TICKS := &"GSSimPlaylotTick"
 const ENTITIES := &"GSSimPlaylotEntities"

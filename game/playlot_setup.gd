@@ -1,4 +1,4 @@
-extends Node3D
+extends GSSimPlaylotGame
 
 const PlaylotAmbience := preload("playlot_ambience.gd")
 const PlaylotUserFiles := preload("playlot_user_files.gd")

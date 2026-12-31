@@ -68,20 +68,6 @@ func _throw_shards(bounds: AABB, material: StringName) -> void:
 		props.limits.spawn_interval = interval
 
 
-## Fast things breaking panes: a prop thrown into one, a player running into one. Read off the velocity at the end of the LAST
-## tick, because the contact has already stopped them, and only its part along the pane's normal: running ALONG a wall is not into it.
-func _pane_impacts() -> void:
-	if not authoritative or not panes_break or panes.is_empty():
-		_pane_hits.forget()
-		return
-	if _pane_hits.any_fast():
-		_tick_native.place_walkers(_pane_hits, players)
-	for i in _pane_hits.sweep(panes):
-		var _broke := hurt_pane(_pane_hits.hit_nodes[i], _pane_hits.hit_damage[i], &"")
-	_pane_hits.begin()
-	_tick_native.note_movers(_pane_hits, props.live_props(), players)
-
-
 ## The workbench's Match page (GSGameWorkbench), for the solo panel with no `map` command.
 func workbench_maps() -> Dictionary:  # perf-lint: allow untyped_array read when the panel opens
 	var ids: Array = []  # perf-lint: allow untyped_array read when the panel opens

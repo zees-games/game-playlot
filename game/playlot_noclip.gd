@@ -13,14 +13,3 @@ func may_noclip(id: StringName) -> bool:
 	if mode == "everyone" or not noclip_policy.is_valid():
 		return true
 	return bool(noclip_policy.call(id))
-
-
-## Grants or revokes each body's noclip permit (a replicated modifier) to match [method may_noclip]; the authority only.
-func _sync_noclip_permits() -> void:
-	for id in players:
-		var body := players[id] as PlaylotPlayer
-		if body == null or body.controller == null:
-			continue
-		var want := may_noclip(id)
-		if GSFpsAdminModifiers.has_noclip_permit(body.controller) != want:
-			GSFpsAdminModifiers.set_noclip_permit(body.controller, want)
