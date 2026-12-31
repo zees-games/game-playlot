@@ -384,7 +384,6 @@ addons/gs_net/gs_net_manager.gd
 addons/gs_net/gs_net_manager_receive.gd
 addons/gs_net/gs_net_manager_send.gd
 addons/gs_net/gs_net_manager_state.gd
-addons/gs_net/gs_net_manager_wire.gd
 addons/gs_net/interest/gs_net_interest_distance.gd
 addons/gs_net/interest/gs_net_interest.gd
 addons/gs_net/interest/gs_net_interest_grid.gd
@@ -405,7 +404,6 @@ addons/gs_net/replication/gs_net_sim_codec.gd
 addons/gs_net/replication/gs_net_spawner.gd
 addons/gs_net/replication/gs_net_var.gd
 addons/gs_net/snapshot/gs_net_interpolator.gd
-addons/gs_net/snapshot/gs_net_interp_track.gd
 addons/gs_net/snapshot/gs_net_snapshot_batch.gd
 addons/gs_net/stats/gs_net_stats.gd
 addons/gs_net/wire/gs_net_message.gd
@@ -425,9 +423,7 @@ addons/gs_npc_ai_director/core/gs_npc_director_difficulty.gd
 addons/gs_npc_ai_director/core/gs_npc_director_flow.gd
 addons/gs_npc_ai_director/core/gs_npc_director_grace.gd
 addons/gs_npc_ai_director/core/gs_npc_director_rules.gd
-addons/gs_npc_ai_director/core/gs_npc_director_skill.gd
 addons/gs_npc_ai_director/core/gs_npc_director_specials.gd
-addons/gs_npc_ai_director/core/gs_npc_director_stress.gd
 addons/gs_npc_ai_director/runtime/gs_npc_director.gd
 addons/gs_npc_ai_director/runtime/gs_npc_director_inputs.gd
 addons/gs_npc/core/gs_npc_catalogue.gd
@@ -510,7 +506,6 @@ addons/gs_player_char/nodes/gs_player_view_arms_mesh.gd
 addons/gs_player_char/nodes/gs_player_view_arms_pole.gd
 addons/gs_player_char/nodes/gs_player_view_arms_state.gd
 addons/gs_player_char/nodes/gs_ragdoll_scan.gd
-addons/gs_player_char/nodes/gs_view_arms_clear.gd
 addons/gs_player_char/nodes/gs_view_arms_material.gd
 addons/gs_player_char/nodes/gs_view_arms_pose_debug.gd
 addons/gs_player_char/nodes/gs_view_hand.gd
@@ -520,7 +515,6 @@ addons/gs_player_class/core/gs_player_class_def.gd
 addons/gs_player_class/core/gs_player_class_rules.gd
 addons/gs_player_class/runtime/gs_player_class_manager.gd
 addons/gs_player_controller/core/gs_player_body_rules.gd
-addons/gs_player_controller/core/gs_player_hull_rewind.gd
 addons/gs_player_controller/core/gs_player_hull_view.gd
 addons/gs_player_controller/core/gs_player_intent.gd
 addons/gs_player_controller/core/gs_player_view_rules.gd
@@ -877,7 +871,6 @@ game/playlot_profile_screen.gd
 game/playlot_profiles.gd
 game/playlot_projectiles.gd
 game/playlot_prop.gd
-game/playlot_rope_view.gd
 game/playlot_services.gd
 game/playlot_setup.gd
 game/playlot_setup_props.gd
