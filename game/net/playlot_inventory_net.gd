@@ -278,17 +278,6 @@ func _on_bag_changed(key: StringName) -> void:
 ## same userid is still a new connection, and ops in flight from the old one replayed onto
 ## the new bag would be applied to somebody else's layout under a sequence the server has
 ## forgotten.
-func on_hello(session_id: int) -> void:
-	if is_server or inventory == null:
-		return
-	var key := _session_key(session_id)
-	for old in inventory.keys():
-		inventory.forget(old)
-	_bag_key = key
-	_in_flight.clear()
-	_seq = 0
-
-
 ## This client's own bag, or null before the server has said whose it is.
 func local_manager() -> GSInvManager:
 	if is_server or inventory == null or _bag_key == &"":

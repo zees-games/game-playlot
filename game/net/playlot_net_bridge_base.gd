@@ -5,6 +5,7 @@ const CHAT_KINDS := GSChatMessage.KIND_NAMES
 const Death := GSPlayerDeath
 const Spawn := GSWeaponSpawn
 const Identity := GSNetIdentity
+const _reader_type := GSNetReader
 var net: GSNetManager = null
 var link: Node = null
 var rtt_source: Callable = Callable()
@@ -217,53 +218,10 @@ func player_for_peer(peer_id: int) -> int:
 	return int(_player_of_peer.get(peer_id, 0))
 
 
-func _style_index(style_id: StringName) -> int:
-	var at := _style_ids.find(style_id)
-	return at if at >= 0 else 0
-
-
-func _style_id(index: int) -> StringName:
-	if index < 0 or index >= _style_ids.size():
-		return &"normal"
-	return _style_ids[index]
-
-
 ## What a session wears, as [face, top, legs] kit skins (see `playlot_avatars.gd`), or an
 ## empty array for the stock look. Set by the module from gs-platform; asked as a player is
 ## added, before their JOIN.
 var skin_fn: Callable = Callable()
-
-
-func _build_entity(player: PlaylotPlayer, peer_id: int) -> GSNetIdentity:
-	# The behaviour is added BEFORE the identity: GSNetIdentity collects behaviours in
-	# _ready by walking the subtree, and one added afterwards would never be found.
-	var behaviour := PlaylotPlayerNet.new()
-	behaviour.name = "Net"
-	behaviour.player = player
-	behaviour.bridge = self
-	player.add_child(behaviour)
-
-	var identity := GSNetIdentity.new()
-	identity.name = "Identity"
-	identity.owner_peer_id = peer_id
-	# SHARED: the server corrects, the owner predicts. SERVER would put a player's own
-	# movement a round trip behind their keys.
-	identity.authority = GSNetIdentity.Authority.SHARED
-	identity.always_relevant = true
-	player.add_child(identity)
-
-	_behaviours[session_of(player.player_id)] = behaviour
-	return identity
-
-
-func _release_entity(session_id: int) -> void:
-	var behaviour: PlaylotPlayerNet = _behaviours.get(session_id)
-	_behaviours.erase(session_id)
-
-	if behaviour == null or behaviour.identity == null or net == null:
-		return
-
-	net.registry.unregister(behaviour.identity.net_id)
 
 
 ## The fall [method Playlot.decide_npc_death] left on a killed body, or null.
@@ -300,21 +258,6 @@ func holders() -> Array:
 		if who != null and is_instance_valid(who) and prop != null and is_instance_valid(prop):
 			out.append({"player": who, "prop": prop})
 	return out
-
-
-func _join_body(session_id: int) -> PackedByteArray:
-	var behaviour: PlaylotPlayerNet = _behaviours.get(session_id)
-	if behaviour == null or behaviour.identity == null or behaviour.player == null:
-		return PackedByteArray()
-
-	var player := behaviour.player
-	return PlaylotEvents.write_join(
-		session_id,
-		behaviour.identity.net_id,
-		player.display_name,
-		_style_index(player.movement_style.id if player.movement_style != null else &"normal"),
-		player.skins
-	)
 
 
 ## The map's toys on the wire, one behaviour per toy in toy order, and the TOYS event that names

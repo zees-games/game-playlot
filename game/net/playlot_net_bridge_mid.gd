@@ -309,20 +309,6 @@ func _select_tool(session_id: int, id: StringName, tool_id: StringName) -> void:
 	_broadcast(PlaylotEvents.Kind.WEAPON, PlaylotEvents.write_weapon(session_id, tool_id))
 
 
-func _apply_weapon(reader: GSNetReader) -> void:
-	var held := PlaylotEvents.read_weapon(reader)
-	if not bool(held["ok"]):
-		return
-	PlaylotZee.Art.show_held(
-		game.players.get(_player_key(int(held["player_id"]))),
-		game.weapon_def(held["weapon_id"] as StringName)
-	)
-	var behaviour := behaviour_for(int(held["player_id"]))
-	if behaviour != null:
-		behaviour.held_changed()
-	weapon_changed.emit(int(held["player_id"]), held["weapon_id"] as StringName)
-
-
 ## The local thrower's own launches, flown now; [method _apply_projectile] adopts them when
 ## the server's launch arrives. Returns how many.
 func predict_launches(outcome: GSWeaponOutcome, owner_body: Node = null) -> int:
@@ -335,105 +321,6 @@ func predict_launches(outcome: GSWeaponOutcome, owner_body: Node = null) -> int:
 		var _f: Variant = game.projectiles.predict(spawn, _player_key(local_player_id), rid)
 
 	return outcome.spawns.size()
-
-
-func _movement_of_game() -> Vector3:
-	var c := game.config
-	return Vector3(c.move_speed, c.jump_height, c.move_gravity) if c != null else Vector3(7.0, 1.15, 20.0)
-
-
-func _adopt_movement(movement: Vector3) -> void:
-	if movement != Vector3.ZERO:
-		game.set_movement(movement.x, movement.y, movement.z)
-
-
-func _apply_hello(reader: GSNetReader) -> void:
-	var hello := PlaylotEvents.read_hello(reader)
-	if not bool(hello["ok"]):
-		return
-
-	local_player_id = int(hello["player_id"])
-
-	# Before anything else arrives for it: the bag that follows is this identity's.
-	if inventory_net != null:
-		inventory_net.on_hello(local_player_id)
-
-	# The server's tick rate, before anything is derived from it and before sync_from_server, whose clock
-	# converts through tick_rate. A client counting at its export's 60 against a server on 128 has every time wrong.
-	_adopt_tick_rate(int(hello["tick_rate"]))
-	_adopt_movement(hello["movement"])
-
-	var rtt := float(rtt_source.call()) if rtt_source.is_valid() else 0.0
-	net.clock.sync_from_server(int(hello["server_tick"]), maxf(0.0, rtt))
-
-	var map_id: StringName = hello["map_id"]
-	if map_id != &"" and (game.maps.current == null or game.maps.current.id != map_id):
-		game.change_map(map_id)
-
-	_claim_local_player()
-
-	hello_received.emit(local_player_id)
-
-
-## Puts the whole client (game, timers, netcode clock and the ENGINE) on the server's tick rate.
-## Four places hold it and must move together: `game.tick_rate`; `net.config.tick_rate`;
-## `net.clock.tick_rate` (built at `setup()`); `Engine.physics_ticks_per_second`. A server never calls this.
-func _adopt_tick_rate(rate: int) -> void:
-	if net == null or net.is_server or game == null or rate <= 0 or rate == game.tick_rate:
-		return
-
-	var before := game.tick_rate
-
-	if not game.set_tick_rate(rate):
-		return
-
-	net.config.tick_rate = game.tick_rate
-	net.clock.tick_rate = game.tick_rate
-		# gs-net API 7 has GSNetClock.adopt_tick_rate(), which also raises the engine's step cap to a
-		# quarter second of ticks (8 steps are 62.5 ms at 128 Hz). A shell built before it gets the same
-		# rule here; remove this branch when the oldest shell is API 7.
-	if GSAddonApi.build_level("gs_net") >= 7:
-		GSNetClock.adopt_tick_rate(game.tick_rate)
-	else:
-		Engine.max_physics_steps_per_frame = maxi(Engine.max_physics_steps_per_frame, ceili(0.25 * float(game.tick_rate)))
-		Engine.physics_ticks_per_second = game.tick_rate
-
-	GSLog.info(CHANNEL, "adopted the server's tick rate", {
-		"was": before, "now": game.tick_rate, "engine": Engine.physics_ticks_per_second,
-	})
-
-
-## Who owns a mirrored player on this client: this client for its own player, 0 otherwise. Matched by
-## session id, not sent on the wire. Never the local peer for anybody else (it would predict somebody
-## whose keys it never had); a local peer of 0 claims nothing (0 is the server's owner id).
-func _mirror_owner(session_id: int) -> int:
-	if net == null or net.local_peer_id <= 0:
-		return 0
-
-	if local_player_id != 0 and session_id == local_player_id:
-		return net.local_peer_id
-
-	return 0
-
-
-## The local player's mirror, claimed if it arrived before HELLO said whose it was. Belt and braces:
-## a JOIN reaching this peer before its HELLO would leave the local player unpredicted for the rest
-## of the session (see [method _apply_join]). A vehicle is never claimed: a rigid body is not predicted.
-func _claim_local_player() -> void:
-	var mine: PlaylotPlayerNet = _behaviours.get(local_player_id)
-
-	if mine == null or mine.identity == null or not mine.identity.is_registered():
-		return
-
-	var claimed := _mirror_owner(local_player_id)
-
-	if claimed == 0 or mine.identity.owner_peer_id == claimed:
-		return
-
-	GSLog.debug(CHANNEL, "claimed the local player after HELLO", {
-		"session": local_player_id, "net_id": mine.identity.net_id,
-	})
-	var _changed := net.registry.change_owner(mine.identity.net_id, claimed)
 
 
 func _on_ride_entered(
