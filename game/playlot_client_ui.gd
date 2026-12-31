@@ -1,7 +1,6 @@
 extends "playlot_client_profiles.gd"
 
 
-static var _who: RefCounted = GSNativeHooks.make(&"GSSimSides", "the camera fades no other player's body")
 
 
 func _on_menu_action_chosen(id: StringName) -> void:
@@ -575,12 +574,7 @@ func _guard_rig() -> void:
 	if layout != null:
 		rig.arm.collision_mask = layout.mask_of([&"world", &"prop"])
 	if rig.fade != null:
-		rig.fade.bodies_fn = _other_players
-
-
-## Everybody but this player, for the camera fades.
-func _other_players() -> Array:
-	return _who.others(playlot.players, player) if playlot != null and _who != null else []
+		rig.fade.bodies_fn = GSSimSides.fade_bodies.bind(self)
 
 
 ## Solo: [param id] now. A client does not change the map when connected: one client loading

@@ -124,7 +124,7 @@ func _build_view() -> void:
 	# camera is gs-player-controller's rig, which has a fade of its own (`_build_view_switch`).
 	var fade := GSCameraFade.new()
 	fade.name = "Fade"
-	fade.bodies_fn = _other_players
+	fade.bodies_fn = GSSimSides.fade_bodies.bind(self)
 	camera.add_child(fade)
 
 	# The landing dip, the strafe lean and the widening, applied where `_process` writes the
