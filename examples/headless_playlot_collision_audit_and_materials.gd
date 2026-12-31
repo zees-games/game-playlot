@@ -461,7 +461,7 @@ func _test_glass() -> void:
 	var pane_at := func(centre: Vector3) -> int:
 		for index: int in playlot.panes.keys():
 			var node := (playlot.panes[index] as Dictionary)["node"] as Node3D
-			if GSPropPanes.bounds_of(node).get_center().distance_to(centre) < 1.0:
+			if node.global_position.distance_to(centre) < 1.0:
 				return index
 		return -1
 	var glass_panes := playlot.panes.values().filter(func(p: Dictionary) -> bool: return p["material"] == &"glass")

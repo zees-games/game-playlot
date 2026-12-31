@@ -17,9 +17,6 @@ const PlaylotAddons := preload("../../playlot_addons.gd")
 const PlaylotSetup := preload("../../playlot_setup.gd")
 const PlaylotPlayerBase := preload("../../playlot_player_base.gd")
 
-## Bodies in this group are flung like props wherever they sit in the tree.
-const EXTRA_GROUP := &"disaster_bodies"
-
 ## The addon's GSDisasterManager, or null when it is not linked. Untyped on purpose: naming its
 ## class would stop this script compiling in a checkout without the addon.
 var manager: Node = null
@@ -28,9 +25,11 @@ var _host: PlaylotSetup = null
 ## The host again, when it has a `ragdolls` member (the server does not; a client host would).
 var _ragdoll_host: Node = null
 
-## Returned by [method _bodies] and [method _players]: the manager walks them at once and keeps
-## nothing, so one buffer each is reused instead of a new array per call.
-var _bodies_buf: Array[RigidBody3D] = []
+## The bodies a storm may throw, gathered natively: the world's, and with `disaster_fling_extra` the group
+## `disaster_bodies` and the live ragdolls. Held here because a Callable does not keep a RefCounted alive.
+var _hooks: RefCounted = GSNativeHooks.make(&"GSSimPlaylotHooks", "a disaster throws no props")
+
+## Returned by [method _players]: the manager walks it at once and keeps nothing, so one buffer is reused.
 var _players_buf: Array[Node3D] = []
 
 
@@ -55,7 +54,8 @@ func _setup(menu: PlaylotAddons.Menu) -> void:
 	manager = (load(MANAGER) as GDScript).new()
 	manager.set("authority", menu.authoritative)
 	# The sandbox's props are the bodies a tornado should throw, wherever they were put.
-	manager.set("bodies_fn", _bodies)
+	if _hooks != null:
+		manager.set("bodies_fn", Callable(_hooks, &"bodies").bind(_host, _ragdoll_host))
 	# Without these a tornado never reaches a player: they are not in the addon's group, and a
 	# controller overwrites a plain velocity write on its next tick.
 	manager.set("players_fn", _players)
@@ -112,53 +112,3 @@ func _push_player(player: Node3D, dv: Vector3, _ev: Object) -> void:
 	var based := player as PlaylotPlayerBase
 	if based != null and based.controller != null:
 		based.controller.apply_external_velocity(dv)
-
-
-func _bodies() -> Array[RigidBody3D]:
-	_bodies_buf.clear()
-	if _host == null:
-		return _bodies_buf
-
-	if _host.world != null:
-		_collect(_host.world, _bodies_buf)
-
-	if _host.config == null or _host.config.disaster_fling_extra:
-		_collect_extra(_bodies_buf)
-
-	return _bodies_buf
-
-
-func _collect_extra(out: Array[RigidBody3D]) -> void:
-	if not _host.is_inside_tree():
-		return
-	_load_group_bodies(out)
-	if _ragdoll_host != null:
-		_load_ragdoll_parts(out)
-
-
-## Appends the group's rigid bodies to [param out], once each.
-func _load_group_bodies(out: Array[RigidBody3D]) -> void:
-	for node in _host.get_tree().get_nodes_in_group(EXTRA_GROUP):
-		var body := node as RigidBody3D
-		if body != null and not out.has(body):
-			out.append(body)
-
-
-## Appends the live ragdolls' rigid parts to [param out], once each.
-func _load_ragdoll_parts(out: Array[RigidBody3D]) -> void:
-	var ragdolls: GSPlayerRagdolls = _ragdoll_host.ragdolls
-	if ragdolls == null:
-		return
-	for ragdoll in ragdolls.live():
-		if is_instance_valid(ragdoll):
-			for part in ragdoll.part_nodes():
-				var body := part as RigidBody3D
-				if body != null and not out.has(body):
-					out.append(body)
-
-
-func _collect(node: Node, out: Array[RigidBody3D]) -> void:
-	for child in node.get_children():
-		if child is RigidBody3D:
-			out.append(child as RigidBody3D)
-		_collect(child, out)

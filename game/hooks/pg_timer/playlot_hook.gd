@@ -30,7 +30,6 @@ const STYLE := ROOT + "/core/gs_timer_style.gd"
 const ZONE := ROOT + "/core/gs_timer_zone.gd"
 const ZONE_SET := ROOT + "/core/gs_timer_zone_set.gd"
 const TRACK := ROOT + "/core/gs_timer_track.gd"
-const RULES := ROOT + "/core/gs_timer_rules.gd"
 const RUN := ROOT + "/core/gs_timer_run.gd"
 const REPLAY := ROOT + "/replay/gs_timer_replay.gd"
 const HUD := ROOT + "/ui/gs_timer_hud.gd"
@@ -47,17 +46,15 @@ var _send: Callable = Callable()
 ## GSTimerZone.Kind, name -> value.
 var _kind: Dictionary[String, int] = {}
 
-var _rules: GDScript = null
 var _track: GDScript = null
 var _run: GDScript = null
 var _flags: Dictionary[String, int] = {}
 
-## Reused by [method _zone_at] every tick: a typed Array[GSTimerZone], built by reflection (the
-## class cannot be named here, the addon may be absent), so the declared type is inferred.
-var _found := Array()
-
 ## player id -> whether admin help was on last tick, for the edge log.
 var _assisted: Dictionary[StringName, bool] = {}
+
+## What runs after every move, natively. Held here because a Callable does not keep a RefCounted alive.
+var _hooks: RefCounted = GSNativeHooks.make(&"GSSimPlaylotHooks", "timer zones do not push, slow or limit a player")
 
 ## Whether the installed gs-timer (API 5) can take every player at once.
 var _batches := false
@@ -84,8 +81,6 @@ func playlot_register(menu) -> void:
 
 	var zone_script: GDScript = load(ZONE)
 	_copy_ints(zone_script.get_script_constant_map()["Kind"], _kind)
-	_found = Array([], TYPE_OBJECT, &"Resource", zone_script)
-	_rules = load(RULES)
 	_track = load(TRACK)
 	_run = load(RUN)
 	_copy_ints((load(REPLAY) as GDScript).get_script_constant_map(), _flags)
@@ -111,7 +106,7 @@ func playlot_register(menu) -> void:
 	var styles: Array = (load(STYLE) as GDScript).call("defaults")
 	for style in styles:
 		# Air starts on: a hopper leaves the start pad mid-hop more often than not, and the
-		# prespeed clamp in [method _post_move] is what guards the dive-through.
+		# prespeed clamp after the move (`GSSimPlaylotHooks`) is what guards the dive-through.
 		style.set("allow_air_start", true)
 	manager.call("set_styles", styles)
 
@@ -183,7 +178,8 @@ func add_player(id: StringName, player: Node) -> void:
 
 	player.timer = manager.call("timer_for", key)
 	if _batches: manager.call("attach_mover", key, player)
-	player.post_move_fn = _post_move
+	if _hooks != null:
+		player.post_move_fn = Callable(_hooks, &"post_move").bind(_assisted)
 	_on_style_changed(player.movement_style, player)
 	player.style_changed.connect(_on_style_changed.bind(player))
 
@@ -336,71 +332,6 @@ func describe() -> Dictionary:
 
 
 # --- On the tick ------------------------------------------------------------------
-
-## After the move, on every end that simulates the player (a prediction replay included).
-## The timer decides and the game acts: gs-timer never moves a player.
-func _post_move(player: Node, state: GSFpsState) -> void:
-	var timer: Object = player.timer
-	if timer == null:
-		return
-	var controller: GSFpsController = player.controller
-
-	# An admin's help makes a run assisted every tick it is on, so a run begun with it on
-	# carries it too; `taint` is gs-timer's mark and the run is never filed.
-	var helped := (
-		GSFpsAdminModifiers.is_noclipped(controller)
-		or not is_equal_approx(GSFpsAdminModifiers.speed_of(controller), 1.0)
-		or not is_equal_approx(GSFpsAdminModifiers.gravity_of(controller), 1.0)
-	)
-	if helped:
-		timer.call("taint")
-	# On the edge, at INFO: "my time was not filed" is what an admin will be asked about.
-	if helped != bool(_assisted.get(player.player_id, false)):
-		_assisted[player.player_id] = helped
-		if helped:
-			GSLog.info(CHANNEL, "admin help is on: this player's runs are assisted and will not be filed",
-				{"player": String(player.player_id)})
-		else:
-			GSLog.debug(CHANNEL, "admin help is off", {"player": String(player.player_id)})
-
-	# The prespeed limit runs inside the simulation, because clamping speed changes where
-	# the player ends up. `in_zone`, not `is_inside`, which answers only for EFFECT zones.
-	var style: GSFpsStyle = player.movement_style
-	if style != null and style.prespeed_limit > 0.0 and bool(timer.call("in_zone", _kind["START"])):
-		state.velocity = _rules.clamp_prespeed(state.velocity, style.prespeed_limit)
-
-	var speed_zone: Object = timer.call("effect", _kind["SPEED_LIMIT"])
-	if speed_zone != null:
-		state.velocity = _rules.apply_speed_limit(state.velocity, speed_zone)
-
-	var step := 1.0 / float(maxi(1, controller.tick_rate))
-
-	# PUSH and GRAVITY are read where the player IS this tick, not from `timer.effect()`:
-	# a predicting client replays ticks with the timer standing at the newest sample, and a
-	# replay across a booster's edge was pushed differently from the first time.
-	var push_zone := _zone_at(timer, state.position, _kind["PUSH"])
-	if push_zone != null:
-		state.velocity = _rules.apply_push(state.velocity, push_zone, step)
-
-	# Air only: on the ground gravity is what holds a player to the floor.
-	var gravity_zone := _zone_at(timer, state.position, _kind["GRAVITY"])
-	if gravity_zone != null and not state.is_grounded() and controller.tunables != null:
-		state.velocity.y += controller.tunables.gravity * (1.0 - float(gravity_zone.get("number"))) * step
-
-
-## The EFFECT zone of [param kind] at [param point], or null; the last found wins, as the
-## timer's own effects resolve. Not track-filtered, as gs-timer's effects are not.
-func _zone_at(timer: Object, point: Vector3, kind: int) -> Object:
-	var index: Object = timer.get("index")
-	if index == null:
-		return null
-	index.call("zones_at", point, _found)
-	var found: Object = null
-	for zone in _found:
-		if int(zone.get("kind")) == kind:
-			found = zone
-	return found
-
 
 ## Ducked, jumped and teleported, for the replay; a ghost that is never told is smeared
 ## across every teleport.
