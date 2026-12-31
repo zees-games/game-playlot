@@ -1,4 +1,4 @@
-extends Node
+extends GSSimPlaylotConstraintsNode
 
 ## Welds, no-collides and ropes between props: what the tool gun builds things with.
 ##
@@ -304,19 +304,6 @@ func size() -> int:
 
 
 # --- The ropes ------------------------------------------------------------------
-
-func _physics_process(delta: float) -> void:
-	if _items.is_empty():
-		return
-
-	for id in _tick_native.hold_ropes(ROPE_BIAS, delta, not _own_hold):
-		remove(_items.get(id) as Constraint)
-
-	if _own_hold:
-		for c: Constraint in _items.values():
-			if c.kind == Kind.ROPE:
-				_hold_rope(c, delta)
-
 
 ## The line a rope is drawn as. It follows its two ends by itself.
 func _make_rope_view(c: Constraint) -> void:

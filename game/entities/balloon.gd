@@ -13,11 +13,9 @@ func _entity_ready() -> void:
 	lift = tune(&"lift", lift)
 	# The script arrives after the body is in the tree, so physics processing is not switched on
 	# by the engine the way it is for a script that was there at `_ready`.
+	_balloon_lift = true
 	set_physics_process(true)
 	linear_damp = 0.6
 	angular_damp = 2.0
 
 
-func _physics_process(_delta: float) -> void:
-	if not freeze:
-		apply_central_force(Vector3.UP * lift)

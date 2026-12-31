@@ -1,4 +1,6 @@
-extends RigidBody3D
+extends GSSimPlaylotPropNode
+
+var _balloon_lift := false
 
 ## One spawnable thing, built from its [GSPropDef] rather than from a saved scene.
 ##
@@ -82,6 +84,7 @@ var _configured: bool = false
 
 
 func _ready() -> void:
+	set_physics_process(_balloon_lift)
 	# A prop that nothing configured has no collision shape and no mesh: it falls
 	# through the floor, is invisible, and cannot be grabbed — three symptoms that
 	# all point somewhere else. Said once, loudly, on the frame after spawning,

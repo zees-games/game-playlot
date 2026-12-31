@@ -1,4 +1,4 @@
-extends Control
+extends GSSimPlaylotHudNode
 
 const PlaylotZee := preload("playlot_zee.gd")
 
@@ -52,6 +52,7 @@ func set_timer_hud(block: Control) -> void:
 
 ## What is in hand and how much is in it: a zee weapon's magazine and reserve, bottom right.
 ## Empty with a toy or nothing in hand, which the tool line already names.
+var _icons: GSWeaponIconStyle = PlaylotWeaponIcons.shared
 var ammo: GSAmmoCounter = null
 ## The held weapon's sprite left of the counter (`cl_weapon_icons`); hidden when it has none.
 var weapon_icon: GSWeaponIconPlate = null
@@ -130,7 +131,6 @@ var flash_overlay: ColorRect = null
 
 ## Seconds a blind takes to come down and to lift. Short, so it is unmistakably on, and
 ## not instant, so it reads as something done to the screen rather than a frame dropped.
-const BLIND_FADE_SEC := 0.25
 
 const BLIND_COLOUR := Color(0.01, 0.01, 0.015)
 
@@ -287,156 +287,6 @@ func set_pack_notice(text: String) -> void:
 		_pack_line.text = text
 
 
-func _process(delta: float) -> void:
-	present_blind(delta)
-	present_flash()
-
-	if playlot == null:
-		return
-
-	if _notice != null and Time.get_ticks_msec() / 1000.0 > _notice_until:
-		_notice.text = ""
-
-	var player: PlaylotPlayer = playlot.players.get(player_id)
-
-	if player == null:
-		ammo.clear()
-		return
-
-	show_weapon(PlaylotZee.rig_of(player))
-
-	if _status != null:
-		var map := playlot.maps.current
-
-		var parts := PackedStringArray([map.name_or_id() if map != null else "-"])
-
-		var time_left := time_left_text(
-			clock_view,
-			playlot.maps.time_limit.formatted_remaining(),
-			Time.get_ticks_msec() / 1000.0
-		)
-
-		# Nothing at all when the vote has no clock, rather than "no limit": a status line
-		# spending a slot on something that is not happening is one a player learns to skip.
-		if time_left != "":
-			parts.append(time_left)
-
-		parts.append("%d props" % playlot.props.world_count())
-		parts.append(player.movement_style.display_name if player.movement_style else "-")
-
-		# On the HUD for the same reason: a builder who forgot it was on would wonder why
-		# their shots did nothing.
-		if player.creative:
-			parts.append("CREATIVE")
-
-		# A run timer's parts: the checkpoint, PRACTICE, the track.
-		if status_fn.is_valid():
-			parts.append_array(status_fn.call(player_id))
-
-		_status.text = "   ·   ".join(parts)
-
-	if _tools != null:
-		_tools.text = "   ·   ".join(PackedStringArray([
-			tool_name.capitalize() if tool_name != "" else "Nothing",
-			"%s armed" % _armed_name(),
-			_props_line(),
-			"hold %s to spawn" % (str(key_fn.call(&"pg_spawn_menu")) if key_fn.is_valid() else "Q"),
-		]))
-
-
-## Hands the counter what [param rig] holds: the magazine and the reserve (endless when the
-## weapon says so), the reserve alone for a weapon that feeds straight from it, the name alone
-## for a blade. Public so a check and a render tool can call it. On a connected client the
-## rig is the predicting one, which spends the same rounds the server's does.
-func show_weapon(rig: Node) -> void:
-	if ammo == null:
-		return
-
-	var arsenal := PlaylotZee.arsenal_of(rig)
-	if arsenal == null or arsenal.current() == null:
-		ammo.clear()
-		weapon_icon.clear()
-		return
-
-	var slot := arsenal.current()
-	var def := slot.def
-	var title := def.display_name if def.display_name != "" else String(def.id).capitalize()
-	var sprite := PlaylotWeaponIcons.shared.texture(def.id)
-	weapon_icon.show_icon(sprite, def.id)
-
-	if def.ammo_type == &"":
-		ammo.show_ammo(title, -1, -1)
-		return
-
-	var reserve := arsenal.ammo().count(def.ammo_type)
-
-	if def.magazine > 0:
-		# Low at a quarter of a magazine, which is when a reload is worth starting.
-		ammo.show_ammo(title, slot.magazine, reserve,
-			float(slot.magazine) <= float(def.magazine) * 0.25, def.infinite_reserve)
-	else:
-		ammo.show_ammo(title, reserve, -1, reserve <= 0, false)
-
-
-## "12/200 props" — the count against this player's props limit, which is the limit a
-## builder meets. "no limit" when there is none rather than "/0", which reads as "none".
-func _props_line() -> String:
-	var used := playlot.props.group_count(player_id, GSPropDef.GROUP_PROPS)
-	var cap := playlot.props.limit_for(player_id, GSPropDef.GROUP_PROPS)
-	return "%d/%s props" % [used, str(cap) if cap > 0 else "no limit"]
-
-
-## Fades [member blind_overlay] toward whether the bound player is blinded.
-##
-## Read off the player rather than pushed by anybody, because the flag arrives in a
-## snapshot on a networked client and is set directly offline, and a HUD that had to be
-## told would need telling from two places. Before the `playlot == null` return in
-## [method _process], so a blind still lifts on a HUD whose player has gone. Public so a
-## check can step it.
-func present_blind(delta: float) -> void:
-	if blind_overlay == null:
-		return
-
-	var player: PlaylotPlayer = playlot.players.get(player_id) \
-		if playlot != null else null
-	var want := 1.0 if player != null and player.blinded else 0.0
-	blind_overlay.modulate.a = move_toward(
-		blind_overlay.modulate.a, want, maxf(delta, 0.0) / BLIND_FADE_SEC
-	)
-	blind_overlay.visible = blind_overlay.modulate.a > 0.0
-
-	if blind_overlay.visible and is_inside_tree():
-		# The whole viewport, in this HUD's own coordinates — whatever the safe area and
-		# the interface scale did to where this HUD starts.
-		var inverse := get_global_transform().affine_inverse()
-		blind_overlay.position = inverse * Vector2.ZERO
-		blind_overlay.size = inverse.basis_xform(get_viewport_rect().size)
-
-
-## Draws the flash source's colour over the whole viewport; the manager fades it itself.
-func present_flash() -> void:
-	if flash_overlay == null:
-		return
-
-	var colour: Color = flash_source.get("flash_colour") if flash_source != null else Color(0, 0, 0, 0)
-	flash_overlay.visible = colour.a > 0.0
-
-	if flash_overlay.visible and is_inside_tree():
-		flash_overlay.color = colour
-		var inverse := get_global_transform().affine_inverse()
-		flash_overlay.position = inverse * Vector2.ZERO
-		flash_overlay.size = inverse.basis_xform(get_viewport_rect().size)
-
-
-func _armed_name() -> String:
-	if armed_prop == &"" or playlot.props.catalogue == null:
-		return "nothing"
-
-	var def := playlot.props.catalogue.get_prop(armed_prop)
-
-	return def.name_or_id() if def != null else String(armed_prop)
-
-
 func _on_run_filed(id: StringName, time: float, rank: int, reason: String) -> void:
 	if id != player_id:
 		return
@@ -465,16 +315,6 @@ static func time_left_text(view: GSVoteClockView, local: String, now: float) -> 
 func set_alive(alive: bool) -> void:
 	if _crosshair != null and GSAddonApi.build_level("gs_ui") >= 14:
 		_crosshair.call(&"set_alive", alive)
-
-
-## The client's hands this frame: the scope follows their progressive fade-in and the crosshair gives way as it rises.
-func follow_hands(hands: Variant) -> void:
-	if hands != null and not PlaylotZee.is_view_model(hands):
-		hands = null
-	var fraction: float = hands.aim_fraction() if hands != null else 0.0
-	set_aim(fraction, hands != null and float(hands.scope_fraction()) > 0.0)
-	if scope != null and hands != null:
-		scope.call(&"follow", hands)
 
 
 ## The aim this frame: the dot fades as the gun comes up; [param scoped] hides it for the scope.

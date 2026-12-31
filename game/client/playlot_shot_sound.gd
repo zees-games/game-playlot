@@ -1,4 +1,4 @@
-extends Node
+extends GSSimPlaylotShotSoundNode
 
 ## One gs-audio layered shot (zee's [ZeeShotLayers]) for every rig this client arms, handed to each rig's
 ## [ZeeShotFx] as its `shot_sound`. Left to itself every ZeeShotFx builds its own on its first shot: a manager,
@@ -65,9 +65,3 @@ func _play(id: StringName, kind: StringName, at: Vector3, _indoors: bool, fx: Ob
 	return true
 
 
-func _process(delta: float) -> void:
-	if not _heard or _layers == null:
-		return
-	var camera := get_viewport().get_camera_3d()
-	if camera != null:
-		_layers.call(&"probe", delta, camera.global_position, camera.get_world_3d().direct_space_state)
