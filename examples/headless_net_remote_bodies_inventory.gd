@@ -266,7 +266,7 @@ static func _bag_summary(m: GSInvManager) -> String:
 			"r" if bool(e.get("rotated", false)) else "",
 		])
 	parts.sort()
-	return "%s next=%d" % [",".join(parts), int(c.to_dictionary().get("next_uid", 0))]
+	return "%s next=%d" % [",".join(parts), int(c._next_uid)]
 
 
 static func _uid_at(m: GSInvManager, cell: Vector2i) -> int:

@@ -158,7 +158,7 @@ func _play(ticks: int) -> int:
 		if not spawned.any(func(id: int) -> bool: return playlot._debris_expiry.has(id)):
 			break
 		await get_tree().physics_frame
-		playlot._expire_debris()
+		playlot.tick_native()._ticks.expire_debris(playlot._debris_expiry, playlot.props, playlot._clock_seconds(), GSPropSpawner.REASON_CLEANUP)
 	return spawned.filter(func(id: int) -> bool: return playlot.props.get_prop(id) == null).size()
 
 
@@ -195,7 +195,7 @@ func _section_doors() -> void:
 
 func _settle() -> void:
 	for _i in 240:
-		playlot._swing_doors(1.0 / 60.0)
+		playlot.tick_native()._ticks.swing_doors(playlot._doors, playlot.props, playlot.io, (1.0 / 60.0) / 0.6)  # a door takes 0.6 s
 
 
 func _section_override() -> void:

@@ -374,17 +374,17 @@ func _test_fx_pool() -> void:
 	add_child(shots)
 	shots.detonate_remote(-1, Vector3(0, 1, 0), 2.0)
 	_check(shots.flashes_live() == 1 and shots.flash_pool_built() == 1, "a blast's flash comes from the pool")
-	shots._age_flashes(1.0)
+	shots.tick(1.0)
 	_check(shots.flashes_live() == 0, "and goes back when it fades")
 	shots.detonate_remote(-1, Vector3(4, 1, 0), 3.0)
 	shots.detonate_remote(-1, Vector3(8, 1, 0), 3.0)
 	_check(shots.flash_pool_built() == 2, "the next blast reuses that sphere; only an overlapping one builds another")
 
 	PlaylotProjectiles.fx_pool = false
-	shots._age_flashes(1.0)
+	shots.tick(1.0)
 	shots.detonate_remote(-1, Vector3(0, 1, 0), 2.0)
 	_check(shots.flashes_live() == 1 and shots.flash_pool_built() == 2, "cl_fx_pool 0 builds the flash itself, as before")
-	shots._age_flashes(1.0)
+	shots.tick(1.0)
 	_check(shots.flashes_live() == 0, "and frees it when it fades")
 	PlaylotProjectiles.fx_pool = true
 	shots.queue_free()

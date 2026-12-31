@@ -607,31 +607,31 @@ func _test_noclip_is_a_permission() -> void:
 
 	playlot.config.noclip = "permission"
 	playlot.noclip_policy = Callable()
-	playlot._sync_noclip_permits()
+	playlot.sync_noclip()
 	_check(_press_noclip(player), "solo: V toggles noclip on")
 	_check(not _press_noclip(player), "solo: and off again")
 
 	playlot.noclip_policy = func(_id: StringName) -> bool: return false
-	playlot._sync_noclip_permits()
+	playlot.sync_noclip()
 	_check(not _press_noclip(player), "online without permission: V does nothing")
 
 	playlot.noclip_policy = func(id: StringName) -> bool: return id == &"nc_bot"
-	playlot._sync_noclip_permits()
+	playlot.sync_noclip()
 	_check(_press_noclip(player), "online with the group's permission: V toggles noclip")
 
 	playlot.noclip_policy = func(_id: StringName) -> bool: return false
-	playlot._sync_noclip_permits()
+	playlot.sync_noclip()
 	_check(player.controller.state.mode != GSFpsState.Mode.NOCLIP, "losing the permission ends noclip")
 	_check(not _press_noclip(player), "and the key is dead again")
 
 	playlot.config.noclip = "everyone"
-	playlot._sync_noclip_permits()
+	playlot.sync_noclip()
 	_check(_press_noclip(player), "mode everyone ignores the policy")
 	_check(not _press_noclip(player), "and toggles off")
 
 	playlot.config.noclip = "off"
 	playlot.noclip_policy = Callable()
-	playlot._sync_noclip_permits()
+	playlot.sync_noclip()
 	_check(not _press_noclip(player), "mode off: not even solo")
 
 	playlot.config.noclip = saved_mode

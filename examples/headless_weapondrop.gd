@@ -12,7 +12,7 @@ const PlaylotZee := preload("../game/playlot_zee.gd")
 ## Run: godot --headless --path . res://examples/headless_weapondrop.tscn
 
 const SECTIONS := 4
-const CHECKS := 28
+const CHECKS := 27
 
 var _entered := 0
 var _completed := 0
@@ -21,7 +21,6 @@ var _client: Playlot = null
 var _arena: PlaylotArena = null
 var _bridge := FakeBridge.new()
 var _server_net := PlaylotWeaponNet.new()
-var _client_net := PlaylotWeaponNet.new()
 
 
 ## The few bridge calls the net layer makes, recorded instead of sent.
@@ -99,8 +98,6 @@ func _test_wire() -> void:
 		"the server game builds an authoritative layer")
 	_check(_client.weapon_layer != null and not _client.weapon_layer.drops.is_authority,
 		"the client game builds a mirror")
-	_check(not _client_net.apply(PlaylotEvents.Kind.CHAT, GSNetReader.new(PackedByteArray()), _client.weapon_layer),
-		"an event that is not a weapon's is left to the bridge")
 	_completed += 1
 
 
@@ -223,9 +220,8 @@ func _test_replication() -> void:
 	_server_net.send_snapshot(7, layer)
 	_check(joined.size() == layer.drops.count(), "a joiner is sent every gun lying", str(joined.size()))
 	_bridge.wire = []
-	var late := _client_net
 	for entry in joined:
-		var _ok := late.apply(entry[1], GSNetReader.new(entry[2]), _client.weapon_layer)
+		GSSimPlaylotWeaponNet.apply_event(entry[1], entry[2], _client)
 	_check(mirror.count() == layer.drops.count(), "and the floor matches")
 
 	layer.clear()
@@ -240,5 +236,5 @@ func _kinds(kind: int) -> int:
 
 func _pump() -> void:
 	for item in _bridge.wire:
-		var _ok := _client_net.apply(item[1], GSNetReader.new(item[2]), _client.weapon_layer)
+		GSSimPlaylotWeaponNet.apply_event(item[1], item[2], _client)
 	_bridge.wire.clear()

@@ -606,10 +606,14 @@ func _stage_grenades() -> Array[Dictionary]:
 	spawn.velocity = Vector3(0, 0, -1)
 	spawn.life_ticks = 400
 	var _f := layer.launch(spawn, &"shot")
-	var smoke := {"event": "smoke", "position": Vector3(-3.5, 1.5, -7), "radius": 3.0, "seconds": 20.0}
-	var fire := {"event": "fire", "position": Vector3(3.5, 0.5, -7), "radius": 2.5, "seconds": 20.0, "dps": 12.0}
-	var events: Array[Dictionary] = [smoke, fire]
-	layer.effects.blasted(events, &"shot")
+	var presentation := PlaylotPresentation.new()
+	root.add_child(presentation)
+	var built := presentation.setup()
+	if not built.ok:
+		push_error("the presentation layer: %s" % built.error.message)
+		return []
+	presentation.on_grenade_fx({"fx": GSUtilityZones.Fx.SMOKE, "position": Vector3(-3.5, 1.5, -7), "radius": 3.0, "seconds": 20.0, "victim": 0, "weapon": &"aw_smoke"})
+	presentation.on_grenade_fx({"fx": GSUtilityZones.Fx.FIRE, "position": Vector3(3.5, 0.5, -7), "radius": 2.5, "seconds": 20.0, "victim": 0, "weapon": &"aw_incendiary"})
 	return [{"name": "playlot_grenades", "from": Vector3(0, 2.0, 3), "at": Vector3(0, 1.5, -6)}]
 
 
