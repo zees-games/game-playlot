@@ -198,7 +198,7 @@ var _was_driving: bool = false
 
 ## Whether the physics gun's button is down.
 var _holding: bool = false
-var _wheel: GSWeaponWheel
+var _wheel := GSWeaponWheel.new()
 
 ## Whether the gravity gun is pulling.
 var _pulling: bool = false

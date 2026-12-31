@@ -4,11 +4,11 @@ extends "playlot_client_net.gd"
 ## [b]Held R owns the keyboard and mouse.[/b] Number keys pick a mode only while it is down; without it 1 2 3 and the wheel are the weapon inventory.
 ## While down the mouse moves the cursor on the hologram rather than the view, and a click confirms.
 
-const MULTI_RELOAD_TAP := 0.1
-
 var _multi_held := false
 var _multi_open := false
 var _multi_held_for := 0.0
+## How long R must be down before the selector opens: the setting, read on the press.
+var _multi_threshold := PlaylotMultitool.HOLD_SECONDS
 var _multi_cursor := 0.0
 var _multi_stick_armed := true
 ## A mode was chosen with R down, so releasing is no tap.
@@ -29,138 +29,12 @@ func multi_open() -> bool:
 	return _multi_open
 
 
-## The modes the selector lists, in menu order.
-func multi_modes() -> Array[StringName]:
-	return PlaylotMultitool.available(playlot)
-
-
-func _multi_hold_seconds() -> float:
-	if presentation != null and presentation.settings != null:
-		return presentation.settings.get_float(&"multitool_hold_seconds", PlaylotMultitool.HOLD_SECONDS)
-	return PlaylotMultitool.HOLD_SECONDS
-
-
-func _multi_press() -> void:
-	if _multi_held:
-		return
-	_multi_held = true
-	_multi_used = false
-	_multi_held_for = 0.0
-	# The mouse stops being the trigger while the selector is in prospect.
-	_primary_up()
-	_secondary_up()
-	if _multi_hold_seconds() <= 0.0:
-		_multi_open_selector()
-
-
-func _multi_open_selector() -> void:
-	if _multi_open or player == null:
-		return
-	_multi_open = true
-	var modes := multi_modes()
-	_multi_cursor = float(maxi(0, modes.find(tool)))
-	var device := _multi_device()
-	if device != null:
-		device.call(&"set_modes", modes)
-		device.call(&"set_mode", tool)
-		device.call(&"set_raised", true)
-		device.call(&"hover", int(_multi_cursor))
-	_multi_raise(true)
-
-
-## The first-person device: the tool's own, or a temporary one when a zee gun owns the view model.
-func _multi_device() -> Node3D:
-	if toy_view != null and is_instance_valid(toy_view):
-		return toy_view
-	if camera == null:
-		return null
-	if _multi_temp == null or not is_instance_valid(_multi_temp):
-		_multi_temp = PlaylotMultiDevice.make(camera, PlaylotViewGrip.available() and view_arms is GSPlayerViewArms)
-		_multi_temp.call(&"set_modes", multi_modes())
+# hot-script: builds once, when the selector opens over a gun
+## The borrowed bracelet, when a zee gun owns the view model. The selector itself (press, hover, pick, release) is native.
+func _make_multi_temp() -> Node3D:
+	_multi_temp = PlaylotMultiDevice.make(camera, PlaylotViewGrip.available() and view_arms is GSPlayerViewArms)
+	_multi_temp.call(&"set_modes", multi_modes())
 	return _multi_temp
-
-
-func _multi_raise(up: bool) -> void:
-	if player != null:
-		player.multi_raised = up
-	if bridge != null:
-		bridge.ask_multi_raise(up)
-
-
-func _multi_hover() -> int:
-	var count := multi_modes().size()
-	return clampi(roundi(_multi_cursor), 0, maxi(0, count - 1))
-
-
-func _multi_move(rows: float) -> void:
-	var count := multi_modes().size()
-	_multi_cursor = clampf(_multi_cursor + rows, 0.0, float(maxi(0, count - 1)))
-	var device := _multi_device()
-	if device != null:
-		device.call(&"hover", _multi_hover())
-
-
-## A number key: that mode, at once, whether or not the selector had opened.
-func _multi_pick(index: int) -> void:
-	var modes := multi_modes()
-	if index >= modes.size():
-		if hud != null:
-			hud.notice("No mode %d." % (index + 1))
-		_multi_used = true
-		return
-	_multi_open_selector()
-	_multi_cursor = float(index)
-	_multi_commit(index)
-
-
-func _multi_commit(index: int) -> void:
-	var modes := multi_modes()
-	if index < 0 or index >= modes.size():
-		return
-	_multi_used = true
-	var device := _multi_device()
-	if device != null:
-		device.call(&"hover", index)
-	_set_tool(modes[index])
-	# `_set_tool` rebuilds the first-person device: the new one is raised too.
-	device = _multi_device()
-	if device != null and _multi_open:
-		device.call(&"set_modes", modes)
-		device.call(&"set_raised", true)
-		device.call(&"hover", index)
-
-
-func _multi_release() -> void:
-	if not _multi_held:
-		return
-	_multi_held = false
-	if _multi_open:
-		if not _multi_used:
-			_multi_commit(_multi_hover())
-		_multi_close()
-		return
-	if _multi_used:
-		return
-	# A tap: what R always did.
-	if _zee_rig() != null or tool == TOOLGUN:
-		_set_reload(true)
-		get_tree().create_timer(MULTI_RELOAD_TAP).timeout.connect(_set_reload.bind(false))
-	else:
-		_unfreeze_all()
-
-
-func _multi_close() -> void:
-	_multi_open = false
-	var device := _multi_device()
-	if device != null:
-		device.call(&"set_raised", false)
-	_multi_raise(false)
-
-
-func _multi_cancel() -> void:
-	_multi_held = false
-	if _multi_open:
-		_multi_close()
 
 
 ## Builds once when a player's wrist first needs a device.
@@ -178,11 +52,6 @@ func _make_multi_mount(who: PlaylotPlayer) -> void:
 	mount.add_child(device)
 	who.multi_device = device
 	who.multi_mount_fire = who.multi_fire
-
-
-func _primary_up() -> void:
-	_spawn_firing = false
-	super()
 
 
 # hot-script: runs when a menu takes or gives back the input, never per tick

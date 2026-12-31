@@ -151,18 +151,6 @@ func _build_view_switch() -> void:
 			"player": String(player_id)
 		})
 
-## The wheel on gs-menu's previous and next weapon actions (so a rebind works) and the pad
-## shoulders. A held prop keeps the wheel for push and pull; a wheel event is never a key, so
-## one tick cannot cycle on both paths.
-func _wheel_cycle(event: InputEvent) -> bool:
-	if _wheel == null:
-		_wheel = GSWeaponWheel.new()
-		_wheel.ring_provider = _tool_ring
-		_wheel.current_provider = func() -> Variant: return tool
-		_wheel.blocked = func() -> bool: return _holding
-		_wheel.chosen.connect(func(id: Variant) -> void: _set_tool(id))
-	return _wheel.handle_event(event)
-
 
 ## The workbench's test-target buttons, through the paths the Q menu uses.
 func _on_profile_target(kind: String, id: String) -> void:

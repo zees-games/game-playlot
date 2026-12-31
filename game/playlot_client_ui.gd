@@ -71,11 +71,10 @@ func _build_touch() -> void:
 func _touch_step(step: int, down: bool) -> void:
 	if not down or _menu_is_open():
 		return
-	var _ignored: Variant = call(&"_wheel_cycle", InputEventKey.new())
 	var ev := InputEventAction.new()
 	ev.action = _wheel.next_action if step > 0 else _wheel.previous_action
 	ev.pressed = true
-	_ignored = call(&"_wheel_cycle", ev)
+	var _taken := _wheel_cycle(ev)
 
 
 func _touch_ignores(position: Vector2) -> bool:
@@ -87,18 +86,6 @@ func _touch_ignores(position: Vector2) -> bool:
 func _is_menu_key(event: InputEvent) -> bool:
 	return event is InputEventKey and (event.is_action(PlaylotBindings.SPAWN_MENU) \
 		or (event.is_action(PlaylotBindings.PROFILES) and screens != null and screens.is_open(&"profiles")))
-
-
-## The tools in hand-order: the physics gun, the gravity gun, then every weapon this server
-## offers (the tool gun is one of them). Every entry is selectable, so there is no empty slot
-## to skip.
-func _tool_ring() -> Array[StringName]:
-	var ring: Array[StringName] = [TOOL_PHYS, TOOL_GRAV]
-	if playlot != null:
-		for w in playlot.weapons:
-			if not ring.has(w.id):
-				ring.append(w.id)
-	return ring
 
 
 ## Q down opens the menu; Q up closes it unless the press was a tap.
@@ -182,30 +169,6 @@ func _tool_mode_name() -> String:
 			if mode.get("id") == tool_mode:
 				return str(mode.get("display_name"))
 	return String(tool_mode)
-
-
-func _primary_up() -> void:
-	_zee_buttons &= ~GSFpsCommand.BUTTON_USER_0
-
-	if bridge != null:
-		_net_buttons &= ~GSFpsCommand.BUTTON_USER_0
-		return
-
-	if tool == TOOL_PHYS and _holding:
-		playlot.phys_gun_release(player)
-		_holding = false
-
-
-func _secondary_up() -> void:
-	_zee_buttons &= ~GSFpsCommand.BUTTON_USER_1
-
-	if bridge != null:
-		_net_buttons &= ~GSFpsCommand.BUTTON_USER_1
-		return
-
-	if tool == TOOL_GRAV and _pulling:
-		player.grav_gun.drop()
-		_pulling = false
 
 
 ## The tool gun's edit mode picked [param node] (null: nothing), and these are its properties.
