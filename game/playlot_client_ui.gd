@@ -4,90 +4,6 @@ extends "playlot_client_profiles.gd"
 static var _who: RefCounted = GSNativeHooks.make(&"GSSimSides", "the camera fades no other player's body")
 
 
-## Shows the arms only while downed in first person, and drives them at the player's speed.
-## The bracelet worn on the view arms this frame, or null.
-func _worn_device() -> Node3D:
-	if toy_view != null and is_instance_valid(toy_view) and toy_view.get(&"on_arms") == true:
-		return toy_view
-	return null
-
-
-const HELD_RESCAN_S := 0.5
-var _held_meshes: Array[GeometryInstance3D] = []
-var _held_seen_id := 0
-var _held_seen_mode: GeometryInstance3D.ShadowCastingSetting = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-var _held_rescan_in := 0.0
-var _arms_has_fov := 0
-var _arms_fov_set := 0.0
-
-
-func _present_view_arms(delta: float) -> void:
-	if view_arms == null or not is_instance_valid(view_arms):
-		return
-	var first := view_id() == &"fp"
-	# set_downed re-fits the held arms every call, so only on a change.
-	var down: bool = player.downed and first
-	if down != _arms_down:
-		_arms_down = down
-		view_arms.call("set_downed", down)
-	var hands: Variant = zee_view if PlaylotZee.is_view_model(zee_view) else null
-	if hands != null and held_grip != null:
-		# The weapon to the avatar's hand, not the hand to the weapon; sights up, the art's own aim hold.
-		hands.position = hand_seat_offset * (1.0 - hands.aim_fraction())
-	arms_pivot.visible = first and (hands == null or not hands.is_scoped())
-	# One transform write, not a position write then a rotation write (each re-derives the global transform).
-	var cam_xf: Transform3D = camera.global_transform
-	arms_pivot.global_transform = Transform3D(Basis(Vector3.UP, cam_xf.basis.get_euler().y), cam_xf.origin)
-	_dress_view_arms()
-	var worn := _worn_device()
-	# Only the bracelet's own view goes through the arms' lens: a zee weapon in the hands is not lensed itself.
-	_sync_arms_fov(worn)
-	view_arms.call("tick", player.speed(), delta)
-	if worn != null:
-		worn.call(&"wear", view_arms)
-	_present_own_held(delta)
-
-
-## Cached has-property check; hands_fov is written to the arms only on a change.
-func _sync_arms_fov(worn: Node3D) -> void:
-	if _arms_has_fov == 0:
-		_arms_has_fov = 1 if "hands_fov" in view_arms else -1
-	if _arms_has_fov < 0:
-		return
-	var device: Variant = worn
-	var fov: float = float(device.hands_fov) if worn != null and worn == toy_view else 0.0
-	if not is_equal_approx(fov, _arms_fov_set):
-		_arms_fov_set = fov
-		var arms: Variant = view_arms
-		arms.hands_fov = fov
-
-
-## Your own gun in your own hand. In first person the view model on the avatar's arms IS the gun, so
-## the third-person copy on the body only casts its shadow: drawn, its barrel showed under the view
-## model as a second gun (the long sniper most of all). Third person and everybody else see it whole.
-func _present_own_held(delta: float) -> void:
-	var held: Variant = player.zee_world if player != null else null
-	if not (held is Node3D) or not is_instance_valid(held):
-		_held_meshes.clear()
-		_held_seen_id = 0
-		return
-	var mode := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if player.body_shown() \
-		else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-	# The subtree walk is the cost, so it runs when the gun or the mode changes, and every HELD_RESCAN_S for a mesh added late.
-	_held_rescan_in -= delta
-	var held_id: int = (held as Node3D).get_instance_id()
-	if held_id != _held_seen_id or mode != _held_seen_mode or _held_rescan_in <= 0.0:
-		_held_seen_id = held_id
-		_held_seen_mode = mode
-		_held_rescan_in = HELD_RESCAN_S
-		_held_meshes.clear()
-		for mesh in (held as Node3D).find_children("*", "GeometryInstance3D", true, false):
-			_held_meshes.append(mesh as GeometryInstance3D)
-	for gi in _held_meshes:
-		if is_instance_valid(gi) and gi.cast_shadow != mode:
-			gi.cast_shadow = mode
-
-
 func _on_menu_action_chosen(id: StringName) -> void:
 	match id:
 		&"servers":
@@ -340,21 +256,6 @@ static func selection_box() -> MeshInstance3D:
 	return box
 
 
-## Sized to the prop's mesh every frame, because a resize rebuilds that mesh — on a client,
-## when the snapshot carrying the new size arrives, which is after the selection did.
-func _fit_selection_box() -> void:
-	if _selection_box == null:
-		return
-	if not is_instance_valid(_selection_box) or edit_target == null or not is_instance_valid(edit_target):
-		_selection_box = null
-		edit_target = null
-		return
-	if tool != TOOLGUN or tool_mode != EDIT_MODE:
-		_clear_selection_box()
-		return
-	fit_selection_box(_selection_box, edit_target)
-
-
 ## Sizes [param box], a child of [param target], to the target's drawn mesh. Static so a
 ## render tool draws exactly what the game does.
 static func fit_selection_box(box: MeshInstance3D, target: Node3D) -> void:
@@ -448,33 +349,6 @@ static func present_beams(p_bridge: PlaylotNetBridge, p_presentation: PlaylotPre
 		PlaylotPresentation.tint_beam(beam, PlaylotMultitool.colour(id))
 		drawn += 1
 	return drawn
-
-
-func _present_tool_beam(eye: Vector3, forward: Vector3) -> void:
-	if bridge != null and presentation != null:
-		var _drawn := present_beams(bridge, presentation, player, eye, forward, toy_view as Node3D)
-		return
-
-	if player == null or presentation == null:
-		return
-	var held: GSPropInstance = null
-	if tool == TOOL_PHYS and _holding:
-		held = player.phys_gun.held
-	elif tool == TOOL_GRAV and player.grav_gun != null:
-		held = player.grav_gun.carried
-	var body := held.node as Node3D if held != null else null
-	if body != null and body.is_inside_tree():
-		var beam: Node3D = null
-		# The first-person device, or in third person the one on the body's wrist.
-		var device: Node3D = toy_view as Node3D
-		if device == null or not is_instance_valid(device) or not device.visible:
-			device = player.multi_device
-		if device != null and is_instance_valid(device) and device.visible:
-			beam = presentation.on_tool_beam_from(device.call(&"muzzle_position"), body.global_position)
-			device.call(&"hold_to", body.global_position)
-		else:
-			beam = presentation.on_tool_beam(eye, forward, body.global_position)
-		PlaylotPresentation.tint_beam(beam, PlaylotMultitool.colour(tool))
 
 
 func _spawn() -> void:

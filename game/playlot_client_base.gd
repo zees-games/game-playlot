@@ -1,5 +1,6 @@
 extends GSSimPlaylotClientNode
 
+var _drawn_view := GSSimPlaylotView.new()
 var _figure_driver: GSSimFigureBatch = GSHumanoidFigureBatch.driver()
 
 

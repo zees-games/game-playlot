@@ -1,4 +1,4 @@
-extends Node3D
+extends GSSimPlaylotEffectsNode
 ## What leaves the multi-tool's palm emitter, one look per mode: the physics gun's grab flare, the gravity gun's punt shock ring, push's double pulse, spawn's orb, the remover's red lance and the tool gun's thin trace; and while a prop is held, a ring spinning round the palm.
 ## Owned by the device and drawn in world space from its muzzle, so it is the same on the player's own arms, on everyone else's wrist and in third person. Driven only by replicated state: a mode, the fire counter's kick and the server's held list.
 ## Five nodes built once and reused, so a burst allocates nothing.
@@ -23,7 +23,6 @@ var _hold_at := Transform3D.IDENTITY
 var _spin := 0.0
 var _last_fired: StringName = &""
 ## Places, sizes and fades the parts each frame, in gs-sim.
-var _frame: RefCounted = GSNativeHooks.make(&"GSSimPlaylotEffects", "nothing leaves the multi-tool")
 
 
 func _init() -> void:
@@ -73,12 +72,6 @@ func hold(mode: StringName, from: Vector3, aim: Vector3) -> void:
 ## The mode of the last burst, and whether one or a hold is showing: for the suites.
 func describe() -> Dictionary:
 	return {"fired": _last_fired, "bursting": _tracer.visible or _orb.visible or _rings[0].visible, "holding": _hold_ring.visible}
-
-
-# native-twin: GSSimPlaylotEffects.frame
-func _process(delta: float) -> void:
-	if _frame != null:
-		_frame.frame(self, delta)
 
 
 ## A transform at [param at] whose -Z is [param direction]; the torus is turned so its hole faces along it.

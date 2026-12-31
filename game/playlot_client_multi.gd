@@ -6,8 +6,6 @@ extends "playlot_client_net.gd"
 
 const MULTI_RELOAD_TAP := 0.1
 
-static var _multi_crowd: RefCounted = GSNativeHooks.make(&"GSSimPlaylotCrowd", "nobody holds a multitool")
-
 var _multi_held := false
 var _multi_open := false
 var _multi_held_for := 0.0
@@ -55,25 +53,6 @@ func _multi_press() -> void:
 		_multi_open_selector()
 
 
-## Opens once R has been down for the threshold.
-func _multi_tick(delta: float) -> void:
-	if _multi_held:
-		_multi_held_for += delta
-	if _multi_held and _menu_is_open():
-		_multi_cancel()
-		return
-	if _multi_held and not _multi_open and player != null \
-			and _multi_held_for >= _multi_hold_seconds():
-		_multi_open_selector()
-	if tool == &"spawn" and toy_view != null and is_instance_valid(toy_view) \
-			and toy_view.call(&"pick_text") != _spawn_pick_name:
-		toy_view.call(&"set_pick", _spawn_pick_name)
-	if _multi_temp != null and is_instance_valid(_multi_temp) and not _multi_open \
-			and float(_multi_temp.call(&"raise_amount")) <= 0.0:
-		_multi_temp.queue_free()
-		_multi_temp = null
-
-
 func _multi_open_selector() -> void:
 	if _multi_open or player == null:
 		return
@@ -99,13 +78,6 @@ func _multi_device() -> Node3D:
 		_multi_temp = PlaylotMultiDevice.make(camera, PlaylotViewGrip.available() and view_arms is GSPlayerViewArms)
 		_multi_temp.call(&"set_modes", multi_modes())
 	return _multi_temp
-
-
-func _worn_device() -> Node3D:
-	var own := super()
-	if own == null and _multi_temp != null and is_instance_valid(_multi_temp) and _multi_temp.get(&"on_arms") == true:
-		return _multi_temp
-	return own
 
 
 func _multi_raise(up: bool) -> void:
@@ -191,70 +163,21 @@ func _multi_cancel() -> void:
 		_multi_close()
 
 
-## The hand-mounted devices (everyone else's, and the player's own in third person): mode, raise, kick.
-func _multi_present() -> void:
-	if playlot == null:
+## Builds once when a player's wrist first needs a device.
+func _make_multi_mount(who: PlaylotPlayer) -> void:
+	if who.character == null:
 		return
-	var modes := multi_modes()
-	_multi_feed_view()
-	# Offline there is no server to say which mode: this client's own tool is the answer.
-	if bridge == null and is_instance_valid(player):
-		player.multi_mode = PlaylotMultitool.index_of(tool)
-	if _multi_crowd == null:
+	var figure := who.character.figure()
+	if figure == null:
 		return
-	# Only those with the tool out, or with one to put away.
-	for other: PlaylotPlayer in _multi_crowd.with_multitool(playlot.players):
-		_multi_mount(other, modes, other == player)
-
-
-var _multi_last_look := Vector2.ZERO
-
-
-## Drives the first-person device's sway from the player's own motion state.
-func _multi_feed_view() -> void:
-	if player == null or player.controller == null or toy_view == null or not is_instance_valid(toy_view):
+	var mount := PlaylotMultiMount.mount(figure, String(who.name))
+	if mount == null:
 		return
-	var st: Variant = player.controller.state
-	var yaw: float = st.yaw
-	var pitch: float = st.pitch
-	var velocity: Vector3 = st.velocity
-	var grounded: bool = st.is_grounded()
-	var look := Vector2(deg_to_rad(yaw), deg_to_rad(pitch))
-	var turn := Vector2(wrapf(look.x - _multi_last_look.x, -PI, PI), look.y - _multi_last_look.y)
-	_multi_last_look = look
-	var local: Vector3 = Basis(Vector3.UP, deg_to_rad(yaw)).inverse() * velocity
-	toy_view.call(&"feed", local, grounded, turn, get_process_delta_time())
-
-
-func _multi_mount(who: PlaylotPlayer, modes: Array[StringName], mine: bool) -> void:
-	var shown := who.multi_mode >= 0 and who.multi_mode < PlaylotMultitool.MODES.size() \
-		and (not mine or view_id() != &"fp")
-	var device := who.multi_device
-	if device == null or not is_instance_valid(device):
-		if not shown or who.character == null:
-			return
-		var figure := who.character.figure()
-		if figure == null:
-			return
-		var mount := PlaylotMultiMount.mount(figure, String(who.name))
-		if mount == null:
-			return
-		device = PlaylotMultiDevice.make(null)
-		device.call(&"set_modes", modes)
-		mount.add_child(device)
-		who.multi_device = device
-		who.multi_mount_fire = who.multi_fire
-
-	device.visible = shown
-	if not shown:
-		return
-	var id := PlaylotMultitool.MODES[who.multi_mode]
-	if device.call(&"mode") != id:
-		device.call(&"set_mode", id)
-	device.call(&"set_raised", who.multi_raised)
-	if who.multi_fire != who.multi_mount_fire:
-		who.multi_mount_fire = who.multi_fire
-		device.call(&"kick", who.aim_direction())
+	var device := PlaylotMultiDevice.make(null)
+	device.call(&"set_modes", multi_modes())
+	mount.add_child(device)
+	who.multi_device = device
+	who.multi_mount_fire = who.multi_fire
 
 
 func _primary_down() -> void:
