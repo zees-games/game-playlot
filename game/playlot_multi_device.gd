@@ -134,15 +134,6 @@ func feed(local_velocity: Vector3, grounded: bool, turn: Vector2, delta: float) 
 	_wrist.feed(local_velocity, grounded, turn, delta)
 
 
-## A shot: the device kicks and the mode's effect leaves the palm along [param aim] (world). Without one, the
-## first-person device fires along the camera and a worn one along its emitter.
-func kick(aim := Vector3.ZERO) -> void:
-	_wrist.kick()
-	if aim.length_squared() < 0.0001:
-		aim = -_camera.global_basis.z if _camera != null and is_instance_valid(_camera) else -_muzzle.global_basis.z
-	_effects.call(&"fire", _mode, muzzle_position(), aim)
-
-
 ## A prop held by this device this frame, at [param to]: the palm's hold ring shows while it is called.
 func hold_to(to: Vector3) -> void:
 	_effects.call(&"hold", _mode, muzzle_position(), to - muzzle_position())

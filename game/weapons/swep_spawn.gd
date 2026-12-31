@@ -25,20 +25,10 @@ func _secondary(_space: Variant, _origin: Vector3, _aim: Vector3) -> GSResult:
 	return GSResult.fail(GSError.CODE_UNSUPPORTED, "")
 
 
-## Held past the press: another every repeat interval, 0 every tick. null when none was due.
+## Held past the press: another every repeat interval (`pg_multi_spawn_repeat`), 0 every tick. null when none was due. The
+## game's own ticks count the interval in Rust and call [method place]; this is for a mode that overrides it.
 func _held(space: Variant, origin: Vector3, aim: Vector3, delta: float) -> GSResult:
-	_since += delta
-	var every := repeat_seconds()
-	if _since < every:
-		return null
-	_since = 0.0 if every <= 0.0 else fmod(_since, every)
-	return place(space, origin, aim)
-
-
-func repeat_seconds() -> float:
-	if game != null and game.config != null:
-		return maxf(0.0, game.config.multi_spawn_repeat)
-	return 0.15
+	return GSSimPlaylotHands.hold_spawn(self, space, origin, aim, delta)
 
 
 ## Puts the armed pick down at what [param aim] hits from [param origin].

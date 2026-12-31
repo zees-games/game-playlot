@@ -49,18 +49,6 @@ func _init() -> void:
 	_hold_ring = _part("HoldRing", _torus())
 
 
-## A burst of [param mode]'s effect from [param from] along [param aim] (world space).
-func fire(mode: StringName, from: Vector3, aim: Vector3) -> void:
-	_mode = mode
-	_last_fired = mode
-	_from = from
-	_aim = aim.normalized() if aim.length_squared() > 0.0001 else Vector3.FORWARD
-	_age = 0.0
-	var colour: Color = PlaylotMultitool.COLOURS.get(mode, Color.WHITE)
-	for part in [_rings[0], _rings[1], _tracer, _orb]:
-		(part.material_override as StandardMaterial3D).albedo_color = colour
-
-
 ## A prop held this frame by [param mode] from [param from]: the palm ring spins while it lasts.
 func hold(mode: StringName, from: Vector3, aim: Vector3) -> void:
 	_hold = HOLD_LINGER
