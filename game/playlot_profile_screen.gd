@@ -261,12 +261,6 @@ func _bind_runtime() -> void:
 		rt.profile_changed.connect(_on_changed)
 
 
-func _process(_delta: float) -> void:
-	if _resync and _pending.is_empty() and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
-		_resync = false
-		_sync_form()
-
-
 # --- The list ------------------------------------------------------------------
 
 ## The ids shown for [param kind]: every profile the runtime can edit.

@@ -291,17 +291,6 @@ static func site_listing(probe: Dictionary = {}) -> GSResult:
 	return GSResult.success(source if source.is_available() else null)
 
 
-func _process(delta: float) -> void:
-	if browser == null or not visible:
-		return
-
-	_since_refresh += delta
-
-	if _since_refresh >= REFRESH_INTERVAL and not browser.is_refreshing():
-		_since_refresh = 0.0
-		browser.refresh_known()
-
-
 func add_address(text: String) -> bool:
 	var parsed := GSBrowserTarget.parse(text.strip_edges(), DEFAULT_PORT)
 
