@@ -15,8 +15,8 @@ var _cw_after
 func _test_clock_wire() -> void:
 	_section("the vote's clock over the link")
 
-	var round_trip := PlaylotEvents.read_clock(GSNetReader.new(
-		PlaylotEvents.write_clock({"has_clock": true, "seconds_left": 1234, "running": true})
+	var round_trip := GSSimPlaylotEvents.read_clock(GSNetReader.new(
+		GSSimPlaylotEvents.write_clock({"has_clock": true, "seconds_left": 1234, "running": true})
 	))
 	_check(
 		bool(round_trip["ok"]) and bool(round_trip["has_clock"])
@@ -570,11 +570,11 @@ func _test_avatars_over_the_wire() -> void:
 	_check(PlaylotAvatars.from_site(other) == null, "and somebody else's document is not guessed at")
 
 	# The wire: skins after the style byte, and a JOIN without them still reads.
-	var with_skins := PlaylotEvents.write_join(7, 9, "Ada", 1, PackedInt32Array([1, 10, 17]))
-	var read := PlaylotEvents.read_join(GSNetReader.new(with_skins))
+	var with_skins := GSSimPlaylotEvents.write_join(7, 9, "Ada", 1, PackedInt32Array([1, 10, 17]))
+	var read := GSSimPlaylotEvents.read_join(GSNetReader.new(with_skins))
 	_check(bool(read["ok"]) and read["skins"] == PackedInt32Array([1, 10, 17]), "JOIN carries them", str(read["skins"]))
 	var old := with_skins.slice(0, with_skins.size() - 3)
-	var read_old := PlaylotEvents.read_join(GSNetReader.new(old))
+	var read_old := GSSimPlaylotEvents.read_join(GSNetReader.new(old))
 	_check(bool(read_old["ok"]) and (read_old["skins"] as PackedInt32Array).is_empty() and int(read_old["style_index"]) == 1,
 		"and a JOIN from before them reads with none", str(read_old))
 

@@ -188,7 +188,7 @@ static func _session_key(session_id: int) -> StringName:
 ## the server's, and the whole bag comes back either way.
 func ask_buy(item_id: StringName) -> void:
 	if ask_fn.is_valid():
-		ask_fn.call(PlaylotEvents.write_inv_buy(item_id))
+		ask_fn.call(GSSimPlaylotEvents.write_inv_buy(item_id))
 
 
 func in_flight_count() -> int:

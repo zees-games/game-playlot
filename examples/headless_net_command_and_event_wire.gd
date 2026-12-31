@@ -332,8 +332,8 @@ var _ew_wire: Dictionary
 func _test_event_wire() -> void:
 	_section("every event round-trips")
 
-	var hello := PlaylotEvents.read_hello(
-		GSNetReader.new(PlaylotEvents.write_hello(9, 128, 4242, &"pg_flatgrass"))
+	var hello := GSSimPlaylotEvents.read_hello(
+		GSNetReader.new(GSSimPlaylotEvents.write_hello(9, 128, 4242, &"pg_flatgrass"))
 	)
 	_check(int(hello["player_id"]) == 9, "hello: the player id")
 	_check(int(hello["tick_rate"]) == 128, "hello: the tick rate", str(hello["tick_rate"]))
@@ -341,24 +341,24 @@ func _test_event_wire() -> void:
 	_check(hello["map_id"] == &"pg_flatgrass", "hello: the map")
 	_check(bool(hello["ok"]), "hello: the reader was not exhausted")
 	_check(hello["movement"] == Vector3(7.0, 1.15, 20.0), "hello: the default movement numbers", str(hello["movement"]))
-	var odd := PlaylotEvents.read_hello(GSNetReader.new(PlaylotEvents.write_hello(9, 128, 1, &"x", Vector3(4.5, 2.0, 12.0))))
+	var odd := GSSimPlaylotEvents.read_hello(GSNetReader.new(GSSimPlaylotEvents.write_hello(9, 128, 1, &"x", Vector3(4.5, 2.0, 12.0))))
 	_check(odd["movement"] == Vector3(4.5, 2.0, 12.0), "hello: the movement numbers round-trip")
-	var old := PackedByteArray(PlaylotEvents.write_hello(9, 128, 1, &"x"))
+	var old := PackedByteArray(GSSimPlaylotEvents.write_hello(9, 128, 1, &"x"))
 	old.resize(old.size() - 12)
-	var older := PlaylotEvents.read_hello(GSNetReader.new(old))
+	var older := GSSimPlaylotEvents.read_hello(GSNetReader.new(old))
 	_check(bool(older["ok"]) and older["movement"] == Vector3.ZERO, "hello: a server without the movement numbers still reads")
-	_check(PlaylotEvents.read_movement(GSNetReader.new(PlaylotEvents.write_movement(Vector3(9999.0, 1.0, 20.0)))) == Vector3.ZERO, "movement: an absurd value is refused")
+	_check(GSSimPlaylotEvents.read_movement(GSNetReader.new(GSSimPlaylotEvents.write_movement(Vector3(9999.0, 1.0, 20.0)))) == Vector3.ZERO, "movement: an absurd value is refused")
 
-	var join := PlaylotEvents.read_join(
-		GSNetReader.new(PlaylotEvents.write_join(9, 31, "Ada", 2))
+	var join := GSSimPlaylotEvents.read_join(
+		GSNetReader.new(GSSimPlaylotEvents.write_join(9, 31, "Ada", 2))
 	)
 	_check(int(join["player_id"]) == 9 and int(join["net_id"]) == 31, "join: the ids")
 	_check(str(join["name"]) == "Ada", "join: the name")
 	_check(int(join["style_index"]) == 2, "join: the style")
 
-	var prop := PlaylotEvents.read_prop(
+	var prop := GSSimPlaylotEvents.read_prop(
 		GSNetReader.new(
-			PlaylotEvents.write_prop(77, &"crate", 9, false, Vector3(1.5, 2.5, -3.5))
+			GSSimPlaylotEvents.write_prop(77, &"crate", 9, false, Vector3(1.5, 2.5, -3.5))
 		)
 	)
 	_check(int(prop["net_id"]) == 77, "prop: the net id")
@@ -370,24 +370,24 @@ func _test_event_wire() -> void:
 		"prop: the position", str(prop["position"])
 	)
 
-	var gone := PlaylotEvents.read_prop_gone(
-		GSNetReader.new(PlaylotEvents.write_prop_gone(77, &"undo"))
+	var gone := GSSimPlaylotEvents.read_prop_gone(
+		GSNetReader.new(GSSimPlaylotEvents.write_prop_gone(77, &"undo"))
 	)
 	_check(int(gone["net_id"]) == 77 and gone["reason"] == &"undo" and not gone.has("death"),
 		"prop_gone: id and reason, and no fall for a prop that was not killed")
 	var npc_fall := GSPlayerDeath.new()
 	npc_fall.reaction = GSPlayerDeathReactions.CRUMPLE
 	npc_fall.roll_seed = 31
-	var killed_npc := PlaylotEvents.read_prop_gone(
-		GSNetReader.new(PlaylotEvents.write_prop_gone(78, &"killed", npc_fall))
+	var killed_npc := GSSimPlaylotEvents.read_prop_gone(
+		GSNetReader.new(GSSimPlaylotEvents.write_prop_gone(78, &"killed", npc_fall))
 	)
 	_check(bool(killed_npc["ok"]) and killed_npc.get("death") != null
 			and (killed_npc["death"] as GSPlayerDeath).reaction == GSPlayerDeathReactions.CRUMPLE
 			and (killed_npc["death"] as GSPlayerDeath).roll_seed == 31,
 		"prop_gone: a killed NPC carries how it falls", str(killed_npc))
 
-	var notice := PlaylotEvents.read_notice(
-		GSNetReader.new(PlaylotEvents.write_notice(9, "Budget reached."))
+	var notice := GSSimPlaylotEvents.read_notice(
+		GSNetReader.new(GSSimPlaylotEvents.write_notice(9, "Budget reached."))
 	)
 	_check(str(notice["text"]) == "Budget reached.", "notice: the text")
 
@@ -407,8 +407,8 @@ func _test_event_wire() -> void:
 
 func _test_event_wire_2() -> void:
 
-	var chat := PlaylotEvents.read_chat(
-		GSNetReader.new(PlaylotEvents.write_chat(_ew_wire))
+	var chat := GSSimPlaylotEvents.read_chat(
+		GSNetReader.new(GSSimPlaylotEvents.write_chat(_ew_wire))
 	)
 	_check(bool(chat["ok"]), "chat: the reader was not exhausted")
 	_check(String(chat["m"]) == "over here", "chat: the text")
@@ -430,8 +430,8 @@ func _test_event_wire_2() -> void:
 		var one := GSChatMessage.make(
 			kind as GSChatMessage.Kind, PlaylotServices.CHANNEL_ALL, "1", "A", "x"
 		)
-		var back := PlaylotEvents.read_chat(
-			GSNetReader.new(PlaylotEvents.write_chat(one.to_dictionary()))
+		var back := GSSimPlaylotEvents.read_chat(
+			GSNetReader.new(GSSimPlaylotEvents.write_chat(one.to_dictionary()))
 		)
 
 		if String(back["k"]) != one.kind_name():
@@ -439,9 +439,9 @@ func _test_event_wire_2() -> void:
 
 	_check(kinds_ok, "chat: every kind survives, not just the common one")
 
-	var said := PlaylotEvents.read_say(
+	var said := GSSimPlaylotEvents.read_say(
 		GSNetReader.new(
-			PlaylotEvents.write_say(PlaylotServices.CHANNEL_NEAR, "anybody?")
+			GSSimPlaylotEvents.write_say(PlaylotServices.CHANNEL_NEAR, "anybody?")
 		)
 	)
 	_check(
@@ -451,8 +451,8 @@ func _test_event_wire_2() -> void:
 	)
 
 	# --- combat, the match clock and progress ---
-	var hit := PlaylotEvents.read_combat(
-		GSNetReader.new(PlaylotEvents.write_combat(9, 63, 25, 12, false))
+	var hit := GSSimPlaylotEvents.read_combat(
+		GSNetReader.new(GSSimPlaylotEvents.write_combat(9, 63, 25, 12, false))
 	)
 	_check(
 		bool(hit["ok"]) and int(hit["health"]) == 63 and int(hit["armour"]) == 25
@@ -463,8 +463,8 @@ func _test_event_wire_2() -> void:
 	player_fall.reaction = GSPlayerDeathReactions.HEADSHOT_LAUNCH
 	player_fall.headshot = true
 	player_fall.direction = Vector3(0.0, 0.0, 1.0)
-	var died := PlaylotEvents.read_combat(
-		GSNetReader.new(PlaylotEvents.write_combat(9, 0, 0, 12, true, player_fall))
+	var died := GSSimPlaylotEvents.read_combat(
+		GSNetReader.new(GSSimPlaylotEvents.write_combat(9, 0, 0, 12, true, player_fall))
 	)
 	var carried: GSPlayerDeath = died.get("death")
 	_check(
@@ -476,8 +476,8 @@ func _test_event_wire_2() -> void:
 
 func _test_event_wire_3() -> void:
 
-	var clock := PlaylotEvents.read_match(
-		GSNetReader.new(PlaylotEvents.write_match(2, 96.0, 3, "Live"))
+	var clock := GSSimPlaylotEvents.read_match(
+		GSNetReader.new(GSSimPlaylotEvents.write_match(2, 96.0, 3, "Live"))
 	)
 	_check(
 		bool(clock["ok"]) and int(clock["state"]) == 2 and int(clock["round"]) == 3
@@ -490,8 +490,8 @@ func _test_event_wire_3() -> void:
 		"%.1f" % float(clock["seconds_left"])
 	)
 
-	var earned := PlaylotEvents.read_progress(
-		GSNetReader.new(PlaylotEvents.write_progress(9, &"build_50", "Getting started", 10))
+	var earned := GSSimPlaylotEvents.read_progress(
+		GSNetReader.new(GSSimPlaylotEvents.write_progress(9, &"build_50", "Getting started", 10))
 	)
 	_check(
 		bool(earned["ok"]) and String(earned["id"]) == "build_50"
@@ -500,8 +500,8 @@ func _test_event_wire_3() -> void:
 	)
 
 	# --- the map vote's cue, which is the other direction's vote traffic ---
-	var cue := PlaylotEvents.read_vote_cue(
-		GSNetReader.new(PlaylotEvents.write_vote_cue("vote_count", 7, true))
+	var cue := GSSimPlaylotEvents.read_vote_cue(
+		GSNetReader.new(GSSimPlaylotEvents.write_vote_cue("vote_count", 7, true))
 	)
 	_check(
 		bool(cue["ok"]) and String(cue["cue"]) == "vote_count"
@@ -515,15 +515,15 @@ func _test_event_wire_3() -> void:
 
 	# --- votes and loadouts ---
 	_check(
-		PlaylotEvents.read_vote(
-			GSNetReader.new(PlaylotEvents.write_vote("nominate pg_flatgrass"))
+		GSSimPlaylotEvents.read_vote(
+			GSNetReader.new(GSSimPlaylotEvents.write_vote("nominate pg_flatgrass"))
 		) == "nominate pg_flatgrass",
 		"vote: a token, which is a token because what an id MEANS is a source's business"
 	)
 
-	var loadout := PlaylotEvents.read_loadout(
+	var loadout := GSSimPlaylotEvents.read_loadout(
 		GSNetReader.new(
-			PlaylotEvents.write_loadout([["primary", "impulse"], ["tool", "physgun"]])
+			GSSimPlaylotEvents.write_loadout([["primary", "impulse"], ["tool", "physgun"]])
 		)
 	)
 	_check(
@@ -537,8 +537,8 @@ func _test_event_wire_3() -> void:
 	)
 
 	# A truncated packet must NOT decode as a valid message about nothing.
-	var truncated := PlaylotEvents.write_join(9, 31, "Ada", 2)
-	var short := PlaylotEvents.read_join(GSNetReader.new(truncated.slice(0, 2)))
+	var truncated := GSSimPlaylotEvents.write_join(9, 31, "Ada", 2)
+	var short := GSSimPlaylotEvents.read_join(GSNetReader.new(truncated.slice(0, 2)))
 	_check(not bool(short["ok"]), "a truncated join is reported as exhausted, not as zeros")
 
 func _test_event_wire_4() -> void:
@@ -546,8 +546,8 @@ func _test_event_wire_4() -> void:
 	# And a truncated chat line. [b]gs-timer found the general shape[/b]: a
 	# `StreamPeerBuffer` reads past its end by returning zeros rather than failing, so a
 	# replay truncated inside its header parsed as a valid replay of nothing.
-	var short_chat := PlaylotEvents.read_chat(
-		GSNetReader.new(PlaylotEvents.write_chat(_ew_wire).slice(0, 3))
+	var short_chat := GSSimPlaylotEvents.read_chat(
+		GSNetReader.new(GSSimPlaylotEvents.write_chat(_ew_wire).slice(0, 3))
 	)
 	_check(
 		not bool(short_chat["ok"]),
@@ -558,13 +558,13 @@ func _test_event_wire_4() -> void:
 	# smaller kind: game-zombie-zone sent HURT and AMMO as HELLO and MAP that way.
 	_check(PlaylotEvent.fits(), "every event kind fits the event's kind field",
 		"%d kinds in %d bits" % [PlaylotEvents.Kind.size(), PlaylotEvent.KIND_BITS])
-	var landed := PlaylotEvents.read_hit(GSNetReader.new(PlaylotEvents.write_hit(
+	var landed := GSSimPlaylotEvents.read_hit(GSNetReader.new(GSSimPlaylotEvents.write_hit(
 		Playlot.hit_victim_id(GSEntity.KIND_NPC, 26491176217), 17.5, Vector3(1.0, 1.4, -6.0), true, true)))
 	_check(bool(landed["ok"]) and GSEntity.kind_of(int(landed["victim"])) == GSEntity.KIND_NPC
 		and absf(float(landed["amount"]) - 17.5) < 0.1 and bool(landed["killed"]) and bool(landed["headshot"])
 		and (landed["point"] as Vector3).distance_to(Vector3(1.0, 1.4, -6.0)) < 0.01,
 		"HIT keeps the victim's kind, the amount, the point and both flags", str(landed))
-	var shattered := PlaylotEvents.read_shatter(GSNetReader.new(PlaylotEvents.write_shatter(Vector3(4.0, 1.0, -9.0), 2)))
+	var shattered := GSSimPlaylotEvents.read_shatter(GSNetReader.new(GSSimPlaylotEvents.write_shatter(Vector3(4.0, 1.0, -9.0), 2)))
 	_check(bool(shattered["ok"]) and int(shattered["material"]) == 2
 		and (shattered["at"] as Vector3).distance_to(Vector3(4.0, 1.0, -9.0)) < 0.05,
 		"SHATTER keeps where a prop broke and what it was made of", str(shattered))

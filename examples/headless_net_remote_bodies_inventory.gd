@@ -164,9 +164,9 @@ func _test_inventory_wire() -> void:
 
 	var sent := GSInvOp.move(BACKPACK, 12, BACKPACK, Vector2i(3, 4), true).to_dictionary()
 	sent["state"] = {"serial": "forged"}
-	var r := GSNetReader.new(PlaylotEvents.write_inv_op(41, sent))
-	var sub := PlaylotEvents.read_inv_ask(r)
-	var got := PlaylotEvents.read_inv_op(r)
+	var r := GSNetReader.new(GSSimPlaylotEvents.write_inv_op(41, sent))
+	var sub := GSSimPlaylotEvents.read_inv_ask(r)
+	var got := GSSimPlaylotEvents.read_inv_op(r)
 	var back := GSInvOp.from_dictionary(got["op"])
 	_check(
 		sub == PlaylotEvents.InvAsk.OP and bool(got["ok"]) and int(got["seq"]) == 41,
@@ -180,18 +180,18 @@ func _test_inventory_wire() -> void:
 	)
 	_check(back.state.is_empty(), "but not a state the client wrote into it", str(back.state))
 
-	var add := GSNetReader.new(PlaylotEvents.write_inv_op(2, GSInvOp.add(&"crate", 1, BACKPACK).to_dictionary()))
-	PlaylotEvents.read_inv_ask(add)
-	var add_got := PlaylotEvents.read_inv_op(add)
+	var add := GSNetReader.new(GSSimPlaylotEvents.write_inv_op(2, GSInvOp.add(&"crate", 1, BACKPACK).to_dictionary()))
+	GSSimPlaylotEvents.read_inv_ask(add)
+	var add_got := GSSimPlaylotEvents.read_inv_op(add)
 	var add_back := GSInvOp.from_dictionary(add_got["op"])
 	_check(
 		add_back.kind == GSInvOp.Kind.ADD and add_back.to_cell == Vector2i(-1, -1) and add_back.item == &"crate",
 		"an ADD's 'anywhere' cell survives, so a refusal matches what was predicted"
 	)
 
-	var ack_r := GSNetReader.new(PlaylotEvents.write_inv_ack(9, false, "no room"))
-	var ack_sub := PlaylotEvents.read_inv_tell(ack_r)
-	var ack := PlaylotEvents.read_inv_ack(ack_r)
+	var ack_r := GSNetReader.new(GSSimPlaylotEvents.write_inv_ack(9, false, "no room"))
+	var ack_sub := GSSimPlaylotEvents.read_inv_tell(ack_r)
+	var ack := GSSimPlaylotEvents.read_inv_ack(ack_r)
 	_check(
 		ack_sub == PlaylotEvents.InvTell.ACK and bool(ack["ok"]) and int(ack["seq"]) == 9
 			and not bool(ack["accepted"]) and str(ack["reason"]) == "no room",
@@ -205,9 +205,9 @@ func _test_inventory_wire() -> void:
 		}},
 		"parents": {}, "max_depth": 3, "next_child": 1,
 	}
-	var doc_r := GSNetReader.new(PlaylotEvents.write_inv_doc(17, doc))
-	var doc_sub := PlaylotEvents.read_inv_tell(doc_r)
-	var doc_got := PlaylotEvents.read_inv_doc(doc_r)
+	var doc_r := GSNetReader.new(GSSimPlaylotEvents.write_inv_doc(17, doc))
+	var doc_sub := GSSimPlaylotEvents.read_inv_tell(doc_r)
+	var doc_got := GSSimPlaylotEvents.read_inv_doc(doc_r)
 	var entry: Dictionary = {}
 	if bool(doc_got.get("ok", false)):
 		entry = ((doc_got["doc"]["containers"][String(BACKPACK)]["entries"] as Dictionary).get("3", {}))
@@ -222,18 +222,18 @@ func _test_inventory_wire() -> void:
 		huge_entries[str(i)] = {"item": "a_long_item_name_%d" % i, "count": 1, "cell": [i, 0], "rotated": false, "state": {}}
 	var huge := {"containers": {"x": {"entries": huge_entries}}}
 	_check(
-		PlaylotEvents.write_inv_doc(1, huge).is_empty(),
+		GSSimPlaylotEvents.write_inv_doc(1, huge).is_empty(),
 		"a bag too big to send is refused rather than truncated into JSON nobody can read"
 	)
 
-	var rs := GSNetReader.new(PlaylotEvents.write_inv_resync(5))
-	var rs_sub := PlaylotEvents.read_inv_ask(rs)
-	var buy := GSNetReader.new(PlaylotEvents.write_inv_buy(&"barrel"))
-	var buy_sub := PlaylotEvents.read_inv_ask(buy)
+	var rs := GSNetReader.new(GSSimPlaylotEvents.write_inv_resync(5))
+	var rs_sub := GSSimPlaylotEvents.read_inv_ask(rs)
+	var buy := GSNetReader.new(GSSimPlaylotEvents.write_inv_buy(&"barrel"))
+	var buy_sub := GSSimPlaylotEvents.read_inv_ask(buy)
 	_check(
-		rs_sub == PlaylotEvents.InvAsk.RESYNC and int(PlaylotEvents.read_inv_resync(rs)["seq"]) == 5
+		rs_sub == PlaylotEvents.InvAsk.RESYNC and int(GSSimPlaylotEvents.read_inv_resync(rs)["seq"]) == 5
 			and buy_sub == PlaylotEvents.InvAsk.BUY
-			and StringName(PlaylotEvents.read_inv_buy(buy)["item"]) == &"barrel",
+			and StringName(GSSimPlaylotEvents.read_inv_buy(buy)["item"]) == &"barrel",
 		"a request for the whole bag and a purchase round-trip"
 	)
 	_done()
@@ -327,9 +327,9 @@ func _inventory_events(peer_id: int) -> Array[Dictionary]:
 		if event == null or event.kind != PlaylotEvents.Kind.INVENTORY:
 			continue
 		var r := event.reader()
-		var entry := {"sub": PlaylotEvents.read_inv_tell(r)}
+		var entry := {"sub": GSSimPlaylotEvents.read_inv_tell(r)}
 		if int(entry["sub"]) == PlaylotEvents.InvTell.DOC:
-			entry.merge(PlaylotEvents.read_inv_doc(r))
+			entry.merge(GSSimPlaylotEvents.read_inv_doc(r))
 		out.append(entry)
 	return out
 

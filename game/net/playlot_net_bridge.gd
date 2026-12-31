@@ -80,8 +80,7 @@ func attach(p_game: Playlot, p_net: GSNetManager, link_parent: Node) -> GSResult
 		game.pane_broken.connect(_on_pane_broken)
 		game.prop_shattered.connect(_on_shattered)
 		game.movement_changed.connect(_on_movement_changed)
-		game.addon_message.connect(func(addon: String, body: Dictionary) -> void:
-			_broadcast(PlaylotEvents.Kind.ADDON, PlaylotEvents.write_addon(addon, body)))
+		game.addon_message.connect(_on_addon_message)
 		# To the one who hit, and nobody else: a confirmation is about what YOU did.
 		game.hit_landed.connect(_on_hit_landed)
 		game.weapon_picked_up.connect(_on_weapon_picked_up)

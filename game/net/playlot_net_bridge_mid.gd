@@ -14,9 +14,7 @@ func _attach_inventory() -> void:
 	if net.is_server:
 		inventory_net.bind_server(game.inventory)
 		inventory_net.tell_fn = _inventory_tell
-		inventory_net.notice_fn = func(peer_id: int, text: String) -> void:
-			_tell(peer_id, PlaylotEvents.Kind.NOTICE,
-				PlaylotEvents.write_notice(player_for_peer(peer_id), text))
+		inventory_net.notice_fn = tell_notice
 		inventory_net.charge_fn = _charge
 		inventory_net.bag_key_fn = inventory_key_fn
 	else:
@@ -40,26 +38,6 @@ func watch_npc_spawner(spawner: GSNpcSpawner, catalogue: GSNpcCatalogue) -> void
 	# Before `removed`, while the body is there: how it falls, sent with the PROP_GONE.
 	spawner.died.connect(func(npc: GSNpcInstance, by: StringName) -> void:
 		var _fall := game.decide_npc_death(npc.node as Node3D, by, npc.def.max_health if npc.def != null else 0.0))
-
-
-## Puts one of this player's saved builds down in front of them. Client side.
-func ask_load_build(build_name: String) -> void:
-	_ask(PlaylotEvents.Ask.ARM_PROP, PlaylotEvents.write_arm(
-		PlaylotEvents.ARM_LOAD_BUILD, StringName(build_name)
-	))
-
-
-## Asks the server to start an addon's menu entry, [param key] being `addon/item`, with the
-## point the player is looking at. Client side.
-func ask_addon_item(key: String, at: Vector3) -> void:
-	_ask(PlaylotEvents.Ask.ARM_PROP, PlaylotEvents.write_arm(
-		PlaylotEvents.ARM_ADDON_ITEM, StringName(key), JSON.stringify([at.x, at.y, at.z])
-	))
-
-
-## A player's saved builds, to that player. Server side.
-func send_builds(peer_id: int, list: Array) -> void:
-	_tell(peer_id, PlaylotEvents.Kind.BUILDS, PlaylotEvents.write_builds(list))
 
 
 ## The local thrower's own launches, flown now; [method _apply_projectile] adopts them when

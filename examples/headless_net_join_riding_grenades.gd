@@ -345,7 +345,7 @@ func _test_zee_over_the_wire_2() -> void:
 	PlaylotZee.Art.show_held(_zotw_mirror, null)
 	if _zotw_mirror_net != null:
 		_zotw_mirror_net.net_reloading = true
-	_client_bridge._apply_weapon(GSNetReader.new(PlaylotEvents.write_weapon(SESSION, &"zee_smg")))
+	_client_bridge._apply_weapon(GSNetReader.new(GSSimPlaylotEvents.write_weapon(SESSION, &"zee_smg")))
 	var late: Variant = _zotw_mirror.zee_world if _zotw_mirror != null else null
 	_check(
 		late is ZeeWorldModel and (late as ZeeWorldModel).get(&"_reloading") == true,

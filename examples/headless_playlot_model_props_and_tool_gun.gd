@@ -651,8 +651,8 @@ func _test_editing_a_selected_prop_3() -> void:
 		"a selected prop that is removed is simply no longer selected")
 
 	# The wire
-	var bytes := PlaylotEvents.write_selection(42, "Wooden crate", {"size": 2.0, "frozen": true}, "")
-	var back := PlaylotEvents.read_selection(GSNetReader.new(bytes))
+	var bytes := GSSimPlaylotEvents.write_selection(42, "Wooden crate", {"size": 2.0, "frozen": true}, "")
+	var back := GSSimPlaylotEvents.read_selection(GSNetReader.new(bytes))
 	_check(bool(back["ok"]) and int(back["net_id"]) == 42 and str(back["name"]) == "Wooden crate"
 		and is_equal_approx(float((back["settings"] as Dictionary)["size"]), 2.0) and bool((back["settings"] as Dictionary)["frozen"]),
 		"a selection survives the wire", str(back))

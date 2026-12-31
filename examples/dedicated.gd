@@ -480,8 +480,8 @@ func _test_services() -> void:
 	var wire := line.to_dictionary()
 	wire["x"] = {"p": 7}
 
-	var back := PlaylotEvents.read_chat(
-		GSNetReader.new(PlaylotEvents.write_chat(wire))
+	var back := GSSimPlaylotEvents.read_chat(
+		GSNetReader.new(GSSimPlaylotEvents.write_chat(wire))
 	)
 	_check(bool(back["ok"]), "a chat line round-trips")
 	_check(String(back["m"]) == "over here", "with the text")
@@ -504,8 +504,8 @@ func _test_services() -> void:
 		var one := GSChatMessage.make(
 			kind as GSChatMessage.Kind, PlaylotServices.CHANNEL_ALL, "1", "Ada", "x"
 		)
-		var round_trip := PlaylotEvents.read_chat(
-			GSNetReader.new(PlaylotEvents.write_chat(one.to_dictionary()))
+		var round_trip := GSSimPlaylotEvents.read_chat(
+			GSNetReader.new(GSSimPlaylotEvents.write_chat(one.to_dictionary()))
 		)
 
 		if String(round_trip["k"]) != one.kind_name():

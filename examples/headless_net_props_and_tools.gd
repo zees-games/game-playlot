@@ -138,7 +138,7 @@ func _test_local_is_predicted_3() -> void:
 
 	# HELLO first: the client forgets its mirror, as a LEAVE would, and is admitted again.
 	_client_bridge._on_event(PlaylotEvent.new(
-		PlaylotEvents.Kind.LEAVE, PlaylotEvents.write_player(SESSION)
+		PlaylotEvents.Kind.LEAVE, GSSimPlaylotEvents.write_player(SESSION)
 	))
 	await get_tree().process_frame
 	_check(_client_player() == null, "a client that forgot its own player has none")

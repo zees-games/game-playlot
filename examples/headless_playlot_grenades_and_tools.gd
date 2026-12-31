@@ -363,25 +363,25 @@ func _test_aw_grenades() -> void:
 
 
 func _check_aw_wire_format() -> void:
-	var wire_fire := PlaylotEvents.write_detonate(3, Vector3(1, 2, 3), 4.0, 2, 7.5)
+	var wire_fire := GSSimPlaylotEvents.write_detonate(3, Vector3(1, 2, 3), 4.0, 2, 7.5)
 	var wr := GSNetReader.new(wire_fire)
 	var _sub := wr.read_uint(PlaylotEvents.PROJECTILE_SUB_BITS)
-	var rd := PlaylotEvents.read_detonate(wr)
+	var rd := GSSimPlaylotEvents.read_detonate(wr)
 	_check(bool(rd["ok"]) and int(rd["fx"]) == 2 and absf(float(rd["seconds"]) - 7.5) < 0.001,
 		"a detonation carries the utility kind and its seconds", str(rd))
-	var plain := GSNetReader.new(PlaylotEvents.write_detonate(3, Vector3(1, 2, 3), 4.0))
+	var plain := GSNetReader.new(GSSimPlaylotEvents.write_detonate(3, Vector3(1, 2, 3), 4.0))
 	var _sub2 := plain.read_uint(PlaylotEvents.PROJECTILE_SUB_BITS)
-	var pr := PlaylotEvents.read_detonate(plain)
+	var pr := GSSimPlaylotEvents.read_detonate(plain)
 	_check(bool(pr["ok"]) and int(pr["fx"]) == 0, "and a plain blast carries none")
-	var bl := GSNetReader.new(PlaylotEvents.write_blind(3.5))
+	var bl := GSNetReader.new(GSSimPlaylotEvents.write_blind(3.5))
 	_check(bl.read_uint(PlaylotEvents.PROJECTILE_SUB_BITS) == PlaylotEvents.ProjectileTell.BLIND
-		and absf(float(PlaylotEvents.read_blind(bl)["seconds"]) - 3.5) < 0.01, "a blind tell carries its seconds")
-	var soft := GSNetReader.new(PlaylotEvents.write_blind(3.5, 0.4))
+		and absf(float(GSSimPlaylotEvents.read_blind(bl)["seconds"]) - 3.5) < 0.01, "a blind tell carries its seconds")
+	var soft := GSNetReader.new(GSSimPlaylotEvents.write_blind(3.5, 0.4))
 	var _sub3 := soft.read_uint(PlaylotEvents.PROJECTILE_SUB_BITS)
-	var sr := PlaylotEvents.read_blind(soft)
-	var full := GSNetReader.new(PlaylotEvents.write_blind(3.5))
+	var sr := GSSimPlaylotEvents.read_blind(soft)
+	var full := GSNetReader.new(GSSimPlaylotEvents.write_blind(3.5))
 	var _sub4 := full.read_uint(PlaylotEvents.PROJECTILE_SUB_BITS)
-	_check(absf(float(sr["strength"]) - 0.4) < 0.04 and absf(float(PlaylotEvents.read_blind(full)["strength"]) - 1.0) < 0.001,
+	_check(absf(float(sr["strength"]) - 0.4) < 0.04 and absf(float(GSSimPlaylotEvents.read_blind(full)["strength"]) - 1.0) < 0.001,
 		"a blind tell carries the flash strength, full by default")
 
 
@@ -413,11 +413,11 @@ func _test_grenades_4() -> void:
 	spawn.splash_radius = 4.0
 	spawn.fuse_ticks = 200
 	spawn.life_ticks = 300
-	var wire := PlaylotEvents.write_launch(9, spawn, &"u3", true)
+	var wire := GSSimPlaylotEvents.write_launch(9, spawn, &"u3", true)
 	var reader := GSNetReader.new(wire)
 	_check(reader.read_uint(PlaylotEvents.PROJECTILE_SUB_BITS) == PlaylotEvents.ProjectileTell.LAUNCH,
 		"a launch says it is one")
-	var read := PlaylotEvents.read_launch(reader)
+	var read := GSSimPlaylotEvents.read_launch(reader)
 	var back: GSWeaponSpawn = read["spawn"]
 	_check(bool(read["ok"]) and int(read["serial"]) == 9 and back.velocity == spawn.velocity
 		and back.fuse_ticks == 200 and bool(back.meta[&"sticks"]) and read["owner_id"] == &"u3"

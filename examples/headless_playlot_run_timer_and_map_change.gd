@@ -222,8 +222,8 @@ func _test_saved_builds_2() -> void:
 	_check(PlaylotBuilds.is_custom_prop(two_welded) and not PlaylotBuilds.is_custom_prop(to_world)
 		and not PlaylotBuilds.is_custom_prop(roped) and not PlaylotBuilds.is_custom_prop({"props": [{"id": "plank"}]}),
 		"a custom prop is two or more props welded into one piece, and nothing welded to the world")
-	var wire := PlaylotEvents.write_builds([{"name": "bridge", "props": 6, "custom": false}, {"name": "car", "props": 9, "custom": true}])
-	var back := PlaylotEvents.read_builds(GSNetReader.new(wire))
+	var wire := GSSimPlaylotEvents.write_builds([{"name": "bridge", "props": 6, "custom": false}, {"name": "car", "props": 9, "custom": true}])
+	var back := GSSimPlaylotEvents.read_builds(GSNetReader.new(wire))
 	_check(bool(back["ok"]) and (back["builds"] as Array).size() == 2 and back["builds"][1]["name"] == "car"
 		and bool(back["builds"][1]["custom"]) and int(back["builds"][0]["props"]) == 6, "and the list crosses the wire whole", str(back))
 

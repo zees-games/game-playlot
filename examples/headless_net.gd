@@ -135,9 +135,9 @@ func _test_hull_view_wire() -> void:
 	var back := PlaylotNetCommand.new()
 	back.read(GSNetReader.new(writer.to_bytes()))
 	var refused := ["[\"nan\",0,0]", "[1e400,0,0]", "[0,-1e400,0]", "[0,0,1e300]", "[0,{},0]"].all(
-		func(p: String) -> bool: return PlaylotEvents.read_point(p) == Vector3.ZERO
+		func(p: String) -> bool: return GSSimPlaylotEvents.read_point(p) == Vector3.ZERO
 	)
-	_check(refused and PlaylotEvents.read_point("[1,2.5,3]") == Vector3(1, 2.5, 3), "a NaN or infinite point from a client is never used")
+	_check(refused and GSSimPlaylotEvents.read_point("[1,2.5,3]") == Vector3(1, 2.5, 3), "a NaN or infinite point from a client is never used")
 	_check(back.view_lag_q == 37 and back.view_back == 9 and back.view_span == 2, "the lag and the snapshot pair survive the wire", "%d %d %d" % [back.view_lag_q, back.view_back, back.view_span])
 	var bare := PlaylotNetCommand.new()
 	var bare_writer := GSNetWriter.new()

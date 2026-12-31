@@ -107,7 +107,7 @@ signal combat_received(state: Dictionary)
 signal body_fell(figure: Node3D, death: GSPlayerDeath)
 signal match_received(state: Dictionary)
 signal progress_received(state: Dictionary)
-## The map vote's cue and countdown second, from [method PlaylotEvents.read_vote_cue].
+## The map vote's cue and countdown second, from [method GSSimPlaylotEvents.read_vote_cue].
 signal vote_cue_received(state: Dictionary)
 ## The vote's clock changed: [member clock_view] has just adopted [param state]. Client
 ## side.

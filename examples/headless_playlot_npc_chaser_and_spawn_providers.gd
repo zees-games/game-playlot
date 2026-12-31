@@ -276,8 +276,8 @@ func playlot_receive(msg: Dictionary) -> void:
 	_check(not addons.activate("nope/nothing", ctx).ok, "an unknown entry is refused")
 	_check(not addons.deliver("fake_plain", {}), "and a message for an addon with no hook goes nowhere")
 
-	var wire := PlaylotEvents.write_addon("fake_with_hook", {"x": 2})
-	var back := PlaylotEvents.read_addon(GSNetReader.new(wire))
+	var wire := GSSimPlaylotEvents.write_addon("fake_with_hook", {"x": 2})
+	var back := GSSimPlaylotEvents.read_addon(GSNetReader.new(wire))
 	_check(bool(back["ok"]) and back["addon"] == "fake_with_hook" and int(back["body"]["x"]) == 2,
 		"an addon message survives the wire")
 	_check(preload("../game/net/playlot_event.gd").fits(), "and every event kind still fits its field")
