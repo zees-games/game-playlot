@@ -186,20 +186,3 @@ func _register_net_vars() -> void:
 	replicate(&"net_downed", GSNetVar.Type.BOOL).server_driven()
 	replicate(&"net_flashlight", GSNetVar.Type.BOOL).server_driven()
 	replicate(&"net_multi", GSNetVar.Type.UINT).bits(11).server_driven()
-
-
-func _net_apply_input(input: GSNetInput, _tick: int) -> void:
-	if _work != null:
-		_work.apply_input(self, input)
-
-
-## On the authority the whole game ticks as one — every entity moves, then every player,
-## then every timer sees the positions those moves produced — so the first behaviour
-## through drives the game and the rest find it done. On a predicting client there is one
-## predicted player, and simulating it directly is the whole of what a client may
-## compute: the props are rigid bodies and a client cannot reproduce them.
-func _net_simulate(tick: int, delta: float) -> void:
-	if _work != null:
-		_work.simulate(self, tick, delta)
-
-
