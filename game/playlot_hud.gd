@@ -69,6 +69,7 @@ var damage_numbers: GSDamageNumbers = null
 
 ## A run timer's HUD block (gs-timer's `GSTimerHud`), or null. See [method set_timer_hud].
 var timer_hud: Control = null
+var _timer_manager: Node = null
 
 ## `func(player_id) -> PackedStringArray`: a run timer's parts of the status line (the
 ## track, the checkpoint, PRACTICE). Unset without one.

@@ -63,7 +63,6 @@ var _assisted: Dictionary[StringName, bool] = {}
 var _batches := false
 
 var _hud: Control = null
-var _hud_block: Control = null
 var _hud_player: StringName = &""
 
 
@@ -515,42 +514,13 @@ func attach_hud(hud: Control, player_id: StringName) -> void:
 	block.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.set_timer_hud(block)
 	_hud = hud
-	_hud_block = block
+	hud.set("_timer_manager", manager)
 	_hud_player = player_id
-	hud.status_fn = _status
 
 	manager.connect("player_staged", func(key: StringName, number: int, split: float) -> void:
 		if game.match_id(key) == _hud_player and is_instance_valid(_hud):
 			_hud.notice("Stage %d — %s" % [number, _run.format_time(split)])
 	)
-
-
-func _process(_delta: float) -> void:
-	if _hud_block == null or not is_instance_valid(_hud_block):
-		return
-	var player: Node = game.players.get(_hud_player)
-	if player == null or player.timer == null:
-		return
-	var timer: Object = player.timer
-	var style: Object = timer.get("style")
-	_hud_block.set("style_name", str(style.get("display_name")) if style != null else "")
-	_hud_block.call("show_run", timer.get("run"), player.speed(), player.controller.stats.to_dictionary())
-
-
-## The run's parts of the HUD's status line: checkpoints, PRACTICE (a run that used one is
-## never filed, and the finish line is the worst moment to learn it) and the track, always.
-func _status(player_id: StringName) -> PackedStringArray:
-	var parts := PackedStringArray()
-	var key: StringName = game.record_key(player_id)
-	var checkpoints: Object = manager.call("checkpoints_for", key)
-	if checkpoints != null and not bool(checkpoints.call("is_empty")):
-		parts.append("cp %d/%d" % [int(checkpoints.get("index")) + 1, int(checkpoints.call("count"))])
-	var timer: Object = manager.call("timer_for", key)
-	if timer != null:
-		if bool(timer.get("run").get("used_checkpoints")):
-			parts.append("PRACTICE")
-		parts.append(_track.name_of(int(timer.get("track"))))
-	return parts
 
 
 ## The client's track and checkpoint keys.
