@@ -166,43 +166,6 @@ func _on_hit(victim: int, amount: float, point: Vector3, killed: bool, headshot:
 		var _blood := presentation.on_body_hit(victim, point, camera.global_position)
 
 
-func _on_mouse_button(event: InputEventMouseButton) -> void:
-	# A zee gun's aim and quick melee are rows (right and middle by default); with a tool or a
-	# toy in hand the buttons below keep what they always did.
-	if _zee_rig() != null:
-		if event.is_action(PlaylotBindings.AIM):
-			_aiming = event.pressed
-			return
-		if event.is_action(PlaylotBindings.BASH):
-			if event.pressed:
-				_secondary_down()
-			else:
-				_secondary_up()
-			return
-
-	match event.button_index:
-		MOUSE_BUTTON_LEFT:
-			if event.pressed:
-				_primary_down()
-			else:
-				_primary_up()
-		MOUSE_BUTTON_RIGHT:
-			if event.pressed:
-				_secondary_down()
-			else:
-				_secondary_up()
-		MOUSE_BUTTON_WHEEL_UP:
-			if _holding:
-				player.phys_gun.push(1.0, 0.1)
-			elif event.pressed:
-				_wheel_cycle(event)
-		MOUSE_BUTTON_WHEEL_DOWN:
-			if _holding:
-				player.phys_gun.push(-1.0, 0.1)
-			elif event.pressed:
-				_wheel_cycle(event)
-
-
 ## The wheel on gs-menu's previous and next weapon actions (so a rebind works) and the pad
 ## shoulders. A held prop keeps the wheel for push and pull; a wheel event is never a key, so
 ## one tick cannot cycle on both paths.

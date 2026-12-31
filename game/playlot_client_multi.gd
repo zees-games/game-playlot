@@ -4,9 +4,6 @@ extends "playlot_client_net.gd"
 ## [b]Held R owns the keyboard and mouse.[/b] Number keys pick a mode only while it is down; without it 1 2 3 and the wheel are the weapon inventory.
 ## While down the mouse moves the cursor on the hologram rather than the view, and a click confirms.
 
-## Pixels of vertical mouse travel per hologram row.
-const MULTI_ROW_PIXELS := 24.0
-const MULTI_STICK_DEADZONE := 0.6
 const MULTI_RELOAD_TAP := 0.1
 
 static var _multi_crowd: RefCounted = GSNativeHooks.make(&"GSSimPlaylotCrowd", "nobody holds a multitool")
@@ -43,73 +40,6 @@ func _multi_hold_seconds() -> float:
 	if presentation != null and presentation.settings != null:
 		return presentation.settings.get_float(&"multitool_hold_seconds", PlaylotMultitool.HOLD_SECONDS)
 	return PlaylotMultitool.HOLD_SECONDS
-
-
-## Returns true when the event is the multi-tool's and nothing else may act on it.
-func _multi_input(event: InputEvent) -> bool:
-	if event is InputEventKey:
-		var key := event as InputEventKey
-		if key.is_action(PlaylotBindings.RELOAD):
-			if key.is_echo():
-				return true
-			if key.pressed:
-				_multi_press()
-			else:
-				_multi_release()
-			return true
-
-	if not _multi_held:
-		return false
-
-	if event is InputEventKey:
-		var number := _multi_number(event as InputEventKey)
-		if number >= 0:
-			if (event as InputEventKey).pressed and not (event as InputEventKey).is_echo():
-				_multi_pick(number)
-			return true
-		# Anything else (movement keys, Escape) still works as ever.
-		return false
-
-	if event is InputEventMouseMotion:
-		if _multi_open:
-			_multi_move((event as InputEventMouseMotion).relative.y / MULTI_ROW_PIXELS)
-		return true
-
-	if event is InputEventMouseButton:
-		var button := event as InputEventMouseButton
-		if button.pressed and _multi_open:
-			match button.button_index:
-				MOUSE_BUTTON_LEFT:
-					_multi_commit(_multi_hover())
-				MOUSE_BUTTON_WHEEL_UP:
-					_multi_move(-1.0)
-				MOUSE_BUTTON_WHEEL_DOWN:
-					_multi_move(1.0)
-		return true
-
-	if event is InputEventJoypadMotion:
-		var motion := event as InputEventJoypadMotion
-		if motion.axis == JOY_AXIS_RIGHT_Y and _multi_open:
-			if absf(motion.axis_value) < MULTI_STICK_DEADZONE:
-				_multi_stick_armed = true
-			elif _multi_stick_armed:
-				_multi_stick_armed = false
-				_multi_move(signf(motion.axis_value))
-			return true
-
-	return false
-
-
-## 1..9 and 0 (top row or keypad) are modes 0..9; -1 for any other key.
-static func _multi_number(key: InputEventKey) -> int:
-	var code := key.physical_keycode
-	if code >= KEY_1 and code <= KEY_9:
-		return code - KEY_1
-	if code >= KEY_KP_1 and code <= KEY_KP_9:
-		return code - KEY_KP_1
-	if code == KEY_0 or code == KEY_KP_0:
-		return 9
-	return -1
 
 
 func _multi_press() -> void:

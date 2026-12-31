@@ -167,47 +167,10 @@ func _touch_ignores(position: Vector2) -> bool:
 	return button != null and button.is_visible_in_tree() and button.get_global_rect().has_point(position)
 
 
-## A finger on the look or move half goes to the touch sampler; with a menu open it is the menu's. With gs-mobile's
-## overlay up it forwards every touch itself, so nothing is handed over twice.
-func _on_screen_touch(event: InputEvent) -> void:
-	if _menu_is_open() or (_touch != null and _touch.takes(event)):
-		return
-	var sampler := active_sampler()
-	if sampler is GSFpsTouchSampler:
-		(sampler as GSFpsTouchSampler).set_screen_width(get_viewport().get_visible_rect().size.x)
-	if sampler != null:
-		sampler.handle_event(event)
-
-
 ## The spawn-menu key (Q) is the one key that still means something while the menu is open.
 func _is_menu_key(event: InputEvent) -> bool:
 	return event is InputEventKey and (event.is_action(PlaylotBindings.SPAWN_MENU) \
 		or (event.is_action(PlaylotBindings.PROFILES) and screens != null and screens.is_open(&"profiles")))
-
-
-func _on_mouse_motion(event: InputEventMouseMotion) -> void:
-	if _menu_is_open():
-		return
-
-	if not mouse_drives_view():
-		return
-
-	if _rotating and _holding:
-		# Turning the prop instead of the view, which is what makes the physics gun
-		# a building tool. `GSPhysGun` stores the orientation relative to the view,
-		# so this composes with looking around rather than fighting it.
-		player.phys_gun.rotate_held(-event.relative.x * 0.4, -event.relative.y * 0.4)
-		return
-
-	var sampler := active_sampler()
-
-	if sampler == null:
-		return
-
-	# Handed to the sampler, which accumulates it and spends it on the next
-	# simulated tick. Applying it to the view here would make the look a function of
-	# how many mouse events happened to land in a frame.
-	sampler.handle_event(event)
 
 
 ## The tools in hand-order: the physics gun, the gravity gun, then every weapon this server
