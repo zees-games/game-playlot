@@ -175,62 +175,6 @@ static func _session_key(session_id: int) -> StringName:
 	return StringName("u%d" % session_id)
 
 
-func _server_op(peer_id: int, session_id: int, key: StringName, seq: int, op_dict: Dictionary) -> void:
-	var last := int(_last_seq.get(peer_id, 0))
-	if seq <= last:
-		# A sequence number going backwards is a client that is broken or replaying.
-		# Answered with nothing: the answer to #seq has already been sent once.
-		GSLog.debug(CHANNEL, "an op arrived out of sequence", {
-			"peer": peer_id, "seq": seq, "last": last,
-		})
-		return
-	_last_seq[peer_id] = seq
-
-	var op := GSInvOp.from_dictionary(op_dict)
-	if not CLIENT_KINDS.has(int(op.kind)):
-		_ack(peer_id, seq, false, "that is the server's to do")
-		return
-
-	var m := inventory.for_player(key)
-	_applying_client = true
-	# The actor is the SESSION's player id, from the peer the request arrived on — never
-	# anything in the message, which is gs-inventory's rule about `actor`. It is also what
-	# the manager's rate limit is keyed on ([constant PlaylotInventory.OPS_PER_SECOND]),
-	# so a flood is refused there and answered here like any other refusal: not dropped,
-	# because the client has already applied it and is waiting to hear.
-	var res := m.apply(op, _session_key(session_id))
-	_applying_client = false
-
-	_ack(peer_id, seq, res.ok, res.error.message if not res.ok and res.error != null else "")
-
-
-## Buys one [param item_id] into the bag of [param session_id].
-##
-## [b]Checked, then charged, then given — and the check includes room.[/b] See
-## [method PlaylotInventory.may_give]: a purchase that is charged and then refused is
-## the one thing a shop must not do.
-func buy(peer_id: int, session_id: int, item_id: StringName) -> GSResult:
-	if not is_server or inventory == null:
-		return GSResult.fail(GSError.CODE_STATE, "no inventory")
-	var key: StringName = _bag_of_peer.get(peer_id, bag_key(session_id))
-	var may := inventory.may_give(key, item_id)
-	if may.ok and charge_fn.is_valid():
-		may = charge_fn.call(_session_key(session_id), item_id) as GSResult
-	if not may.ok:
-		if notice_fn.is_valid() and peer_id > 0:
-			notice_fn.call(peer_id, "Cannot buy %s: %s" % [item_id, may.error.message])
-		return may
-	return inventory.give(key, item_id)
-
-
-func _on_bag_changed(key: StringName) -> void:
-	if _applying_client:
-		return
-	_dirty[key] = true
-
-
-# --- Client ----------------------------------------------------------------
-
 ## The server said who this client is. A HELLO is a new admission, so it is a new bag:
 ## anything from before it — a previous connection's ops, a previous connection's bag — is
 ## void, and the server has just reset its sequence for this peer to zero.
@@ -240,18 +184,6 @@ func _on_bag_changed(key: StringName) -> void:
 ## the new bag would be applied to somebody else's layout under a sequence the server has
 ## forgotten.
 ## This client's own bag, or null before the server has said whose it is.
-func local_manager() -> GSInvManager:
-	if is_server or inventory == null or _bag_key == &"":
-		return null
-	var fresh := not inventory.has_bag(_bag_key)
-	var m := inventory.for_player(_bag_key)
-	if fresh:
-		m.send_fn = _on_predicted
-		m.applied.connect(func(_op: GSInvOp, _r: GSResult) -> void: changed.emit())
-		m.reloaded.connect(func() -> void: changed.emit())
-	return m
-
-
 ## Buy one of [param item_id] into the bag. Not predicted: whether it can be afforded is
 ## the server's, and the whole bag comes back either way.
 func ask_buy(item_id: StringName) -> void:
@@ -261,122 +193,6 @@ func ask_buy(item_id: StringName) -> void:
 
 func in_flight_count() -> int:
 	return _in_flight.size()
-
-
-func _index_of(seq: int) -> int:
-	for i in range(_in_flight.size()):
-		if int(_in_flight[i]["seq"]) == seq:
-			return i
-	return -1
-
-
-func _on_ack(seq: int, accepted: bool, reason: String) -> void:
-	var m := local_manager()
-	var at := _index_of(seq)
-	if m == null or at < 0:
-		# Already settled by a document that included it.
-		return
-
-	var head: Dictionary = _in_flight[at]
-
-	# The common case, and the only one the addon's own confirm is right for.
-	if at == 0 and accepted and not bool(head["lost"]):
-		m.confirm(head["op"])
-		_in_flight.remove_at(0)
-		confirmed_count += 1
-		return
-
-	if accepted and bool(head["lost"]):
-		# The server accepted something this client could no longer apply after a
-		# correction. The two have diverged, and only the server's document can say how.
-		_in_flight.remove_at(at)
-		resync()
-		return
-
-	if _in_flight.size() > MAX_ROLLBACK:
-		resync()
-		return
-
-	# Everything before #seq was never answered, so it never arrived: dropped on the way,
-	# and refused by nobody. Roll back everything this client has applied, newest first —
-	# the one order in which `rollback`'s match-by-content cannot pick the wrong one of two
-	# identical ops, because the newest match IS the one being undone.
-	_rewind(m)
-
-	var answered := _in_flight.slice(0, at + 1)
-	var rest := _in_flight.slice(at + 1)
-	_in_flight.clear()
-
-	# The server applied #seq on a bag without the lost ones, so the client does the same.
-	var diverged := false
-	if accepted:
-		_replaying = true
-		var again := m.apply(GSInvOp.from_dictionary(head["op"]))
-		_replaying = false
-		if again.ok:
-			m.confirm(head["op"])
-			confirmed_count += 1
-		else:
-			diverged = true
-	else:
-		rolled_back_count += 1
-
-	# The ones before it, which nobody answered.
-	rolled_back_count += answered.size() - 1
-
-	_replay(m, rest)
-
-	if not accepted:
-		GSLog.debug(CHANNEL, "an inventory op was refused and rolled back", {
-			"seq": seq, "why": reason,
-		})
-		refused.emit(reason)
-	if at > 0:
-		GSLog.debug(CHANNEL, "inventory ops were never answered and were rolled back", {
-			"count": at,
-		})
-	if diverged:
-		# The server accepted what this client cannot apply once the lost ones are gone.
-		resync()
-
-
-## Undoes every op this client has applied and not had answered, newest first.
-##
-## Newest first because each `rollback` re-applies whatever was predicted after its op;
-## undone from the back there is nothing after it left to re-apply, and the flight comes
-## off as a whole whichever of two identical ops the manager's content match picks. An op
-## marked lost is not applied, and is skipped — the manager leaves a rollback of something
-## it no longer holds alone.
-func _rewind(m: GSInvManager) -> void:
-	for i in range(_in_flight.size() - 1, -1, -1):
-		if not bool(_in_flight[i]["lost"]):
-			m.rollback(_in_flight[i]["op"])
-
-
-## Re-applies [param entries] on top of whatever the bag now is, without sending them again.
-func _replay(m: GSInvManager, entries: Array) -> void:
-	_replaying = true
-	for entry: Dictionary in entries:
-		var res := m.apply(GSInvOp.from_dictionary(entry["op"]))
-		entry["lost"] = not res.ok
-		_in_flight.append(entry)
-	_replaying = false
-
-
-func _on_doc(through: int, doc: Dictionary) -> void:
-	var m := local_manager()
-	if m == null:
-		return
-	var res := m.adopt(doc)
-	if not res.ok:
-		GSLog.warn(CHANNEL, "the server's bag would not load", {"why": res.error.message})
-		return
-	var rest: Array[Dictionary] = []
-	for entry in _in_flight:
-		if int(entry["seq"]) > through:
-			rest.append(entry)
-	_in_flight.clear()
-	_replay(m, rest)
 
 
 func describe() -> Dictionary:
