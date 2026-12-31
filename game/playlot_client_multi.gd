@@ -384,20 +384,6 @@ func open_spawn_menu() -> void:
 	_menu_pinned = true
 
 
-## Offline, a held left button repeats spawn mode (online the server reads the held button).
-func _physics_process(delta: float) -> void:
-	super(delta)
-	if link != null or bridge != null or not _spawn_firing or weapon == null or player == null or _covered():
-		return
-	var again := weapon.held(_space(), player.eye_position(), player.aim_direction(), delta)
-	if again == null:
-		return
-	_report(again)
-	if toy_view != null and is_instance_valid(toy_view):
-		toy_view.call(&"kick")
-	player.multi_fire = (player.multi_fire + 1) & 0xF
-
-
 ## "Spawn with multi-tool" on a Q menu card: spawn mode in hand with [param item_id] armed, menu closed.
 func _on_multi_spawn_chosen(kind: String, item_id: StringName) -> void:
 	if not PlaylotMultitool.PICK_KINDS.has(kind) or item_id == &"":

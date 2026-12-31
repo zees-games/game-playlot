@@ -202,29 +202,6 @@ func _build_pause() -> void:
 		_bind_look()
 
 
-static var _frame: RefCounted = GSNativeHooks.make(&"GSSimPlaylotFrame", "the camera and the picture stand still")
-
-
-## The drawn frame: sounds and effects at the eye, everybody drawn at this frame's time, then the hands and the camera.
-## The hooks it calls by name (`_multi_tick`, `_present_beacons`, `present_camera`, ...) are still the script's.
-# native-twin: GSSimPlaylotFrame.run
-func _process(delta: float) -> void:
-	if _frame != null:
-		_frame.run(self, delta)
-
-
-## Whether the sights may come up: only first person, with the pointer on the view, no menu up, a zee gun in hand and the player alive.
-func _aim_may() -> bool:
-	return _zee_rig() != null and mouse_drives_view() and not _menu_is_open() and view_id() == &"fp" and player != null and not player.downed
-
-
-## What the command says about the sights: the view model's own state (a toggle in the rules reaches the server's spread and pace as it does the
-## picture), and nothing when the sights may not come up.
-func _aim_sent() -> bool:
-	var hands: Variant = zee_view if PlaylotZee.is_view_model(zee_view) else null
-	return _aim_may() and (bool(hands.is_aim_held()) if hands != null else _aiming)
-
-
 func _exit_tree() -> void:
 	if presentation != null and presentation.profile_link != null:
 		presentation.profile_link.release()

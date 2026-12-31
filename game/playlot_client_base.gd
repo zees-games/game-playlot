@@ -1,4 +1,6 @@
-extends Node
+extends GSSimPlaylotClientNode
+
+var _figure_driver: GSSimFigureBatch = GSHumanoidFigureBatch.driver()
 
 
 const Playlot := preload("playlot.gd")
@@ -681,22 +683,6 @@ static func present_frame(
 		return 0
 
 	return PlaylotFaces.present(p_game.players)
-
-
-## Draws every beaconed player's marker for one frame, and plays each ripple's ping, this client's
-## own included. Here, not in the game's tick: a dedicated server would build meshes for nobody.
-func _present_beacons(delta: float) -> void:
-	if playlot == null:
-		return
-
-	# The column is hidden for the one player the camera is behind, and only in first
-	# person: from behind a third-person rig the column is a mark over your own head
-	# like anybody else's, and a camera outside it sees no smear.
-	var eyes := player if player != null and player.view_mode() != &"tp" else null
-	var started := PlaylotFaces.beacons(playlot.players, eyes, delta)
-	if presentation != null:
-		for at in started:
-			var _voice := presentation.on_beacon(at)
 
 
 ## Whether a menu is up, in which case the mouse belongs to it.

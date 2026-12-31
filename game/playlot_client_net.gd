@@ -400,17 +400,6 @@ func _secondary_down() -> void:
 				hud.notice(pulled.error.message)
 
 
-static var _drive: RefCounted = GSNativeHooks.make(&"GSSimPlaylotDrive", "the local player does not move or shoot")
-
-
-## The local tick. Connected: the netcode clock's ticks, each sampled, predicted and sent, and the drawn gun run from the
-## same command (the server decides what it hits). Offline: the held tools and the gun, which is then the authority.
-# native-twin: GSSimPlaylotDrive.tick
-func _physics_process(delta: float) -> void:
-	if _drive != null:
-		_drive.tick(self, delta)
-
-
 ## What the server says we are holding, the only answer that counts. A refused purchase has to
 ## take the weapon back (`_set_tool` arms locally as prediction, `pg_shop` may refuse). Another
 ## player's weapon is not applied: no first-person weapon is drawn for a remote player.
@@ -596,12 +585,6 @@ func decorate_loadout_choice(_slot_id: String, choice: Dictionary) -> Dictionary
 			if card is Dictionary:
 				out.merge(card as Dictionary)
 	return out
-
-
-## The rig in this client's own player's hands, or null.
-## Whether the sights are up in the command. Overridden by the client half that owns the key and the view (`playlot_client_fx.gd`).
-func _aim_sent() -> bool:
-	return false
 
 
 func _set_reload(down: bool) -> void:
