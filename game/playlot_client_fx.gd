@@ -158,9 +158,7 @@ func _build_pause() -> void:
 				return ""
 			return str(auth.call(&"account_key")))
 	_hit_flinch = platform.add_hit_flinch(
-		active_sampler,
-		func() -> Variant: return camera if view_id() == &"fp" else null,
-		func() -> bool: return _aim_wanted() and mouse_drives_view() and not _menu_is_open() and view_id() == &"fp")
+		flinch_sampler(), flinch_camera(), flinch_aim())
 	# The signed-in player's equipped emotes and gestures; the starter set for a guest.
 	GSLog.result("playlot.client", "avatar actions", platform.add_avatar_actions(net, _avatar_figure))
 	_add_noblock_and_workbench()

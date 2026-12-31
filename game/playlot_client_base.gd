@@ -250,7 +250,7 @@ func _build_gate() -> void:
 		return player != null and camera != null and camera.is_inside_tree()
 	# The chat box, the console and the menu have the keyboard; polled by the platform each
 	# frame, so there is no signal to forward from each of them.
-	platform.busy_fn = _input_busy
+	platform.busy_fn = input_busy()
 	add_child(platform)
 	gate = platform.gate
 	gate.name = "LoadGate"
@@ -311,11 +311,6 @@ func _build_prewarm() -> void:
 	prewarm.blood = presentation.blood if presentation != null else null
 	add_child(prewarm)
 	var _started := prewarm.start()
-
-
-## True while the load gate covers the screen: no input, no tool, no prediction.
-func _covered() -> bool:
-	return gate != null and not gate.is_open()
 
 
 const VIEW_NAMES := {&"fp": "first person", &"tp": "third person", &"selfie": "selfie"}
@@ -488,13 +483,6 @@ func _on_progress(state: Dictionary) -> void:
 		str(state["title"]),
 		int(state["value"]),
 	])
-
-
-## Something other than the cover has the keyboard or the screen: the chat box, the console,
-## or gs-menu's menu.
-func _input_busy() -> bool:
-	return (presentation != null and presentation.swallows_input()) \
-		or (game_menu != null and game_menu.any_open())
 
 
 ## Movement stops while the cover, the chat box, the console or gs-menu's menu is up. Only
@@ -671,25 +659,9 @@ static func present_frame(
 	return PlaylotFaces.present(p_game.players)
 
 
-## Whether a menu is up, in which case the mouse belongs to it.
-func _menu_is_open() -> bool:
-	return (screens != null and screens.any_open()) or (game_menu != null and game_menu.any_open()) \
-		or (map_edit_view != null and map_edit_view.panel_open())
-
-
 ## The sampler the next simulated tick will actually read. A networked player has no sampler of its
 ## own, so mouse events must feed this one. Left null in play, where the real mouse mode is the answer.
 var mouse_capture_override: Variant = null
-
-
-## Whether the pointer is currently a look input rather than a pointer.
-## An override rather than a read of `Input.mouse_mode` at the call site, because the dummy display server
-## pins the mode to VISIBLE and a suite could not put a client into the state a player plays in.
-func mouse_drives_view() -> bool:
-	if mouse_capture_override != null:
-		return bool(mouse_capture_override)
-
-	return Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 
 
 ## Points the applier's look settings (`sensitivity`) at the tunables every sampler reads, and
@@ -701,11 +673,6 @@ func _bind_look() -> void:
 	for sampler: GSFpsSampler in [_sampler, player.sampler if player != null else null]:
 		if sampler != null and sampler.tunables != null:
 			applier.bind_look(sampler.tunables)
-
-
-## The Aim key counts unless a hit has just knocked the sights down.
-func _aim_wanted() -> bool:
-	return _aiming and not (_hit_flinch != null and _hit_flinch.blocked())
 
 
 func active_sampler() -> GSFpsSampler:

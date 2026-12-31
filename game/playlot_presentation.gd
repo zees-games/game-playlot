@@ -1,5 +1,8 @@
 extends "playlot_presentation_base.gd"
 
+## The native frame, for [method present] and [method swallows_input].
+static var _frame: RefCounted = GSNativeHooks.make(&"GSSimPlaylotFrame", "effects do not run without a client")
+
 func setup() -> GSResult:
 	# Randomness first: the map generator asks GSRegistry for a seed source, and one registered
 	# after the map is built is silently ignored (a fixed seed is a legitimate fallback).
@@ -409,28 +412,17 @@ func configure_fx_pool(on: bool) -> void:
 
 # --- What the game asks for -------------------------------------------------
 
+## One drawn frame without a client (a tool, a suite). A client's own frame does this in Rust.
 func present(delta: float, eye: Vector3, forward: Vector3) -> void:
-	audio.listener_position = eye
-	fx.viewer_position = eye
-	fx.viewer_forward = forward
-	fx.advance(delta)
-	blood.advance(delta)
-
-
-func camera_shake() -> Vector3:
-	return fx.shake.offset()
+	if _frame != null:
+		_frame.present(self, delta, eye, forward)
 
 
 ## Whether something on screen owns the keyboard right now.
 ##
 ## The chat box belongs here as the console does: movement and tool fire must stop while somebody types.
 func swallows_input() -> bool:
-	if console != null and console.is_open():
-		return true
-	if console_panel != null and console_panel.has_keyboard_focus():
-		return true
-
-	return chat_window != null and chat_window.is_open()
+	return _frame != null and _frame.typing(self)
 
 
 func on_prop_spawned(at: Vector3, mine: bool) -> void:
@@ -643,20 +635,6 @@ static func bed_for(map_id: StringName) -> StringName:
 
 ## The roof probe the weapon's shot sounds read (`ZeeShotFx.roof`): roofed means a room tail follows a shot.
 var shot_roof := GSAmbienceRoof.new()
-
-
-## The listener's roof, once a frame: under one the ambience crosses to its indoor mood.
-func follow_roof(delta: float, eye: Vector3, space: PhysicsDirectSpaceState3D, world_mask: int) -> void:
-	shot_roof.mask = world_mask
-	var _changed := shot_roof.step(delta, eye, space)
-	if ambient != null:
-		ambient.follow_roof(delta, eye, space, world_mask)
-
-
-## Everybody on the map steps, once a frame: players and bots alike.
-func keep_walkers(bodies: Array) -> void:
-	if steps != null:
-		steps.keep(bodies)
 
 
 func on_server_clamps(request: Dictionary) -> PackedStringArray:

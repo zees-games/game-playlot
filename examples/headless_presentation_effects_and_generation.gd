@@ -343,7 +343,7 @@ func _test_sounds_and_effects() -> void:
 	p.on_tool_punt(Vector3.ZERO, true)
 	p.present(0.016, Vector3.ZERO, Vector3.FORWARD)
 	_check(
-		p.camera_shake() == Vector3.ZERO,
+		p.fx.shake.offset() == Vector3.ZERO,
 		"and a player who turned shake off gets exactly none of it"
 	)
 
