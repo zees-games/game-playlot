@@ -342,24 +342,6 @@ func _on_pop() -> void:
 		_search_box.text = ""
 
 
-func _unhandled_key_input(event: InputEvent) -> void:
-	if not is_top or not (event is InputEventKey):
-		return
-
-	var key := event as InputEventKey
-
-	if not key.pressed or key.is_echo() or key.physical_keycode != SEARCH_KEY:
-		return
-
-	if _search_box != null:
-		_search_box.grab_focus()
-		_search_box.select_all()
-
-	# Marked handled so the slash does not also arrive as text in the box it just
-	# focused, and so the client's own key handling never sees it.
-	get_viewport().set_input_as_handled()
-
-
 ## A card: a lifted plate with the thumbnail on it, lighter when hovered, outlined in the
 ## accent when focused (the arrow keys and a gamepad move focus, so it has to show). An armed
 ## card (the prop the spawn key repeats, the tool mode in use) wears the accent fill.
