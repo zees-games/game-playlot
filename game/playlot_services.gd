@@ -221,16 +221,6 @@ static func voice_config() -> GSVoiceConfig:
 ## against a person who will come back, so it is keyed by something that survives a
 ## reconnect. With no session (no server, or a peer the bridge seated directly) it falls
 ## back to a `local:` subject for the bridge's player id, where the base would answer "".
-func _subject_for_peer(peer_id: int) -> String:
-	var session := _session_for(peer_id)
-
-	if session != null:
-		return GSPunishmentSubject.for_uid(session.uid())
-
-	var player_id := bridge.player_for_peer(peer_id) if bridge != null else 0
-	return GSPunishmentSubject.for_uid("local:%d" % player_id) if player_id != 0 else ""
-
-
 ## The key a chat line is attributed to: the bridge's player id, as a string.
 ##
 ## The player id IS the session's userid on a server (the module seats people with it), so
