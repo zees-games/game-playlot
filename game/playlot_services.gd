@@ -272,13 +272,7 @@ func _send_chat(wire: Dictionary, recipients: PackedInt32Array) -> void:
 ## keeps the peer (it is a listener the moment it can hear); the link is what waits. A
 ## dropped frame is speech the joiner was not there for, which is what it would be anyway.
 ## `pg-rpc-before-scene`.
-func _send_voice(peer_id: int, payload: PackedByteArray) -> void:
-	if bridge == null or bridge.link == null:
-		return
-	if bridge.net != null and bridge.net.is_server and not bridge.peer_is_ready(peer_id):
-		voice_held += 1
-		return
-	bridge.link.send_voice(peer_id, payload)
+
 
 
 ## Voice frames addressed to a peer that had not said READY, and so not sent.
