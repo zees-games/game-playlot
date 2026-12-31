@@ -5,7 +5,7 @@ extends RefCounted
 ## Profiles add to or override the built-in catalogue, never replace it: an NPC profile named
 ## like a catalogue entry changes the keys it states; a new id needs `extra.base: <entry id>`
 ## to clone. A pack weapon's `menu:` (category, sort, hidden) reshapes that pack's rows.
-## Tiers: `cfg/addons/<addon>/<kind>/`, `cfg/game/game-playlot/<kind>/`, `cfg/server/addons/<addon>/<kind>/`, `cfg/server/game/game-playlot/<kind>/`.
+## Tiers: `cfg/addon/<addon>/<kind>/`, `cfg/game/game-playlot/<kind>/`, `cfg/server/addon/<addon>/<kind>/`, `cfg/server/game/game-playlot/<kind>/`.
 
 const CHANNEL := "pg.profiles"
 ## The game key of the profile game tier (the repository name).
@@ -159,7 +159,7 @@ func _apply_npc(catalogue: GSPropCatalogue, id: String, p: GSProfile, entry: Dic
 
 
 ## Reorders and regroups a pack's weapon rows by the `menu:` of its weapon profiles
-## (cfg/addons/<pack>/weapon, with the game tier over them). Hidden ones are dropped; a row with
+## (cfg/addon/<pack>/weapon, with the game tier over them). Hidden ones are dropped; a row with
 ## no profile stays as it was. Returns the rows, not the same Array.
 func refine_weapon_entries(pack: String, entries: Array) -> Array:
 	var set := weapons.add_pack(pack)

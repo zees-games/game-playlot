@@ -6,7 +6,7 @@ The Q menu's NPCs and pack weapons come from gs-core profiles (`docs/profiles.md
 
 ## NPCs
 
-`cfg/game/game-playlot/npc/<id>.yml` (game tier; operator cfg written under the game's former id keeps applying: `PlaylotConfig.FORMER_IDS`) over `cfg/addons/gs-npc/npc/` and under `cfg/server/game/game-playlot/npc/` and `cfg/server/addons/gs-npc/npc/`.
+`cfg/game/game-playlot/npc/<id>.yml` (game tier; operator cfg written under the game's former id keeps applying: `PlaylotConfig.FORMER_IDS`) over `cfg/addon/gs-npc/npc/` and under `cfg/server/game/game-playlot/npc/` and `cfg/server/addon/gs-npc/npc/`.
 
 - A profile named like a catalogue entry (`npc_chaser.yml`) overrides **only the keys it states**: `name`, `health`, `speed`, `sight`, `sight_angle`, `hearing`, `faction`, `los`, `cost`, `extra:` (copied to the entry's `meta`, where `tune` reads them). A key counts as stated when it differs from the schema default or was edited at runtime.
 - `menu: {category, icon, sort, hidden}` regroups, sets the card's icon (a `res://` image; the drawn one otherwise), orders and hides. `enabled: false` hides too. The Entities tab sorts by `menu.sort`, catalogue order breaks ties.
@@ -15,7 +15,7 @@ The Q menu's NPCs and pack weapons come from gs-core profiles (`docs/profiles.md
 
 ## Pack weapons
 
-For each spawn provider (`pack` = its folder), `GSWeaponProfiles` reads `cfg/addons/<pack>/weapon` plus the game tier. A row `zz_m4` matches the profile `m4` (the row id ends with `_<profile id>`). `menu.category` regroups, `menu.sort` orders, `menu.hidden` / `enabled: false` drops the row, `menu.icon` sets an icon. Rows without a profile stay. A pack's `cfg/` has to be reachable under a config root: in development link it as `cfg/addons/<pack>` (gitignored), a delivered pack ships it.
+For each spawn provider (`pack` = its folder), `GSWeaponProfiles` reads `cfg/addon/<pack>/weapon` plus the game tier. A row `zz_m4` matches the profile `m4` (the row id ends with `_<profile id>`). `menu.category` regroups, `menu.sort` orders, `menu.hidden` / `enabled: false` drops the row, `menu.icon` sets an icon. Rows without a profile stay. A pack's `cfg/` has to be reachable under a config root: in development link it as `cfg/addon/<pack>` (gitignored), a delivered pack ships it.
 
 ## Live edits: `profile_edit`
 

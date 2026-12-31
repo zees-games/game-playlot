@@ -364,8 +364,8 @@ func _monsters() -> Array:
 
 
 func _test_override() -> void:
-	_section("a cfg/addons/<pack>/*.yml changes a value")
-	var dir := "user://cfg/addons/zz_modern_weapons"
+	_section("a cfg/addon/<pack>/*.yml changes a value")
+	var dir := "user://cfg/addon/zz_modern_weapons"
 	DirAccess.make_dir_recursive_absolute(dir)
 	var script: GDScript = load("res://addons/zz_modern_weapons/spawn_provider.gd")
 	var before := _damage(script, "zz_m4")
@@ -378,7 +378,7 @@ func _test_override() -> void:
 	_check(before != 51.0 and after == 51.0, "a one-key file overrides the M4's damage in weapon_defs()", "%s -> %s" % [before, after])
 	_check(restored == before, "and removing it restores the shipped value")
 
-	var med_dir := "user://cfg/addons/zz_medieval_weapons"
+	var med_dir := "user://cfg/addon/zz_medieval_weapons"
 	DirAccess.make_dir_recursive_absolute(med_dir)
 	var mscript: GDScript = load("res://addons/zz_medieval_weapons/spawn_provider.gd")
 	var mfile := FileAccess.open(med_dir + "/99-test.yml", FileAccess.WRITE)
@@ -388,7 +388,7 @@ func _test_override() -> void:
 	DirAccess.remove_absolute(med_dir + "/99-test.yml")
 	_check(med == 123.0, "a one-key file overrides the medieval mace's damage in weapon_defs()", str(med))
 
-	var mon_dir := "user://cfg/addons/zz_historical_monsters"
+	var mon_dir := "user://cfg/addon/zz_historical_monsters"
 	DirAccess.make_dir_recursive_absolute(mon_dir)
 	var nscript: GDScript = load("res://addons/zz_historical_monsters/spawn_provider.gd")
 	var hp_before := _monster_health(nscript, "trex")
@@ -415,7 +415,7 @@ func _monster_health(script: GDScript, species: String) -> float:
 func _test_live_edit() -> void:
 	_section("an admin's weapon edit changes the next shot")
 	if not (_game.profiles.weapons.has_id("m4") and _game.profiles.weapons.has_id("mace")):
-		print("  SKIP  link cfg/addons/zz_modern_weapons and zz_medieval_weapons (docs/profiles.md): no profile to edit")
+		print("  SKIP  link cfg/addon/zz_modern_weapons and zz_medieval_weapons (docs/profiles.md): no profile to edit")
 		_skipped += 10
 		_done()
 		return
@@ -464,7 +464,7 @@ func _test_workbench() -> void:
 	_check(off.start(_game.profiles.runtime).ok and not off.running_http, "off by default: nothing listens")
 	off.free()
 	if not _game.profiles.weapons.has_id("m4"):
-		print("  SKIP  link cfg/addons/zz_modern_weapons (docs/profiles.md): no profile to edit")
+		print("  SKIP  link cfg/addon/zz_modern_weapons (docs/profiles.md): no profile to edit")
 		_skipped += 7
 		_done()
 		return

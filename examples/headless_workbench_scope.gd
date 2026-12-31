@@ -37,7 +37,7 @@ func _ready() -> void:
 
 func _run() -> void:
 	print("game-playlot: workbench scope")
-	_write("addons/%s/weapon/scope_pistol.yml" % PACK, "weight: 1.0\nmagazine: 7\n")
+	_write("addon/%s/weapon/scope_pistol.yml" % PACK, "weight: 1.0\nmagazine: 7\n")
 	var root := ProjectSettings.globalize_path(ROOT)
 	var profiles := PlaylotProfiles.new()
 	profiles.setup(PackedStringArray([root]))
@@ -127,6 +127,6 @@ func _write(rel: String, text: String) -> void:
 
 
 func _clean() -> void:
-	DirAccess.remove_absolute(ROOT.path_join("addons/%s/weapon/scope_pistol.yml" % PACK))
-	for d in ["addons/%s/weapon" % PACK, "addons/%s" % PACK, "addons", ""]:
+	DirAccess.remove_absolute(ROOT.path_join("addon/%s/weapon/scope_pistol.yml" % PACK))
+	for d in ["addon/%s/weapon" % PACK, "addon/%s" % PACK, "addon", ""]:
 		DirAccess.remove_absolute(ROOT.path_join(d))

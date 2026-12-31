@@ -103,16 +103,16 @@ Thumbs.db
 /addons/zz_medieval_weapons
 # bootstrap-optional
 /addons/zz_historical_monsters
-# Each weapon pack's shipped profiles (cfg/addons/<pack>/weapon/*.yml): without them the Workbench's
+# Each weapon pack's shipped profiles (cfg/addon/<pack>/weapon/*.yml): without them the Workbench's
 # weapon headings are empty and the packs fire at their scene defaults. The zz ones are skipped under --min.
-# bootstrap-link: zee-gs-weapons/cfg/addons/zee_weapons
-/cfg/addons/zee_weapons
-# bootstrap-link: fc-weapons/cfg/addons/fc_weapons
-/cfg/addons/fc_weapons
-# bootstrap-link: zz-modern-weapons/cfg/addons/zz_modern_weapons
-/cfg/addons/zz_modern_weapons
-# bootstrap-link: zz-medieval-weapons/cfg/addons/zz_medieval_weapons
-/cfg/addons/zz_medieval_weapons
+# bootstrap-link: zee-gs-weapons/cfg/addon/zee_weapons/weapon
+/cfg/addon/zee_weapons/weapon
+# bootstrap-link: fc-weapons/cfg/addon/fc_weapons
+/cfg/addon/fc_weapons
+# bootstrap-link: zz-modern-weapons/cfg/addon/zz_modern_weapons
+/cfg/addon/zz_modern_weapons
+# bootstrap-link: zz-medieval-weapons/cfg/addon/zz_medieval_weapons
+/cfg/addon/zz_medieval_weapons
 /cfg/addons
 /addons/gs_flashlight
 /addons/gs_mobile
