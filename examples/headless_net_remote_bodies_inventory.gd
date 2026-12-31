@@ -310,7 +310,7 @@ static func _free_cells(m: GSInvManager) -> int:
 
 func _request_bytes(kind: int, body: PackedByteArray = PackedByteArray()) -> PackedByteArray:
 	var writer := GSNetWriter.new()
-	var _encoded := _client_net.messages.encode(PlaylotRequest.new(kind, body), writer)
+	var _encoded: GSResult = _client_net.messages.encode(PlaylotRequest.new(kind, body), writer)
 	return writer.to_bytes()
 
 
@@ -320,7 +320,7 @@ func _inventory_events(peer_id: int) -> Array[Dictionary]:
 	for sent in _server_events:
 		if int(sent["peer"]) != peer_id:
 			continue
-		var decoded := _client_net.messages.decode(GSNetReader.new(sent["payload"]), 1, false)
+		var decoded: GSResult = _client_net.messages.decode(GSNetReader.new(sent["payload"]), 1, false)
 		if not decoded.ok:
 			continue
 		var event := decoded.value as PlaylotEvent
@@ -768,7 +768,7 @@ func _event_kinds(peer_id: int) -> Array[int]:
 	for sent in _server_events:
 		if int(sent["peer"]) != peer_id:
 			continue
-		var decoded := _client_net.messages.decode(GSNetReader.new(sent["payload"]), 1, false)
+		var decoded: GSResult = _client_net.messages.decode(GSNetReader.new(sent["payload"]), 1, false)
 		if decoded.ok and decoded.value is PlaylotEvent:
 			out.append((decoded.value as PlaylotEvent).kind)
 	return out

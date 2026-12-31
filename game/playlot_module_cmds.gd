@@ -321,7 +321,7 @@ func _cmd_spec(ctx: GSCmdContext) -> void:
 
 	match ctx.arg(0):
 		"", "next":
-			var res := spectate.next_target(viewer)
+			var res: GSResult = spectate.next_target(viewer)
 			ctx.reply(
 				("Watching %s." % String(spectate.target_of(viewer))) if res.ok
 				else res.error.message
@@ -336,7 +336,7 @@ func _cmd_spec(ctx: GSCmdContext) -> void:
 				ctx.reply("There is nobody called '%s' here." % ctx.arg(0))
 				return
 
-			var res := spectate.watch(viewer, wanted)
+			var res: GSResult = spectate.watch(viewer, wanted)
 			ctx.reply(
 				("Watching %s." % String(wanted)) if res.ok else res.error.message
 			)

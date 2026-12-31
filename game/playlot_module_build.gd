@@ -91,7 +91,7 @@ func _build_identity() -> GSResult:
 
 ## What a session wears: their avatar's skins, or empty for the stock look.
 func _skins_for(session_id: int) -> PackedInt32Array:
-	var session := server.session_by_userid(session_id) if server != null else null
+	var session: GSClientSession = server.session_by_userid(session_id) if server != null else null
 	var platform: Object = server.modules.get_module("platform") \
 		if server != null and server.modules != null else null
 
@@ -357,14 +357,14 @@ func _bind_profile_edit() -> void:
 		return
 	profile_link.local_actor = PlaylotProfiles.LOCAL_ACTOR
 	profile_link.actor_of = func(peer: int) -> Variant:
-		var session := server.session_of(peer) if server != null else null
+		var session: GSClientSession = server.session_of(peer) if server != null else null
 		return session.uid() if session != null else ""
 	add_command("profile_edit", func(ctx: GSCmdContext) -> void:
 		var req := GSConsoleProfileEdit.parse(ctx.args)
 		if not req.ok:
 			ctx.reply(req.error.message)
 			return
-		var res := profile_link.submit(req.value)
+		var res: GSResult = profile_link.submit(req.value)
 		ctx.reply("ok" if res.ok else "refused: " + res.error.message),
 		"Edit an NPC or weapon profile live: " + GSConsoleProfileEdit.USAGE, GSAdminFlags.CVAR)
 

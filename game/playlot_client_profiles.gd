@@ -88,7 +88,7 @@ func _probe_profile_admin() -> void:
 		return
 	_profile_probing = true
 	_mute_profile_replies(true)
-	var sent := link.submit(GSProfileRuntime.make_request("reset_key", "npc", "", ""))
+	var sent: GSResult = link.submit(GSProfileRuntime.make_request("reset_key", "npc", "", ""))
 	if not sent.ok:
 		_profile_probing = false
 		_mute_profile_replies(false)

@@ -103,7 +103,7 @@ func _bind_store(session: GSClientSession) -> void:
 
 ## The site's key for the seated player behind a loadout key; "" for a guest, a bot and nobody.
 func _site_key_of(storage_key: String) -> String:
-	var session := server.session_by_userid(storage_key.right(8).to_int()) if server != null else null
+	var session: GSClientSession = server.session_by_userid(storage_key.right(8).to_int()) if server != null else null
 	var store: Script = GSGameStoreEntitlements
 	return str(store.call("issued_key", session)) if session != null else ""  # perf-lint: allow all once a loadout read (a join, a spawn, the menu), never per tick
 
@@ -111,7 +111,7 @@ func _site_key_of(storage_key: String) -> String:
 ## The bridge has admitted a peer: now they can be told what they missed. `_welcome` must not wait for READY, which a real join never reaches.
 @warning_ignore("native_method_override")
 func _on_peer_admitted(peer_id: int, _player_id: int = 0) -> void:
-	var session := server.session_of(peer_id) if server != null else null
+	var session: GSClientSession = server.session_of(peer_id) if server != null else null
 	if session == null or not _joined.has(session.userid):
 		return
 	if profile_link != null:
@@ -148,7 +148,7 @@ func _build_mod_tools() -> void:
 	mod_tools.register_service = false
 	mod_tools.manager = services.moderation if services != null else null
 	mod_tools.immunity_fn = func(id: StringName) -> int:
-		var session := server.session_by_userid(String(id).to_int()) if String(id).is_valid_int() else null
+		var session: GSClientSession = server.session_by_userid(String(id).to_int()) if String(id).is_valid_int() else null
 		return session.immunity if session != null else 0
 	mod_tools.position_fn = func(id: StringName) -> Variant:
 		return PlaylotModTools.position_of(game, id)

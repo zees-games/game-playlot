@@ -365,7 +365,7 @@ func _bag_key_for(session_id: int) -> String:
 
 ## Whether this player's admin session holds the map-edit flag (`config`) or root.
 func _session_may_edit_map(player_id: StringName) -> bool:
-	var session := server.session_by_userid(_session_of(player_id)) if server != null else null
+	var session: GSClientSession = server.session_by_userid(_session_of(player_id)) if server != null else null
 	return PlaylotMapEdit.session_may_edit(session, map_edit.map_edit_flag if map_edit != null else GSAdminFlags.CONFIG)
 
 
@@ -632,7 +632,7 @@ func _build_key(ctx: GSCmdContext) -> String:
 
 ## The Q menu's Builds tab opened: send this player what they have saved.
 func _on_builds_requested(peer_id: int) -> void:
-	var session := server.session_of(peer_id) if server != null else null
+	var session: GSClientSession = server.session_of(peer_id) if server != null else null
 	if session == null:
 		return
 	bridge.send_builds(peer_id, builds.summaries(PlaylotPlatform.key_for_session(server, session)))
@@ -650,7 +650,7 @@ func _on_build_place_requested(peer_id: int, build_name: String, at: Vector3, ya
 
 ## Puts a saved build down at [param at] (a Vector3), or where the player stands when null.
 func _put_build(peer_id: int, build_name: String, at: Variant, yaw: float) -> void:
-	var session := server.session_of(peer_id) if server != null else null
+	var session: GSClientSession = server.session_of(peer_id) if server != null else null
 	if session == null:
 		return
 	var found: Variant = game.players.get(StringName("u%d" % session.userid))

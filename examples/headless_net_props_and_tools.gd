@@ -22,7 +22,7 @@ func _test_local_is_predicted() -> void:
 		"owner %d, is_owner %s" % [_lip_identity.owner_peer_id, str(_lip_identity.is_owner)]
 	)
 
-	var predicted := _client_net.registry.predicted()
+	var predicted: Array[GSNetIdentity] = _client_net.registry.predicted()
 	_check(
 		predicted.size() == 1 and predicted[0] == _lip_identity,
 		"so it is the one entity the client predicts",
@@ -123,7 +123,7 @@ func _test_local_is_predicted_2() -> void:
 	# Both orders HELLO and this player's JOIN can arrive in, each its own half of the fix:
 	# JOIN first (the mirror is built before the client knows it is its own, so HELLO has to CLAIM it),
 	# or HELLO first (the mirror has to be built owned). Each is forced and was armed on its own.
-	var _given := _client_net.registry.change_owner(_lip_identity.net_id, 0)
+	var _given: GSResult = _client_net.registry.change_owner(_lip_identity.net_id, 0)
 	_check(not _lip_identity.is_predicted(), "a mirror handed back to the server stops being predicted")
 	_client_bridge.ask_ready()
 	_exchange()
