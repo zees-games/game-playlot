@@ -15,7 +15,6 @@ const MANAGER := "res://addons/natural_disasters/runtime/gs_disaster_manager.gd"
 
 const PlaylotAddons := preload("../../playlot_addons.gd")
 const PlaylotSetup := preload("../../playlot_setup.gd")
-const PlaylotPlayerBase := preload("../../playlot_player_base.gd")
 
 ## The addon's GSDisasterManager, or null when it is not linked. Untyped on purpose: naming its
 ## class would stop this script compiling in a checkout without the addon.
@@ -25,12 +24,9 @@ var _host: PlaylotSetup = null
 ## The host again, when it has a `ragdolls` member (the server does not; a client host would).
 var _ragdoll_host: Node = null
 
-## The bodies a storm may throw, gathered natively: the world's, and with `disaster_fling_extra` the group
-## `disaster_bodies` and the live ragdolls. Held here because a Callable does not keep a RefCounted alive.
-var _hooks: RefCounted = GSNativeHooks.make(&"GSSimPlaylotHooks", "a disaster throws no props")
-
-## Returned by [method _players]: the manager walks it at once and keeps nothing, so one buffer is reused.
-var _players_buf: Array[Node3D] = []
+## What a storm may throw, gathered and pushed natively: the players, the world's bodies, and with `disaster_fling_extra`
+## the group `disaster_bodies` and the live ragdolls. Held here because a Callable does not keep a RefCounted alive.
+var _hooks: RefCounted = GSNativeHooks.make(&"GSSimPlaylotHooks", "a disaster throws no props or players")
 
 
 func playlot_register(menu: PlaylotAddons.Menu) -> void:
@@ -56,10 +52,10 @@ func _setup(menu: PlaylotAddons.Menu) -> void:
 	# The sandbox's props are the bodies a tornado should throw, wherever they were put.
 	if _hooks != null:
 		manager.set("bodies_fn", Callable(_hooks, &"bodies").bind(_host, _ragdoll_host))
-	# Without these a tornado never reaches a player: they are not in the addon's group, and a
-	# controller overwrites a plain velocity write on its next tick.
-	manager.set("players_fn", _players)
-	manager.set("player_push_fn", _push_player)
+		# Without these a tornado never reaches a player: they are not in the addon's group, and a
+		# controller overwrites a plain velocity write on its next tick.
+		manager.set("players_fn", Callable(_hooks, &"players").bind(_host))
+		manager.set("player_push_fn", Callable(_hooks, &"push"))
 	manager.set("send_fn", menu.send_fn)
 	add_child(manager)
 
@@ -95,20 +91,3 @@ func _on_start(ctx: PlaylotAddons.Context, kind_id: StringName) -> GSResult:
 func _on_stop(event_id: int) -> void:
 	if manager != null:
 		manager.call("stop", event_id)
-
-
-func _players() -> Array[Node3D]:
-	_players_buf.clear()
-	if _host == null:
-		return _players_buf
-	for key in _host.players:
-		var body: Variant = _host.players[key]
-		if body is Node3D and is_instance_valid(body):
-			_players_buf.append(body as Node3D)
-	return _players_buf
-
-
-func _push_player(player: Node3D, dv: Vector3, _ev: Object) -> void:
-	var based := player as PlaylotPlayerBase
-	if based != null and based.controller != null:
-		based.controller.apply_external_velocity(dv)

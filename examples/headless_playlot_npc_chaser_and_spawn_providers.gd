@@ -348,7 +348,7 @@ func playlot_receive(msg: Dictionary) -> void:
 		var extra := RigidBody3D.new()
 		extra.add_to_group(&"disaster_bodies")
 		playlot.add_child(extra)
-		_check(hook.call("_bodies").has(extra), "a body in the disaster_bodies group is thrown too")
+		_check(hook.manager.get("bodies_fn").call().has(extra), "a body in the disaster_bodies group is thrown too")
 		extra.queue_free()
 		hook.manager.call("stop")
 

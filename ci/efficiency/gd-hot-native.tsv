@@ -123,11 +123,6 @@ game/entities/waypoint.gd::link::hot_gdscript	5
 game/entities/waypoint.gd::neighbours::hot_gdscript	5
 game/entities/weapon_pickup.gd::_entity_ready::hot_gdscript	1
 game/entities/weapon_pickup.gd::_entity_tick::hot_gdscript	11
-game/hooks/pg_natural_disasters/playlot_hook.gd::_bodies::hot_gdscript	8
-game/hooks/pg_natural_disasters/playlot_hook.gd::_collect::hot_gdscript	4
-game/hooks/pg_natural_disasters/playlot_hook.gd::_collect_extra::hot_gdscript	5
-game/hooks/pg_natural_disasters/playlot_hook.gd::_players::hot_gdscript	8
-game/hooks/pg_natural_disasters/playlot_hook.gd::_push_player::hot_gdscript	3
 game/hooks/pg_natural_disasters/playlot_hook.gd::playlot_receive::hot_gdscript	1
 game/hooks/pg_natural_disasters/playlot_hook.gd::playlot_register::hot_gdscript	1
 game/hooks/pg_timer/playlot_hook.gd::_process::hot_gdscript	9
