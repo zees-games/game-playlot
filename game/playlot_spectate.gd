@@ -81,23 +81,3 @@ func set_fighting(fighting: bool) -> void:
 		GSLog.warn(CHANNEL, "the camera policy was refused", {
 			"why": res.error.message
 		})
-
-
-func tick(_delta: float) -> void:
-	advance_live()
-
-
-func target_of(viewer: StringName) -> StringName:
-	return StringName(watching(String(viewer)))
-
-
-func on_death(victim: StringName, at: Vector3, by: StringName) -> void:
-	death(String(victim), at, String(by))
-
-
-func on_spawn(id: StringName) -> void:
-	spawned(String(id))
-
-
-func _on_player_removed(id: StringName) -> void:
-	left(String(id))
