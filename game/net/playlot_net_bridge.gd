@@ -232,10 +232,6 @@ func _on_event(message: GSNetMessage) -> void:
 			var told := PlaylotEvents.read_toys(reader)
 			if bool(told["ok"]):
 				_apply_toys(told)
-		PlaylotEvents.Kind.PROP:
-			_apply_prop(reader)
-		PlaylotEvents.Kind.PROP_GONE:
-			_apply_prop_gone(reader)
 		PlaylotEvents.Kind.WEAPON:
 			_apply_weapon(reader)
 		PlaylotEvents.Kind.BUILDS:
@@ -298,8 +294,7 @@ func _apply_join(reader: GSNetReader) -> void:
 ## gs-2d's scatter had exactly this bug and could not be mirrored at all until it grew
 ## an `adopt()`. Registering with 0 here would give the prop a different id on every
 ## client and every snapshot for it would land on nothing.
-func _apply_prop(reader: GSNetReader) -> void:
-	var info := PlaylotEvents.read_prop(reader)
+func _apply_prop(info: Dictionary) -> void:
 	if not bool(info["ok"]):
 		return
 
@@ -390,7 +385,7 @@ func _apply_prop(reader: GSNetReader) -> void:
 
 	_prop_nets[net_id] = behaviour
 	_mirror_arrived(net_id, behaviour)
-	behaviour.tick_seconds_fn = func() -> float: return net.clock.tick_duration()
+	behaviour.tick_seconds_fn = _tick_seconds
 	props_changed.emit()
 	prop_arrived.emit(body.global_position, int(info["owner_id"]))
 

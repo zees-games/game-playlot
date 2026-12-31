@@ -4,6 +4,7 @@ const _io_result := GSResult
 const CHAT_KINDS := GSChatMessage.KIND_NAMES
 const Death := GSPlayerDeath
 const Spawn := GSWeaponSpawn
+const Identity := GSNetIdentity
 var net: GSNetManager = null
 var link: Node = null
 var rtt_source: Callable = Callable()
@@ -287,12 +288,6 @@ static func _behaviour_for(def: GSPropDef) -> PlaylotPropNet:
 	return PlaylotPropNet.new()
 
 
-## The body a client draws for [param net_id], or null..
-func _mirror_node(net_id: int) -> Node3D:
-	var behaviour: PlaylotPropNet = _prop_nets.get(net_id)
-	return behaviour.prop if behaviour != null else null
-
-
 ## Client: every player holding something, as `[{player, prop}]` with this client's own
 ## nodes (the player's mirror and the prop's), skipping any it has not built yet.
 func holders() -> Array:
@@ -305,17 +300,6 @@ func holders() -> Array:
 		if who != null and is_instance_valid(who) and prop != null and is_instance_valid(prop):
 			out.append({"player": who, "prop": prop})
 	return out
-
-
-## The net id a vehicle's body replicates under, or 0.
-func net_id_of_node(node: Node) -> int:
-	for instance_id in _prop_nets:
-		var behaviour: PlaylotPropNet = _prop_nets[instance_id]
-
-		if behaviour.prop == node and behaviour.identity != null:
-			return behaviour.identity.net_id
-
-	return 0
 
 
 func _join_body(session_id: int) -> PackedByteArray:

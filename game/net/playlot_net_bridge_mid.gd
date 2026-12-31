@@ -110,60 +110,6 @@ func _on_player_removed(id: StringName) -> void:
 		roster_changed.emit(session_id)
 
 
-## Every prop the spawner creates becomes a replicated entity, announced reliably AND replicated by
-## snapshot: the snapshot moves it, the event says what it is. Props are named by PATH in the
-## catalogue so a gs-cloud pack can deliver them (a mounted pack's `class_name`s are not registered).
-func _on_prop_spawned(prop: GSPropInstance) -> void:
-	if net == null or not net.is_server or prop == null or prop.node == null:
-		return
-
-	var body := prop.node as Node3D
-	if body == null:
-		return
-
-		# A vehicle replicates through GSVehicleNetSync (wheel angle and full seats cannot be derived
-		# from a position), so the catalogue decides the behaviour once, here. The table below is the
-		# same on both ends and `_apply_prop` reads it the same way.
-	var behaviour := _behaviour_for(prop.def)
-	behaviour.name = "Net"
-	behaviour.prop = body
-	body.add_child(behaviour)
-
-	var as_vehicle := behaviour as PlaylotVehicleNet
-
-	if as_vehicle != null and game.vehicles != null:
-		as_vehicle.vehicle = game.vehicles.vehicle_for_node(body)
-
-	var identity := GSNetIdentity.new()
-	identity.name = "Identity"
-	identity.owner_peer_id = 0
-	# SERVER, not SHARED: nothing about a rigid body is predicted, so there is no owner
-	# to share with. See PlaylotPropNet for why that is a decision and not a gap.
-	identity.authority = GSNetIdentity.Authority.SERVER
-	body.add_child(identity)
-
-	var registered := net.registry.register(identity, 0, net.clock.tick, net.config)
-
-	if not registered.ok:
-		GSLog.warn(CHANNEL, "could not replicate a prop", {"error": str(registered.error)})
-		return
-
-	_prop_nets[prop.instance_id] = behaviour
-	behaviour.net_id_of = net_id_of_node
-	if as_vehicle != null:
-		PlaylotVehicleNet.pull_now(behaviour)
-	else:
-		behaviour.pull()
-
-	_broadcast(PlaylotEvents.Kind.PROP, PlaylotEvents.write_prop(
-		identity.net_id,
-		prop.def.id,
-		session_of(prop.owner_id),
-		PlaylotSpawnables.kind_of(prop.def) == PlaylotSpawnables.Kind.ENTITY,
-		body.global_position
-	))
-
-
 ## Replicates everything [param spawner] spawns, as props are: a PROP event says what it is and a
 ## [PlaylotPropNet] moves it. Called by the module once the waves exist. Through the prop path,
 ## not a second one; the definition is found in [member npc_catalogue] when the prop catalogue lacks it.
@@ -178,78 +124,6 @@ func watch_npc_spawner(spawner: GSNpcSpawner, catalogue: GSNpcCatalogue) -> void
 	# Before `removed`, while the body is there: how it falls, sent with the PROP_GONE.
 	spawner.died.connect(func(npc: GSNpcInstance, by: StringName) -> void:
 		var _fall := game.decide_npc_death(npc.node as Node3D, by, npc.def.max_health if npc.def != null else 0.0))
-
-
-func _on_npc_spawned(npc: GSNpcInstance) -> void:
-	var body := npc.node as Node3D
-
-	if body == null or net == null or not net.is_server:
-		return
-
-	var behaviour := PlaylotPropNet.new()
-	behaviour.name = "Net"
-	behaviour.prop = body
-	body.add_child(behaviour)
-
-	var identity := GSNetIdentity.new()
-	identity.name = "Identity"
-	identity.owner_peer_id = 0
-	identity.authority = GSNetIdentity.Authority.SERVER
-	body.add_child(identity)
-
-	var registered := net.registry.register(identity, 0, net.clock.tick, net.config)
-
-	if not registered.ok:
-		GSLog.warn(CHANNEL, "could not replicate an NPC", {"error": str(registered.error)})
-		return
-
-	_prop_nets[npc.instance_id] = behaviour
-	_npc_kinds[npc.instance_id] = npc.def.id
-	behaviour.net_id_of = net_id_of_node
-	behaviour.pull()
-
-	_broadcast(PlaylotEvents.Kind.PROP, PlaylotEvents.write_prop(
-		identity.net_id, npc.def.id, 0, true, body.global_position
-	))
-
-
-func _on_npc_removed(npc: GSNpcInstance, reason: StringName) -> void:
-	var behaviour: PlaylotPropNet = _prop_nets.get(npc.instance_id)
-	_prop_nets.erase(npc.instance_id)
-	_npc_kinds.erase(npc.instance_id)
-
-	if behaviour == null or behaviour.identity == null or net == null:
-		return
-
-	var net_id: int = behaviour.identity.net_id
-	net.registry.unregister(net_id)
-	_broadcast(PlaylotEvents.Kind.PROP_GONE, PlaylotEvents.write_prop_gone(
-		net_id, reason, _death_of(npc.node, reason)))
-
-
-func _on_prop_removed(prop: GSPropInstance, reason: StringName) -> void:
-	if net == null or not net.is_server or prop == null:
-		return
-
-	var behaviour: PlaylotPropNet = _prop_nets.get(prop.instance_id)
-	_prop_nets.erase(prop.instance_id)
-
-	if behaviour == null or behaviour.identity == null:
-		return
-
-	var net_id: int = behaviour.identity.net_id
-	net.registry.unregister(net_id)
-
-	_broadcast(PlaylotEvents.Kind.PROP_GONE, PlaylotEvents.write_prop_gone(
-		net_id, reason, _death_of(prop.node, reason)))
-
-
-## A refusal goes to the one player who asked, not to everybody. A budget message is
-## the most common thing this server says and it is nobody else's business.
-func _on_prop_refused(player_id: StringName, prop_id: StringName, reason: String) -> void:
-	var session_id := session_of(player_id)
-	_tell(peer_for_player(session_id), PlaylotEvents.Kind.NOTICE,
-		PlaylotEvents.write_notice(session_id, "Cannot spawn %s: %s" % [prop_id, reason]))
 
 
 func _admit(peer_id: int) -> void:
@@ -575,30 +449,3 @@ func _on_ride_exited(
 	_at: Vector3
 ) -> void:
 	announce_seat(vehicle, rider_id, seat, false)
-
-
-func _apply_prop_gone(reader: GSNetReader) -> void:
-	var info := PlaylotEvents.read_prop_gone(reader)
-	if not bool(info["ok"]):
-		return
-
-	var net_id := int(info["net_id"])
-
-	var behaviour: PlaylotPropNet = _prop_nets.get(net_id)
-	_prop_nets.erase(net_id)
-
-	if behaviour == null:
-		return
-
-	if net != null:
-		net.registry.unregister(net_id)
-
-	if behaviour.prop != null and is_instance_valid(behaviour.prop):
-		# A killed NPC goes down the way the server picked, copied from its drawn figure
-		# before the mirror goes.
-		var figure := behaviour.prop.get_node_or_null(^"Figure") as Node3D
-		if info.has("death") and figure != null:
-			body_fell.emit(figure, info["death"])
-		behaviour.prop.queue_free()
-
-	props_changed.emit()
