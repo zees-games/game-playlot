@@ -109,7 +109,8 @@ func _site_key_of(storage_key: String) -> String:
 
 
 ## The bridge has admitted a peer: now they can be told what they missed. `_welcome` must not wait for READY, which a real join never reaches.
-func _on_peer_admitted(peer_id: int) -> void:
+@warning_ignore("native_method_override")
+func _on_peer_admitted(peer_id: int, _player_id: int = 0) -> void:
 	var session := server.session_of(peer_id) if server != null else null
 	if session == null or not _joined.has(session.userid):
 		return
@@ -119,7 +120,9 @@ func _on_peer_admitted(peer_id: int) -> void:
 
 
 ## What somebody is told once they are in: the backlog, and the clock. After the admission only: earlier lands on a node that does not exist.
-func _welcome(session: GSClientSession) -> void:
+@warning_ignore("native_method_override")
+func _welcome(session_object: Object) -> void:
+	var session := session_object as GSClientSession
 	if bridge == null or not bridge.peer_is_ready(session.peer_id):
 		return
 
@@ -201,7 +204,9 @@ func _on_map_changed_for_mod_tools(_map: GSMapDef, _world: Node) -> void:
 		mod_tools.clear_history()
 
 
-func _on_client_disconnected(session: GSClientSession, _reason: String = "") -> void:
+@warning_ignore("native_method_override")
+func _on_client_disconnected(session_object: Object, _reason: String = "") -> void:
+	var session := session_object as GSClientSession
 	var id := _player_id(session)
 
 	if loading != null:

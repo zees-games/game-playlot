@@ -15,6 +15,7 @@ class Stub extends PlaylotNetBridge:
 	var bytes := 0
 	var events := 0
 
+	@warning_ignore("native_method_override")
 	func receive_snapshot(payload: PackedByteArray) -> GSResult:
 		snapshots += 1
 		bytes += payload.size()
@@ -22,6 +23,7 @@ class Stub extends PlaylotNetBridge:
 		ack_tick = maxi(ack_tick, tick)
 		return GSResult.success(true)
 
+	@warning_ignore("native_method_override")
 	func receive_event(_payload: PackedByteArray) -> GSResult:
 		events += 1
 		return GSResult.success(true)

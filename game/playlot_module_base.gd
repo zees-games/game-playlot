@@ -175,6 +175,7 @@ func _on_player_chat(event: GSEvent) -> void:
 	)
 
 
+@warning_ignore("native_method_override")
 func _on_say_requested(peer_id: int, channel_id: StringName, text: String) -> void:
 	var said: GSResult = services.chat.submit(peer_id, channel_id, text)
 
@@ -184,7 +185,9 @@ func _on_say_requested(peer_id: int, channel_id: StringName, text: String) -> vo
 		services.chat.notice(peer_id, said.error.message, channel_id)
 
 
-func _on_chat_accepted(message: GSChatMessage, _to: PackedInt32Array) -> void:
+@warning_ignore("native_method_override")
+func _on_chat_accepted(message_object: Object, _to: PackedInt32Array) -> void:
+	var message := message_object as GSChatMessage
 	if message.sender_peer > 0:
 		_last_spoke = message.sender_name
 
@@ -219,6 +222,7 @@ func _on_chat_command(peer_id: int, command: String, args: PackedStringArray) ->
 	server.console.execute(line, ctx)
 
 
+@warning_ignore("native_method_override")
 func _on_vote_requested(peer_id: int, token: String) -> void:
 	var session_id := bridge.player_for_peer(peer_id)
 
@@ -246,6 +250,7 @@ func _voter_is_admin(voter: StringName) -> bool:
 	return session != null and session.has_permission(GSAdminFlags.CHANGEMAP)
 
 
+@warning_ignore("native_method_override")
 func _on_vote_announced(line: String) -> void:
 	if services != null and services.chat != null:
 		services.chat.announce(line, PlaylotServices.CHANNEL_ALL)
@@ -303,6 +308,7 @@ func _on_player_killed(victim: StringName, killer: StringName) -> void:
 			progress.report_kill(killer, victim)
 
 
+@warning_ignore("native_method_override")
 func _on_earned(player_key: String, id: StringName, title: String, points: int) -> void:
 	# The session the key belongs to, so a client can colour the line. Linear over at most
 	# a few dozen players, a few times a session.
