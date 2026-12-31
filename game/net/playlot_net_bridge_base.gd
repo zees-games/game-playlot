@@ -300,26 +300,8 @@ var may_charge_fn: Callable = Callable()
 var shot_fn: Callable = Callable()
 
 
-## Charge for something, or say why not. Success when nothing is charging.
-func _charge(id: StringName, thing_id: StringName) -> GSResult:
-	if not charge_fn.is_valid():
-		return GSResult.success(null)
-	return charge_fn.call(id, thing_id) as GSResult
-
-
-## Whether [method _charge] would succeed, charging nothing. Success when nothing is asking.
-func _may_charge(id: StringName, thing_id: StringName) -> GSResult:
-	if not may_charge_fn.is_valid():
-		return GSResult.success(null)
-	return may_charge_fn.call(id, thing_id) as GSResult
-
-
 ## The body a client draws for [param net_id], or null. Client side.
 func mirror_of(net_id: int) -> Node3D:
 	return _mirror_node(net_id)
 
 
-func _restore_tool_mode(session_id: int, toy: PlaylotWeapon) -> void:
-	var saved: Variant = _tool_settings_of.get(session_id)
-	if saved is Array and toy.has_method("set_mode"):
-		var _set: GSResult = toy.call("set_mode", saved[0], saved[1])

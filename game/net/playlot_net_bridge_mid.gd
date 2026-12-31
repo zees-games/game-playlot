@@ -42,16 +42,6 @@ func watch_npc_spawner(spawner: GSNpcSpawner, catalogue: GSNpcCatalogue) -> void
 		var _fall := game.decide_npc_death(npc.node as Node3D, by, npc.def.max_health if npc.def != null else 0.0))
 
 
-## Tells one player what their tool gun has selected. The prop is named by the net id it
-## replicates under, so the client can find its own mirror of it.
-func _tell_selection(session_id: int, report: Dictionary) -> void:
-	var node: Variant = report.get("node")
-	var net_id := net_id_of_node(node) if node is Node else 0
-	_tell(peer_for_player(session_id), PlaylotEvents.Kind.SELECTION, PlaylotEvents.write_selection(
-		net_id, str(report.get("name", "")), report.get("settings", {}), str(report.get("refused", ""))
-	))
-
-
 ## Puts one of this player's saved builds down in front of them. Client side.
 func ask_load_build(build_name: String) -> void:
 	_ask(PlaylotEvents.Ask.ARM_PROP, PlaylotEvents.write_arm(
@@ -72,34 +62,6 @@ func send_builds(peer_id: int, list: Array) -> void:
 	_tell(peer_id, PlaylotEvents.Kind.BUILDS, PlaylotEvents.write_builds(list))
 
 
-## The replicated multi-tool state follows `_tool_of`: a mode of the tool is its index, a zee gun is none.
-func _sync_multi(session_id: int, id: StringName) -> void:
-	var player: PlaylotPlayer = game.players.get(id)
-	if player != null:
-		player.multi_mode = PlaylotMultitool.index_of(_tool_of.get(session_id, &""))
-
-
-func _select_tool(session_id: int, id: StringName, tool_id: StringName) -> void:
-	if not game.players.has(id):
-		return
-	if tool_id != &"phys" and tool_id != &"grav":
-		return
-
-	# Whatever the old tool was holding is let go. A player who swaps to the gravity gun
-	# with a crate on the end of the physics gun would otherwise leave it hanging in the
-	# air, owned by a tool they are no longer using and released by nothing.
-	var player: PlaylotPlayer = game.players.get(id)
-	if player != null:
-		game.phys_gun_release(player)
-		player.grav_gun.drop()
-		PlaylotZee.disarm(player)
-	_drop_toy(session_id)
-
-	_tool_of[session_id] = tool_id
-	_sync_multi(session_id, id)
-	_broadcast(PlaylotEvents.Kind.WEAPON, PlaylotEvents.write_weapon(session_id, tool_id))
-
-
 ## The local thrower's own launches, flown now; [method _apply_projectile] adopts them when
 ## the server's launch arrives. Returns how many.
 func predict_launches(outcome: GSWeaponOutcome, owner_body: Node = null) -> int:
@@ -114,16 +76,3 @@ func predict_launches(outcome: GSWeaponOutcome, owner_body: Node = null) -> int:
 	return outcome.spawns.size()
 
 
-func _on_ride_entered(
-	vehicle: GSVehicleInstance, rider_id: StringName, seat: GSVehicleSeat
-) -> void:
-	announce_seat(vehicle, rider_id, seat, true)
-
-
-func _on_ride_exited(
-	vehicle: GSVehicleInstance,
-	rider_id: StringName,
-	seat: GSVehicleSeat,
-	_at: Vector3
-) -> void:
-	announce_seat(vehicle, rider_id, seat, false)

@@ -95,66 +95,6 @@ func attach(p_game: Playlot, p_net: GSNetManager, link_parent: Node) -> GSResult
 	return GSResult.success(true)
 
 
-## [param player] pressed the physics gun's trigger.
-func _on_grab_pressed(
-	session_id: int, player: PlaylotPlayer, space: PhysicsDirectSpaceState3D, origin: Vector3,
-	aim: Vector3, may_touch: bool
-) -> void:
-	var grabbed := game.phys_gun_grab(player, space, origin, aim, Basis(), may_touch)
-	# A refusal to pick somebody up says why; a prop refusal is already reported by
-	# the spawner's own signal, and a miss is not worth a notice.
-	if not grabbed.ok and grabbed.error.context.has("pickup"):
-		_tell(peer_for_player(session_id), PlaylotEvents.Kind.NOTICE,
-			PlaylotEvents.write_notice(session_id, grabbed.error.message))
-
-
-## One ARM_PROP ask: which tool mode, NPC weapon, spawned weapon, build or addon item the player armed.
-func _on_arm(peer_id: int, session_id: int, id: StringName, arm: Dictionary) -> void:
-	match int(arm["sub"]):
-		PlaylotEvents.ARM_TOOL:
-			_set_tool_mode(session_id, arm["id"] as StringName, str(arm["payload"]))
-		PlaylotEvents.ARM_NPC_WEAPON:
-			var chosen := game.set_npc_weapon_choice(id, arm["id"] as StringName)
-			if not chosen.ok:
-				_tell(peer_id, PlaylotEvents.Kind.NOTICE,
-					PlaylotEvents.write_notice(session_id, chosen.error.message))
-		PlaylotEvents.ARM_SPAWN_WEAPON:
-			var weapon_id := arm["id"] as StringName
-			if game.weapon_def(weapon_id) != null:
-				_spawn_for(id, Playlot.pickup_id_of(weapon_id))
-		PlaylotEvents.ARM_DROP_WEAPON:
-			var _gun = game.weapon_layer.throw_for(id)
-		PlaylotEvents.ARM_MULTI_MODE:
-			_set_multi_mode(peer_id, session_id, id, arm["id"] as StringName)
-		PlaylotEvents.ARM_MULTI_SPAWN:
-			_set_multi_spawn(peer_id, session_id, id, str(arm["payload"]), arm["id"] as StringName)
-		PlaylotEvents.ARM_MULTI_RAISE:
-			var raising: PlaylotPlayer = game.players.get(id)
-			if raising != null:
-				raising.multi_raised = str(arm["payload"]) == "1"
-		PlaylotEvents.ARM_FLASHLIGHT:
-			var _switched := game.toggle_flashlight(id)
-		PlaylotEvents.ARM_BUILDS:
-			builds_requested.emit(peer_id)
-		PlaylotEvents.ARM_LOAD_BUILD:
-			build_load_requested.emit(peer_id, String(arm["id"]))
-		PlaylotEvents.ARM_ADDON_ITEM:
-			var at := PlaylotEvents.read_point(str(arm["payload"]))
-			var started := game.activate_addon_item(String(arm["id"]), session_id, at, id)
-			GSLog.result(CHANNEL, "an addon item was asked for", started)
-			if not started.ok:
-				_tell(peer_id, PlaylotEvents.Kind.NOTICE,
-					PlaylotEvents.write_notice(session_id, started.error.message))
-		_:
-			var prop_id := arm["id"] as StringName
-			if game.props.catalogue != null and game.props.catalogue.get_prop(prop_id) != null:
-				_armed_of[session_id] = prop_id
-				_multi_pick_of[session_id] = prop_id
-				var toy: PlaylotWeapon = _toy_of.get(session_id)
-				if toy != null:
-					toy.armed = prop_id
-
-
 func _exit_tree() -> void:
 	if game != null and is_instance_valid(game) and game.hull_view != null:
 		game.hull_view = null
