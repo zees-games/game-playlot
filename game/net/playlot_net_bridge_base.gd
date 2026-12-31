@@ -528,11 +528,6 @@ func inventory_manager() -> GSInvManager:
 	return inventory_net.local_manager() if inventory_net != null and not net.is_server else null
 
 
-func _ask(kind: int, body: PackedByteArray) -> void:
-	if net != null and not net.is_server:
-		net.send(PlaylotRequest.new(kind, body), 1)
-
-
 ## Asked before anything is spawned or given, and charged for if allowed:
 ## [code](player_id: StringName, thing_id: StringName) -> GSResult[/code]. A callable rather than
 ## a shop reference: the bridge knows nothing about prices. Unset means everything is free.

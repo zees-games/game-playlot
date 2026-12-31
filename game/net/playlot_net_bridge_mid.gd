@@ -13,8 +13,7 @@ func _attach_inventory() -> void:
 
 	if net.is_server:
 		inventory_net.bind_server(game.inventory)
-		inventory_net.tell_fn = func(peer_id: int, body: PackedByteArray) -> void:
-			_tell(peer_id, PlaylotEvents.Kind.INVENTORY, body)
+		inventory_net.tell_fn = _inventory_tell
 		inventory_net.notice_fn = func(peer_id: int, text: String) -> void:
 			_tell(peer_id, PlaylotEvents.Kind.NOTICE,
 				PlaylotEvents.write_notice(player_for_peer(peer_id), text))
@@ -22,8 +21,7 @@ func _attach_inventory() -> void:
 		inventory_net.bag_key_fn = inventory_key_fn
 	else:
 		inventory_net.bind_client(game.inventory)
-		inventory_net.ask_fn = func(body: PackedByteArray) -> void:
-			_ask(PlaylotEvents.Ask.INVENTORY, body)
+		inventory_net.ask_fn = _inventory_ask
 		inventory_net.refused.connect(func(reason: String) -> void:
 			inventory_refused.emit(reason))
 
@@ -740,21 +738,3 @@ func _apply_prop_gone(reader: GSNetReader) -> void:
 		behaviour.prop.queue_free()
 
 	props_changed.emit()
-
-
-## To every READY peer, one at a time, and never to peer 0 (`net.send(msg, 0)` is an `rpc()` to every
-## socket, and a peer connects before its client builds `Server/Playground`, so an early JOIN hit a
-## missing node). [method _admit] tells it everything on READY.
-func _broadcast(kind: int, body: PackedByteArray) -> void:
-	if net == null or not net.is_server or body.is_empty():
-		return
-	for peer_id in _ready_peers.keys():
-		net.send(PlaylotEvent.new(kind, body), int(peer_id))
-
-
-## To one peer, and never to peer 0, the broadcast address: a bot given peer id 0 once got every
-## private per-player message sent to every client. A player with no peer is simply not told.
-func _tell(peer_id: int, kind: int, body: PackedByteArray) -> void:
-	if net == null or not net.is_server or peer_id <= 0 or body.is_empty():
-		return
-	net.send(PlaylotEvent.new(kind, body), peer_id)

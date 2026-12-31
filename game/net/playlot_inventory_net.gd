@@ -1,4 +1,4 @@
-extends Node
+extends GSSimPlaylotInventory
 
 const PlaylotEvents := preload("playlot_events.gd")
 const PlaylotInventory := preload("../playlot_inventory.gd")
@@ -214,32 +214,6 @@ func release(peer_id: int, session_id: int) -> void:
 		inventory.forget(key)
 
 
-## Something a client asked about its own inventory.
-func on_ask(peer_id: int, session_id: int, reader: GSNetReader) -> void:
-	if not is_server or inventory == null or peer_id <= 0 or session_id == 0:
-		return
-	var key: StringName = _bag_of_peer.get(peer_id, bag_key(session_id))
-	match PlaylotEvents.read_inv_ask(reader):
-		PlaylotEvents.InvAsk.OP:
-			var got := PlaylotEvents.read_inv_op(reader)
-			if bool(got["ok"]):
-				_server_op(peer_id, session_id, key, int(got["seq"]), got["op"])
-		PlaylotEvents.InvAsk.RESYNC:
-			var got := PlaylotEvents.read_inv_resync(reader)
-			if bool(got["ok"]):
-				# Everything this peer sent before the RESYNC has been processed — a reliable
-				# channel is ordered — so the document reflects all of it, and whatever
-				# never arrived is simply not in it.
-				var through := maxi(int(_last_seq.get(peer_id, 0)), int(got["seq"]))
-				_last_seq[peer_id] = through
-				_send_doc(peer_id, key, through)
-				_dirty.erase(key)
-		PlaylotEvents.InvAsk.BUY:
-			var got := PlaylotEvents.read_inv_buy(reader)
-			if bool(got["ok"]):
-				buy(peer_id, session_id, got["item"] as StringName)
-
-
 func _server_op(peer_id: int, session_id: int, key: StringName, seq: int, op_dict: Dictionary) -> void:
 	var last := int(_last_seq.get(peer_id, 0))
 	if seq <= last:
@@ -269,12 +243,6 @@ func _server_op(peer_id: int, session_id: int, key: StringName, seq: int, op_dic
 	_ack(peer_id, seq, res.ok, res.error.message if not res.ok and res.error != null else "")
 
 
-func _ack(peer_id: int, seq: int, accepted: bool, reason: String) -> void:
-	if tell_fn.is_valid():
-		tell_fn.call(peer_id, PlaylotEvents.write_inv_ack(seq, accepted, reason))
-		acks_sent += 1
-
-
 ## Buys one [param item_id] into the bag of [param session_id].
 ##
 ## [b]Checked, then charged, then given — and the check includes room.[/b] See
@@ -298,35 +266,6 @@ func _on_bag_changed(key: StringName) -> void:
 	if _applying_client:
 		return
 	_dirty[key] = true
-
-
-## Sends every bag the server changed this tick to its owner. Once per tick, so a burst of
-## purchases is one document rather than one each.
-func flush() -> void:
-	if not is_server or _dirty.is_empty():
-		return
-	var keys := _dirty.keys()
-	_dirty.clear()
-	for key: Variant in keys:
-		var peer_id := int(_peer_of_bag.get(key, 0))
-		if peer_id <= 0:
-			# A bot, or somebody not connected. Their bag changed and there is nobody to
-			# tell; they are sent the whole of it when they are admitted.
-			continue
-		_send_doc(peer_id, StringName(key), int(_last_seq.get(peer_id, 0)))
-
-
-func _send_doc(peer_id: int, key: StringName, through: int) -> void:
-	if not tell_fn.is_valid() or inventory == null:
-		return
-	var body := PlaylotEvents.write_inv_doc(through, inventory.for_player(key).to_dictionary())
-	if body.is_empty():
-		# An ERROR and not a WARN: the player's copy of their bag is now wrong and will stay
-		# wrong, which is the operation failing rather than something recoverable.
-		GSLog.error(CHANNEL, "a bag is too big to send", {"bag": String(key)})
-		return
-	tell_fn.call(peer_id, body)
-	docs_sent += 1
 
 
 # --- Client ----------------------------------------------------------------
@@ -370,57 +309,8 @@ func ask_buy(item_id: StringName) -> void:
 		ask_fn.call(PlaylotEvents.write_inv_buy(item_id))
 
 
-## Asks for the whole bag. Also what [method poll] does when an answer is overdue.
-func resync() -> void:
-	if not ask_fn.is_valid():
-		return
-	_last_resync_at = int(now_fn.call())
-	resyncs_asked += 1
-	ask_fn.call(PlaylotEvents.write_inv_resync(_seq))
-
-
-## Once a tick. Asks for the bag when the oldest op has gone unanswered too long.
-func poll() -> void:
-	if is_server or _in_flight.is_empty():
-		return
-	var now := int(now_fn.call())
-	if now - int(_in_flight[0]["at"]) < RESYNC_AFTER_MS:
-		return
-	if now - _last_resync_at < RESYNC_AFTER_MS:
-		return
-	resync()
-
-
 func in_flight_count() -> int:
 	return _in_flight.size()
-
-
-## What the manager's `send_fn` calls: an op this client has just applied to its own bag.
-func _on_predicted(op_dict: Dictionary) -> void:
-	if _replaying:
-		# A replay after a correction. It was sent the first time.
-		return
-	_seq += 1
-	_in_flight.append({"seq": _seq, "op": op_dict, "at": int(now_fn.call()), "lost": false})
-	if ask_fn.is_valid():
-		ask_fn.call(PlaylotEvents.write_inv_op(_seq, op_dict))
-
-
-## Something the server said about this client's bag.
-func on_tell(reader: GSNetReader) -> void:
-	if is_server or inventory == null:
-		return
-	match PlaylotEvents.read_inv_tell(reader):
-		PlaylotEvents.InvTell.ACK:
-			var ack := PlaylotEvents.read_inv_ack(reader)
-			if bool(ack["ok"]):
-				_on_ack(int(ack["seq"]), bool(ack["accepted"]), str(ack["reason"]))
-		PlaylotEvents.InvTell.DOC:
-			var doc := PlaylotEvents.read_inv_doc(reader)
-			if bool(doc["ok"]):
-				_on_doc(int(doc["through"]), doc["doc"] as Dictionary)
-			else:
-				GSLog.warn(CHANNEL, "the server sent a bag this client could not read")
 
 
 func _index_of(seq: int) -> int:
