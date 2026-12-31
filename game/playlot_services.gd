@@ -223,36 +223,8 @@ static func voice_config() -> GSVoiceConfig:
 ## back to a `local:` subject for the bridge's player id, where the base would answer "".
 ## The key a chat line is attributed to: the bridge's player id, as a string.
 ##
-## The player id IS the session's userid on a server (the module seats people with it), so
-## this is the base's answer there — and it is also an answer with no [GSServer], which
-## the base's is not. [b]Not the account uid[/b]: two guests behind one device id share one.
-func _key_of(peer_id: int) -> String:
-	var session_id := bridge.player_for_peer(peer_id) if bridge != null else 0
-	return str(session_id) if session_id != 0 else ""
-
-
 ## The peers a line may go to: the ones the bridge knows can receive.
 ##
-## [b]Not gs-server's playing sessions.[/b] A peer is playing from the moment signon
-## finishes, and its client builds the node a CHAT event lands on after that; a line sent
-## in between is one "Node not found" and is lost. The bridge's ready set is the one that
-## waits for the client to say so.
-func _chat_peers() -> PackedInt32Array:
-	return bridge.ready_peers() if bridge != null else PackedInt32Array()
-
-
-## The session id, lifted into the one meta field this wire carries, so a client can
-## colour a line by whose it is. The key IS the session id — see [method _key_of].
-func _send_chat(wire: Dictionary, recipients: PackedInt32Array) -> void:
-	var addressed := wire.duplicate()
-	var key := str(wire.get("s", ""))
-
-	if key.is_valid_int() and key.to_int() > 0:
-		addressed["x"] = {"p": key.to_int()}
-
-	super._send_chat(addressed, recipients)
-
-
 ## Voice rides the bridge's link rather than the bridge itself, which has no voice method.
 ##
 ## [b]To a READY peer only, like every other send.[/b] The module adds a peer to the voice
@@ -277,26 +249,3 @@ func _peer_can_receive(_peer_id: int) -> bool:
 
 ## Where somebody is standing, as gs-chat and gs-voice both ask for it.
 ##
-## [b]The controller's state, not the node.[/b] A player riding a vehicle is reparented
-## into the seat, and the node's global position is then the seat's — which is right for a
-## camera and wrong for everything that asks where the *person* is.
-## `GSSimPlaylotTick.carry_riders` copies the position back onto the state for exactly
-## this class of reader, and the state is what everything else in this game uses.
-func _position_of(peer_id: int) -> Vector3:
-	var playlot := game as Playlot
-
-	if bridge == null or playlot == null:
-		return Vector3.ZERO
-
-	var session_id := bridge.player_for_peer(peer_id)
-
-	if session_id == 0:
-		return Vector3.ZERO
-
-	var found: Variant = playlot.players.get(StringName(str(session_id)))
-	var player := found as PlaylotPlayer
-
-	if player == null or player.controller == null or player.controller.state == null:
-		return Vector3.ZERO
-
-	return player.controller.state.position
