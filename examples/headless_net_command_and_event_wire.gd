@@ -559,7 +559,7 @@ func _test_event_wire_4() -> void:
 	_check(PlaylotEvent.fits(), "every event kind fits the event's kind field",
 		"%d kinds in %d bits" % [PlaylotEvents.Kind.size(), PlaylotEvent.KIND_BITS])
 	var landed := GSSimPlaylotEvents.read_hit(GSNetReader.new(GSSimPlaylotEvents.write_hit(
-		Playlot.hit_victim_id(GSEntity.KIND_NPC, 26491176217), 17.5, Vector3(1.0, 1.4, -6.0), true, true)))
+		GSSimPlaylotGame.hit_victim_id(GSEntity.KIND_NPC, 26491176217), 17.5, Vector3(1.0, 1.4, -6.0), true, true)))
 	_check(bool(landed["ok"]) and GSEntity.kind_of(int(landed["victim"])) == GSEntity.KIND_NPC
 		and absf(float(landed["amount"]) - 17.5) < 0.1 and bool(landed["killed"]) and bool(landed["headshot"])
 		and (landed["point"] as Vector3).distance_to(Vector3(1.0, 1.4, -6.0)) < 0.01,

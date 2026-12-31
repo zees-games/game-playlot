@@ -193,7 +193,7 @@ func take_damage(amount: float, by: StringName = &"") -> void:
 	# The shooter's hit marker and number, when the shooter is a player (the game decides).
 	# Above the middle of the body, where a number reads, rather than wherever the pellet went.
 	if game != null and is_inside_tree():
-		game.confirm_hit(by, game.hit_victim_id(GSEntity.KIND_NPC, game.npc_entity_id(self)),
+		game.confirm_hit(by, GSSimPlaylotGame.hit_victim_id(GSEntity.KIND_NPC, game.npc_entity_id(self)),
 			taken, global_position + Vector3.UP * 1.4, health <= 0.0)
 
 	if brain != null:

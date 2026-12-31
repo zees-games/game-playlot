@@ -25,7 +25,7 @@ func constraint_count(player_id: StringName) -> int:
 static var _shots: RefCounted = GSNativeHooks.make(&"GSSimPlaylotShots", "shots hurt nothing")
 
 
-## A player's zee weapon fired: NPCs in earshot hear it, and what it hits is hurt (`shoot_toy`, `take_damage`, a pack's
+## A player's zee weapon fired: NPCs in earshot hear it, and what it hits is hurt (a toy, `take_damage`, a pack's
 ## monster, `hurt_pane`, `hurt_prop`, in that order). The third thing a shot does, beside players hurting players (the
 ## arena's) and `PlaylotZee.shove_props`.
 # native-twin: GSSimPlaylotShots.player
@@ -503,15 +503,6 @@ func toy_aimed(player: PlaylotPlayer) -> int:
 	if toys == null or player == null or not player.is_inside_tree():
 		return -1
 	return toys.aimed(player.eye_position(), player.aim_direction(), TOY_REACH)
-
-
-## A hit scan's hit on a toy: gs-props pushes it by the damage (a shot bell rings). True when
-## the collider was a toy's, so the caller does not also hurt or shove it. Server side.
-func shoot_toy(collider: Variant, hit: Dictionary) -> bool:
-	if toys == null or not authoritative or not (collider is Object):
-		return false
-	return toys.shot(collider as Object, hit["point"], hit["direction"], float(hit["damage"])) >= 0 \
-		or GSPropBodyBox.toy_of(collider) != null
 
 
 ## A player thrown by a toy: its count goes up, which every client hears. Server side.

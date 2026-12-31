@@ -18,7 +18,7 @@ func hurt_pane(node: Node, amount: float, by: StringName) -> bool:
 	var broke: bool = hit["broke"]
 	if broke:
 		break_pane(index)
-	confirm_hit(by, hit_victim_id(GSEntity.KIND_OTHER, index + 1), minf(amount, maxf(before, 0.0)), at, broke)
+	confirm_hit(by, GSSimPlaylotGame.hit_victim_id(GSEntity.KIND_OTHER, index + 1), minf(amount, maxf(before, 0.0)), at, broke)
 	return true
 
 

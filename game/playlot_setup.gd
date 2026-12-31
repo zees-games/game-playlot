@@ -443,18 +443,11 @@ var _record_keys: Dictionary = {}
 var _match_ids: Dictionary = {}
 
 
-## How close two players may stand at a spawn, and how far one may be stepped aside.
-const SPAWN_SPACING := 1.5
-const SPAWN_RINGS := 2
-
 ## What a person weighs on a see-saw, kg.
 const PERSON_MASS := 70.0
 
 ## How far the use key reaches a toy: a ball at your feet, a switch at arm's length.
 const TOY_REACH := 2.6
-
-## A grenade's or a barrel's blast at its centre, m/s to a toy of up to 3 kg.
-const TOY_BLAST_SPEED := 12.0
 
 
 ## A toy made a sound (a bounce, a knock, a switch, a honk), on whichever end drew it: what the

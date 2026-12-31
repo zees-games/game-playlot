@@ -228,7 +228,7 @@ func _test_glance_pieces() -> void:
 		"and nothing at all with a toy or empty hands", hud.ammo.count_text())
 	hud.show_weapon(rig)
 
-	hud.confirm_hit(Playlot.hit_victim_id(GSEntity.KIND_NPC, 41), 26.0, Vector3(0, 1, -5), true, false)
+	hud.confirm_hit(GSSimPlaylotGame.hit_victim_id(GSEntity.KIND_NPC, 41), 26.0, Vector3(0, 1, -5), true, false)
 	_check(
 		hud.hit_marker.alpha() > 0.0 and hud.hit_marker.kill and Array(hud.damage_numbers.texts()).has("26"),
 		"a confirmed hit flashes the marker and puts the number up",

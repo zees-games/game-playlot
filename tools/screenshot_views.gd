@@ -188,7 +188,7 @@ func _process(_delta: float) -> bool:
 		# The hits a few frames before the capture: the marker fades in a quarter of a second.
 		if _wait == 3 and bool(shot.get("hits", false)) and _other != null:
 			var on_her := _other.controller.state.position + Vector3.UP * 1.3
-			var her := Playlot.hit_victim_id(GSEntity.KIND_PLAYER, 2)
+			var her := GSSimPlaylotGame.hit_victim_id(GSEntity.KIND_PLAYER, 2)
 			_hud.confirm_hit(her, 18.0, on_her, false, false)
 			_hud.confirm_hit(her, 24.0, on_her, true, true)
 		_wait -= 1

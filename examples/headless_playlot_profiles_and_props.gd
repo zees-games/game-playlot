@@ -660,7 +660,7 @@ func _test_breaking_props() -> void:
 	playlot.hit_landed.connect(on_hit)
 	var fired := _fire_at_crates(rig, player, 400, crate)
 	playlot.hit_landed.disconnect(on_hit)
-	var crate_key := Playlot.hit_victim_id(GSEntity.KIND_PROP, crate.instance_id)
+	var crate_key := GSSimPlaylotGame.hit_victim_id(GSEntity.KIND_PROP, crate.instance_id)
 	_check(not landed.is_empty() and landed.all(func(h: Array) -> bool: return h[0] == &"bot" and int(h[1]) == crate_key)
 		and bool(landed[landed.size() - 1][3]) and landed.filter(func(h: Array) -> bool: return bool(h[3])).size() == 1,
 		"every shot that took health is confirmed to the shooter, the last as the one that broke it",

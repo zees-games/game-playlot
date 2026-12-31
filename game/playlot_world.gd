@@ -348,80 +348,6 @@ func spawn_player(id: StringName) -> void:
 		player.teleport(_clear_of_players(Vector3(0.0, 2.0, 0.0), id), 0.0)
 
 
-## [param at], or the nearest point on a ring round it that nobody else is standing on. Every start is a single point and every
-## player was put on it: two joiners stood inside each other and each first-person camera was inside the other's head. gs-spawn's
-## occupancy cannot help with one site. Two rings of eight at 1.5 m fit the smallest pad (6 m); a crowd past seventeen shares the centre.
-func _clear_of_players(at: Vector3, id: StringName) -> Vector3:
-	for ring in range(SPAWN_RINGS + 1):
-		var steps := 1 if ring == 0 else 8
-
-		for step in range(steps):
-			var angle := TAU * float(step) / float(steps)
-			var spot := at + Vector3(cos(angle), 0.0, sin(angle)) * SPAWN_SPACING * ring
-
-			if not _someone_at(spot, id):
-				return spot
-
-	return at
-
-
-func _someone_at(spot: Vector3, id: StringName) -> bool:
-	for other_id: Variant in players:
-		if other_id == id:
-			continue
-
-		var other: PlaylotPlayer = players[other_id]
-
-		if other == null or other.controller == null or other.controller.state == null:
-			continue
-
-		var there := other.controller.state.position
-		if Vector2(there.x - spot.x, there.z - spot.z).length() < SPAWN_SPACING * 0.9 \
-				and absf(there.y - spot.y) < 2.0:
-			return true
-
-	return false
-
-
-## A shot or a blast reached [param node]: if it is a prop with health and `destruction` is
-## on, it takes [param amount] from [param by]. True when it did. One place, so the gun, the
-## NPC's gun and the grenade cannot disagree about what breaks.
-func hurt_prop(node: Node, amount: float, by: StringName) -> bool:
-	if not authoritative or config == null or not config.destruction or prop_damage == null or props == null:
-		return false
-
-	var prop := props.prop_for_node(node)
-
-	if prop == null or _breaking.has(prop.instance_id) or not prop_damage.is_breakable(prop.instance_id):
-		return false
-
-	var before := prop_damage.health_of(prop.instance_id)
-	var at := prop.position()
-	var taken := prop_damage.hurt(prop.instance_id, amount, by)
-
-	if taken.ok:
-		confirm_hit(by, hit_victim_id(GSEntity.KIND_PROP, prop.instance_id),
-			minf(amount, maxf(before, 0.0)), at, float(taken.value) <= 0.0)
-
-	return taken.ok
-
-
-## Tells the shooter their hit landed ([signal hit_landed]): from the arena's damage to a player, an NPC's [code]take_damage[/code],
-## [method hurt_prop] and [method hurt_pane]. Only for a player, only on the authority, only for something taken: a hit that took
-## nothing (a dead body, a protected prop) did not land.
-func confirm_hit(by: StringName, victim: int, amount: float, point: Vector3, killed: bool, headshot: bool = false) -> void:
-	if not authoritative or amount <= 0.0 or by == &"" or not players.has(by):
-		return
-	hit_landed.emit(by, victim, amount, point, killed, headshot)
-
-
-## A key for [param serial] of [param kind] ([code]GSEntity.KIND_*[/code]) in one space, so the
-## damage numbers on an NPC, a crate and a pane never add up together. Not an entity id: a
-## pane and an NPC have none, and an NPC's serial here is its object id.
-static func hit_victim_id(kind: int, serial: int) -> int:
-	return kind * GSEntity.STRIDE + posmod(serial, GSEntity.STRIDE)
-
-
 ## Broken: a few pieces in its colour where it stood, owned by nobody and gone in
 ## `debris_seconds`. Spawned through the spawner so every client draws them.
 func _on_prop_broken(prop: GSPropInstance, at: Vector3, _by: StringName) -> void:
@@ -452,43 +378,6 @@ func _on_prop_broken(prop: GSPropInstance, at: Vector3, _by: StringName) -> void
 			(piece.node as RigidBody3D).linear_velocity = offset.normalized() * rng.randf_range(2.0, 5.0) + Vector3.UP * 2.0
 
 		_debris_expiry[piece.instance_id] = _clock_seconds() + config.debris_seconds
-
-
-## A barrel went up: players beside it are hurt through the arena (so only with it on),
-## armed NPCs through their own health, and other breakables take the blast too.
-func _on_prop_exploded(at: Vector3, radius: float, damage: float, _force: float, by: StringName) -> void:
-	if not authoritative or radius <= 0.0:
-		return
-
-	for id in players:
-		var player: PlaylotPlayer = players[id]
-		var distance := player.global_position.distance_to(at)
-		if distance <= radius and arena_hurt.is_valid():
-			arena_hurt.call(by, id, damage * (1.0 - distance / radius), distance)
-
-	_blast_depth += 1
-
-	var _thrown := blast_toys(at, radius)
-
-	if addons != null:
-		var _monsters := addons.blast_monsters(self, at, radius, damage, by)
-
-	if props != null:
-		for other in props.all_props():
-			if other == null or not other.is_alive() or other.node == null or _breaking.has(other.instance_id):
-				continue
-			var distance := other.position().distance_to(at)
-			if distance > radius:
-				continue
-			if other.node.has_method("take_damage"):
-				other.node.call("take_damage", damage * (1.0 - distance / radius), by)
-			else:
-				var _hurt := hurt_prop(other.node, damage * (1.0 - distance / radius), by)
-
-	_blast_depth -= 1
-
-	if _blast_depth == 0:
-		_breaking.clear()
 
 
 ## The map's toys from its `map_toys()` (gs-props placements), on both ends, in the order the
@@ -539,14 +428,6 @@ func _clear_toys() -> void:
 	remove_child(toys)
 	toys.queue_free()
 	toys = null
-
-
-## A blast at [param at]: every moving toy within [param radius] thrown away from it. Server
-## side; a grenade's ([PlaylotProjectiles]) and a breaking barrel's. How many it moved.
-func blast_toys(at: Vector3, radius: float) -> int:
-	if toys == null or not authoritative:
-		return 0
-	return toys.blast(at, radius, TOY_BLAST_SPEED)
 
 
 func current_map_node() -> PlaylotMap:

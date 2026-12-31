@@ -182,10 +182,6 @@ func _on_say_requested(peer_id: int, channel_id: StringName, text: String) -> vo
 		services.chat.notice(peer_id, said.error.message, channel_id)
 
 
-func _on_voice_requested(peer_id: int, payload: PackedByteArray) -> void:
-	services.voice.relay(peer_id, payload)
-
-
 func _on_chat_accepted(message: GSChatMessage, _to: PackedInt32Array) -> void:
 	if message.sender_peer > 0:
 		_last_spoke = message.sender_name
@@ -357,16 +353,6 @@ func _bag_key_for(session_id: int) -> String:
 		return ""
 	var key := PlaylotPlatform.key_for_session(server, session)
 	return "" if key == "" or key.begins_with("local:") else "bag:" + key
-
-
-## Whether this player's admin session holds the configured noclip flag, `cheats` or root. A player with no session (a bot) may not.
-func _session_may_noclip(player_id: StringName) -> bool:
-	var session := server.session_by_userid(_session_of(player_id)) if server != null else null
-	if session == null:
-		return false
-	var flag := game.config.noclip_flag if game.config != null else GSAdminFlags.NOCLIP
-	return session.has_permission(flag) or session.has_permission(GSAdminFlags.CHEATS) \
-		or session.has_permission(GSAdminFlags.ROOT)
 
 
 ## Whether this player's admin session holds the map-edit flag (`config`) or root.
