@@ -580,7 +580,7 @@ func _test_arena() -> void:
 		"and is not, five seconds later"
 	)
 
-	var hit := arena.hurt(&"u901", &"u900", 30.0, 5.0)
+	var hit: GSDamage = arena.hurt(&"u901", &"u900", 30.0, 5.0)
 	_check(hit != null and not hit.refused, "a hit lands", str(hit))
 	_check(
 		alice.health < PlaylotArena.MAX_HEALTH,
@@ -589,7 +589,7 @@ func _test_arena() -> void:
 
 	# Falloff. [b]The whole reason it is worth having[/b]: a shot from across the map has
 	# to be worth less than one at point blank, or range is not a decision.
-	var far := arena.hurt(&"u901", &"u900", 30.0, 200.0)
+	var far: GSDamage = arena.hurt(&"u901", &"u900", 30.0, 200.0)
 	_check(
 		far != null and far.amount < hit.amount,
 		"and one from across the map does less (%.1f against %.1f)"
@@ -599,7 +599,7 @@ func _test_arena() -> void:
 	# Self damage is on and scaled, because launching a boulder at your own feet hurting
 	# you is the joke the weapon exists for — and hurting you as much as somebody else is
 	# not.
-	var own := arena.hurt(&"u900", &"u900", 30.0, 1.0)
+	var own: GSDamage = arena.hurt(&"u900", &"u900", 30.0, 1.0)
 	_check(
 		own != null and not own.refused and own.amount < 30.0,
 		"self damage lands and is scaled down (%.1f)"
@@ -622,7 +622,7 @@ func _test_arena() -> void:
 	var killed: Array = []
 	var on_killed := func(victim: StringName, _killer: StringName) -> void: killed.append(victim)
 	arena.player_killed.connect(on_killed)
-	var fatal := arena.hurt(&"u901", &"u902", 500.0, 2.0)
+	var fatal: GSDamage = arena.hurt(&"u901", &"u902", 500.0, 2.0)
 	_check(fatal != null and fatal.lethal and carol != null and carol.death != null
 			and carol.death.reaction == GSPlayerDeathReactions.FACE_PLANT,
 		"a kill picks the body's fall on the server, from sv_ragdoll_reactions",

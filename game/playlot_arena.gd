@@ -87,7 +87,7 @@ var enabled: bool = false
 
 ## Whether a player's client is still behind its loading cover: `func(userid: int) -> bool`.
 ## The server module fills it from its [GSGameRoster]; unset (offline, a suite, a bot) nobody is
-## loading, so every offline suite is unchanged. See [method hurt].
+## loading, so every offline suite is unchanged. See `hurt`.
 var loading_fn: Callable = Callable()
 
 ## player id -> [GSHealth].
@@ -544,54 +544,9 @@ func _state_label() -> String:
 
 # --- Hurting people --------------------------------------------------------
 
-## A weapon hit somebody. The whole of what a game supplies to gs-combat.
-##
-## [b]The resolver decides, not this.[/b] Friendly fire, self damage, the falloff over the
-## distance and the hit-group multiplier are all policy that lives on the rules and the
-## damage type, and a function here that shortcut any of them would be a policy an operator
-## cannot change.
-func hurt(
-	attacker: StringName, victim: StringName, amount: float, distance: float,
-	group: StringName = GSHitGroup.CHEST, admin: bool = false
-) -> GSDamage:
-	if not enabled:
-		return null
-
-	var health := health_of(victim)
-
-	if health == null:
-		return null
-
-	# A player whose client is still behind its loading cover froze itself and cannot see, so
-	# no weapon, NPC shot or lava may hurt it. This is the one function every one of them
-	# ends at. A refused damage is returned rather than null: null reads as "the arena is off"
-	# and lava would then send the player to the spawn instead. An [param admin] call (slay,
-	# slap) is the operator's and passes.
-	var victim_key := String(victim)
-	if not admin and victim_key.begins_with("u") and loading_fn.is_valid() and bool(loading_fn.call(victim_key.substr(1).to_int())):
-		var refused := GSDamage.make(
-			entity_id_of(attacker), entity_id_of(victim), amount, combat.damage_type(DAMAGE_ID)
-		)
-		refused.refuse("loading")
-		GSLog.debug(CHANNEL, "a hit was refused", {"why": "loading", "victim": String(victim)})
-		return refused
-
-	var damage := GSDamage.make(
-		entity_id_of(attacker), entity_id_of(victim), amount,
-		combat.damage_type(DAMAGE_ID)
-	)
-	damage.distance = distance
-	damage.hit_group = group
-	# [b]The tick, and leaving it out is a silent kill switch.[/b] `GSHealth.apply`
-	# refuses anything whose `tick` is at or before `invulnerable_until_tick`, and a
-	# `GSDamage` starts at tick 0 — so an event that never got stamped is refused by spawn
-	# protection FOR EVER, on every player, with `refused` set and nothing erroring
-	# anywhere. Every shot on the server does nothing and the only symptom is that combat
-	# does not work. Found by this game's own suite on the first run of the arena section.
-	damage.tick = _tick
-
-	return combat.apply_damage(damage)
-
+# `hurt(attacker, victim, amount, distance, group := &"chest", admin := false)` is the base class's, in Rust
+# (`playlot_port/arena.rs`): every shot, blast and lava step ends there. It returns the GSDamage as gs-combat judged it, or
+# null while the arena is off. A class may still declare its own.
 
 ## A damage event between two players, for the stats layer.
 signal damage_landed(attacker: StringName, victim: StringName, damage: GSDamage)

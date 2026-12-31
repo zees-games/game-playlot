@@ -406,8 +406,11 @@ var map_edit: Object = null
 var map_edit_allowed_fn: Callable = Callable()
 
 
-## `func(victim: StringName, amount: float) -> bool`: hurts a player standing in a hazard (lava) and says whether it did. The module sets it to
-## the arena's `hurt` while the arena is on; unset or false, a hazard sends the player back to the spawn, so a sandbox where nobody can be hurt still says "not in there".
+## The server module's PlaylotArena, or null: what NPC shots, blasts and lava hurt a player through (Rust, `playlot_port/arena.rs`).
+var arena: Node = null
+
+## Override of the arena for hazards, `func(victim: StringName, amount: float) -> bool`: hurts a player standing in lava and says whether it did.
+## Unset, the arena is asked. When neither hurt them the player goes back to the spawn, so a sandbox where nobody can be hurt still says "not in there".
 var hazard_hurt: Callable = Callable()
 
 ## The current map's liquid volumes, `[{box: AABB, material, index}]`, from a document map.
@@ -417,9 +420,8 @@ var liquids: Array = []
 ## Seconds a prop lasts in lava before it is gone.
 const MELT_SECONDS := 1.0
 
-## `func(attacker: StringName, victim: StringName, amount: float, distance: float)`: how an
-## NPC's shot hurts a player. Set by the module to the arena's `hurt` while the arena is
-## on; unset, NPCs cannot hurt players — the sandbox's own rule.
+## Override of the arena for NPC shots and blasts, `func(attacker: StringName, victim: StringName, amount: float, distance: float)`.
+## Unset, the arena is asked, and with that off NPCs cannot hurt players: the sandbox's own rule.
 var arena_hurt: Callable = Callable()
 
 

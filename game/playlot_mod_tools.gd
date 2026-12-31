@@ -103,7 +103,7 @@ static func handlers(game: Playlot, arena: PlaylotArena) -> Dictionary:
 			health.invulnerable = false
 			health.cannot_die = false
 			health.invulnerable_until_tick = -1
-			var damage := arena.hurt(&"", key_of(id), health.health + 1000.0, 0.0, GSHitGroup.CHEST, true)
+			var damage: GSDamage = arena.hurt(&"", key_of(id), health.health + 1000.0, 0.0, GSHitGroup.CHEST, true)
 			health.invulnerable = was_god
 			health.cannot_die = was_buddha
 			if damage == null or not damage.lethal:
@@ -122,7 +122,7 @@ static func handlers(game: Playlot, arena: PlaylotArena) -> Dictionary:
 			p.taint_run()
 			var amount := float(args.get("damage", 0.0))
 			if amount > 0.0 and _health(arena, id) != null:
-				var _hurt := arena.hurt(&"", key_of(id), amount, 0.0, GSHitGroup.CHEST, true)
+				var _hurt: GSDamage = arena.hurt(&"", key_of(id), amount, 0.0, GSHitGroup.CHEST, true)
 			return GSResult.success(null),
 
 		GSModTools.ACTION_BLIND: func(id: StringName, args: Dictionary) -> GSResult:

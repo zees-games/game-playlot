@@ -142,6 +142,7 @@ func _module_unload() -> void:
 		workbench.queue_free()
 		workbench = null
 	if game != null:
+		game.arena = null
 		game.block_rules = null
 	noblock = null
 	if _handles_cover and server != null:
@@ -187,13 +188,10 @@ func _module_unload() -> void:
 
 
 
-## An armed NPC's shot and lava hurt through the arena, which refuses while it is off (`pg_arena 1`
+## An armed NPC's shot and lava find the arena through [member PlaylotSetup.arena]; it refuses while it is off (`pg_arena 1`
 ## makes the soldiers dangerous; off, lava sends the player to the spawn). A kill pays the shop.
 func _wire_arena_hooks() -> void:
-	game.arena_hurt = func(attacker: StringName, victim: StringName, amount: float, distance: float) -> void:
-		var _hurt := arena.hurt(attacker, victim, amount, distance)
-	game.hazard_hurt = func(victim: StringName, amount: float) -> bool:
-		return arena.enabled and arena.hurt(&"", victim, amount, 0.0) != null
+	game.arena = arena
 	arena.player_killed.connect(func(victim: StringName, killer: StringName) -> void:
 		shop.on_arena_kill(killer, victim)
 		var player: PlaylotPlayer = game.players.get(victim, null)

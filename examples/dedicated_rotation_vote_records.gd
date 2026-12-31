@@ -450,12 +450,12 @@ func _test_loading_cover() -> void:
 		str(roster.describe()) if roster != null else "no roster")
 
 	var before := health.health
-	var lava: bool = game.hazard_hurt.call(key, 10.0)
-	var shot := arena.hurt(&"", key, 10.0, 0.0)
+	var lava := arena.enabled and arena.hurt(&"", key, 10.0, 0.0) != null
+	var shot: GSDamage = arena.hurt(&"", key, 10.0, 0.0)
 	_check(lava and health.health == before and shot != null and shot.refused,
 		"lava and a shot both do nothing to it", "%s -> %s" % [before, health.health])
 
-	var _slap := arena.hurt(&"", key, 10.0, 0.0, GSHitGroup.CHEST, true)
+	var _slap: GSDamage = arena.hurt(&"", key, 10.0, 0.0, GSHitGroup.CHEST, true)
 	_check(health.health < before, "an operator's hit still lands", "%s -> %s" % [before, health.health])
 
 	GSGameClient.report_cover(link, false)
@@ -468,7 +468,7 @@ func _test_loading_cover() -> void:
 	_check(lifted, "its cover report crosses the wire and ends the loading state")
 
 	var after_lift := health.health
-	var _late := arena.hurt(&"", key, 10.0, 0.0)
+	var _late: GSDamage = arena.hurt(&"", key, 10.0, 0.0)
 	_check(health.health < after_lift, "and the same hit now lands", "%s -> %s" % [after_lift, health.health])
 
 	_check(not roster.is_loading(99999) and not bool(arena.loading_fn.call(99999)),

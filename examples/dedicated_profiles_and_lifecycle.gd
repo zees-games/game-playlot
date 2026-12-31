@@ -220,14 +220,14 @@ func _test_creative() -> void:
 	var on_hit := func(by: StringName, victim: int, amount: float, _at: Vector3, _killed: bool, _head: bool) -> void:
 		confirmed.append([by, victim, amount])
 	game.hit_landed.connect(on_hit)
-	var at_them := arena.hurt(&"u80", &"u79", 30.0, 5.0)
-	var by_them := arena.hurt(&"u79", &"u80", 30.0, 5.0)
+	var at_them: GSDamage = arena.hurt(&"u80", &"u79", 30.0, 5.0)
+	var by_them: GSDamage = arena.hurt(&"u79", &"u80", 30.0, 5.0)
 	_check(confirmed.is_empty(), "and a refused hit confirms nothing to the shooter", str(confirmed))
 	_check(at_them != null and at_them.refused, "nobody can hurt them", str(at_them))
 	_check(by_them != null and by_them.refused, "and they cannot hurt anybody", str(by_them))
 
 	said = _run_as(session, "creative")
-	var lands := arena.hurt(&"u80", &"u79", 30.0, 5.0)
+	var lands: GSDamage = arena.hurt(&"u80", &"u79", 30.0, 5.0)
 	_check(not builder.creative and lands != null and not lands.refused, "`!creative` again turns it off, and a hit lands", str(lands))
 	_check(confirmed.size() == 1 and confirmed[0][0] == &"u80" and int(confirmed[0][1]) == arena.entity_id_of(&"u79")
 		and lands != null and absf(float(confirmed[0][2]) - lands.health_lost) < 0.01,
