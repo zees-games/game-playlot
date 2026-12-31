@@ -181,62 +181,11 @@ func _toy_result(session_id: int, id: StringName, toy: PlaylotWeapon, res: GSRes
 			PlaylotEvents.write_notice(session_id, paid.error.message))
 
 
-## A flash caught [param player_id]: only they are told, because only they see white.
-func _on_flash_blinded(player_id: StringName, seconds: float, strength: float) -> void:
-	_tell(peer_for_player(session_of(player_id)), PlaylotEvents.Kind.PROJECTILE, PlaylotEvents.write_blind(seconds, strength))
-
-
 ## One chat line to one peer. Server side, and what [member GSChatRouter.send_fn] points at.
 ## Peer by peer, never a broadcast: the router has already worked out who may hear a line
 ## (everybody, a radius, a whisper) and a broadcast would throw that away.
 func send_chat(peer_id: int, wire: Dictionary) -> void:
 	_tell(peer_id, PlaylotEvents.Kind.CHAT, PlaylotEvents.write_chat(wire))
-
-
-## Somebody's health changed, or they died. Server side.
-func broadcast_combat(
-	player_id: int, health: int, armour: int, attacker_id: int, died: bool,
-	death: GSPlayerDeath = null
-) -> void:
-	_broadcast(
-		PlaylotEvents.Kind.COMBAT,
-		PlaylotEvents.write_combat(player_id, health, armour, attacker_id, died, death)
-	)
-
-
-## The match clock. Server side. Sent rather than derived, because a mirroring client's [GSMatch]
-## never runs: `seconds_remaining()` would be computed from a tick nothing ever wrote, and the
-## client showed `IDLE` for ever while the server played a round.
-func broadcast_match(
-	state: int, seconds_left: float, round_number: int, label: String
-) -> void:
-	_broadcast(
-		PlaylotEvents.Kind.MATCH,
-		PlaylotEvents.write_match(state, seconds_left, round_number, label)
-	)
-
-
-## The map vote's cue or countdown second. Server side.
-func broadcast_vote_cue(cue: StringName, seconds_left: int, runoff: bool) -> void:
-	_broadcast(
-		PlaylotEvents.Kind.VOTE,
-		PlaylotEvents.write_vote_cue(String(cue), seconds_left, runoff)
-	)
-
-
-## The vote's clock, to every ready peer. Server side.
-func broadcast_clock(state: Dictionary) -> void:
-	_broadcast(PlaylotEvents.Kind.CLOCK, PlaylotEvents.write_clock(state))
-
-
-## Something somebody earned. Server side.
-func broadcast_progress(
-	player_id: int, id: StringName, title: String, value: int
-) -> void:
-	_broadcast(
-		PlaylotEvents.Kind.PROGRESS,
-		PlaylotEvents.write_progress(player_id, id, title, value)
-	)
 
 
 ## Client side: say something.

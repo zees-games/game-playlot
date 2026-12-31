@@ -252,48 +252,6 @@ func _on_prop_refused(player_id: StringName, prop_id: StringName, reason: String
 		PlaylotEvents.write_notice(session_id, "Cannot spawn %s: %s" % [prop_id, reason]))
 
 
-## Somebody's physics gun took hold of a prop or let go of one: everybody is told, so every
-## client can draw the beam.
-func _on_held_changed(id: StringName, prop: GSPropInstance, held: bool) -> void:
-	if net == null or not net.is_server:
-		return
-	var session := session_of(id)
-	var net_id := net_id_of_node(prop.node) if held and prop != null and prop.node != null else 0
-	if net_id > 0:
-		held_props[session] = net_id
-	else:
-		held_props.erase(session)
-	_broadcast(PlaylotEvents.Kind.HELD, PlaylotEvents.write_held(session, net_id, prop.frozen if prop != null else false))
-
-
-## A pane broke on the server: everybody removes their own copy of it. The shards are props
-## and travel as props; this is only the box, which every client built itself.
-func _on_pane_broken(index: int, _at: Vector3, _material: StringName) -> void:
-	if net == null or not net.is_server:
-		return
-	_broadcast(PlaylotEvents.Kind.PANE, PlaylotEvents.write_pane(index))
-
-
-## Tells everybody that somebody got in or out, not just the rider: the other clients must stop
-## drawing a walking player and draw one sitting in a car, and a "get in" prompt over a full seat lies.
-func announce_seat(
-	vehicle: GSVehicleInstance, rider_id: StringName, seat: GSVehicleSeat, seated: bool
-) -> void:
-	if net == null or not net.is_server or vehicle == null:
-		return
-
-	var index := 0
-
-	for i in vehicle.def.seats.size():
-		if vehicle.def.seats[i].id == seat.id:
-			index = i
-			break
-
-	_broadcast(PlaylotEvents.Kind.SEAT, PlaylotEvents.write_seat(
-		session_of(rider_id), net_id_of_node(vehicle.node), index, seated
-	))
-
-
 func _admit(peer_id: int) -> void:
 	if peer_id <= 0:
 		return
@@ -442,11 +400,6 @@ func send_builds(peer_id: int, list: Array) -> void:
 
 
 ## A line on one player's HUD. Server side.
-func tell_notice(peer_id: int, text: String) -> void:
-	_tell(peer_id, PlaylotEvents.Kind.NOTICE,
-		PlaylotEvents.write_notice(player_for_peer(peer_id), text))
-
-
 func _drop_toy(session_id: int) -> void:
 	var toy: PlaylotWeapon = _toy_of.get(session_id)
 	if toy != null:
@@ -496,24 +449,6 @@ func _apply_weapon(reader: GSNetReader) -> void:
 	weapon_changed.emit(int(held["player_id"]), held["weapon_id"] as StringName)
 
 
-func _apply_held(reader: GSNetReader) -> void:
-	var holding := PlaylotEvents.read_held(reader)
-	if not bool(holding["ok"]):
-		return
-	if int(holding["net_id"]) > 0:
-		held_props[int(holding["player_id"])] = int(holding["net_id"])
-	else:
-		held_props.erase(int(holding["player_id"]))
-
-
-## Every launch to every client, so each flies a copy and draws the arc. Sent once, not replicated as an
-## entity: a grenade lives seconds and its path is a pure function of where it left and how fast.
-func _on_projectile_launched(flying: RefCounted) -> void:
-	_broadcast(PlaylotEvents.Kind.PROJECTILE, PlaylotEvents.write_launch(
-		int(flying.get("serial")), flying.get("spawn"), flying.get("owner_id"), bool(flying.get("sticks"))
-	))
-
-
 ## The local thrower's own launches, flown now; [method _apply_projectile] adopts them when
 ## the server's launch arrives. Returns how many.
 func predict_launches(outcome: GSWeaponOutcome, owner_body: Node = null) -> int:
@@ -526,40 +461,6 @@ func predict_launches(outcome: GSWeaponOutcome, owner_body: Node = null) -> int:
 		var _f: Variant = game.projectiles.predict(spawn, _player_key(local_player_id), rid)
 
 	return outcome.spawns.size()
-
-
-## Where it went off, which the client's copy does not decide for itself — see
-## PlaylotProjectiles.
-func _on_projectile_detonated(serial: int, at: Vector3, radius: float) -> void:
-	var told: Dictionary = game.projectiles.take_told(serial)
-	_broadcast(PlaylotEvents.Kind.PROJECTILE, PlaylotEvents.write_detonate(
-		serial, at, radius, int(told.get("fx", 0)), float(told.get("seconds", 0.0))
-	))
-
-
-func _apply_projectile(reader: GSNetReader) -> void:
-	if game.projectiles == null:
-		return
-
-	match reader.read_uint(PlaylotEvents.PROJECTILE_SUB_BITS):
-		PlaylotEvents.ProjectileTell.LAUNCH:
-			var launch := PlaylotEvents.read_launch(reader)
-			if bool(launch["ok"]):
-				var _flying: Variant = game.projectiles.launch_told(
-					launch["spawn"], launch["owner_id"], int(launch["serial"]),
-					launch["owner_id"] == _player_key(local_player_id)
-				)
-		PlaylotEvents.ProjectileTell.DETONATE:
-			var blast := PlaylotEvents.read_detonate(reader)
-			if bool(blast["ok"]):
-				game.projectiles.detonate_remote(
-					int(blast["serial"]), blast["position"], float(blast["radius"]),
-					int(blast["fx"]), float(blast["seconds"])
-				)
-		PlaylotEvents.ProjectileTell.BLIND:
-			var blind := PlaylotEvents.read_blind(reader)
-			if bool(blind["ok"]):
-				game.projectiles.blind_remote(float(blind["seconds"]), float(blind["strength"]))
 
 
 func _movement_of_game() -> Vector3:
@@ -667,15 +568,6 @@ func _on_ride_entered(
 	announce_seat(vehicle, rider_id, seat, true)
 
 
-## Somebody was picked up or let go. A SEAT with no vehicle: the held client stops
-## predicting and adopts the server's position, which is all being carried needs — and
-## exactly what a client older than picking up does with it.
-func _on_pickup_changed(_holder_id: StringName, target_id: StringName, held: bool) -> void:
-	if net == null or not net.is_server:
-		return
-	_broadcast(PlaylotEvents.Kind.SEAT, PlaylotEvents.write_seat(session_of(target_id), 0, 0, held))
-
-
 func _on_ride_exited(
 	vehicle: GSVehicleInstance,
 	rider_id: StringName,
@@ -683,34 +575,6 @@ func _on_ride_exited(
 	_at: Vector3
 ) -> void:
 	announce_seat(vehicle, rider_id, seat, false)
-
-
-## A client's copy of "that player is in a car". The client does not run the ride (no vehicle
-## spawner, exit sweep or seats), so it only stops predicting a player who is no longer walking: a
-## predicted controller simulating a passenger fights the snapshots' position every tick.
-func _apply_seat(reader: GSNetReader) -> void:
-	var info := PlaylotEvents.read_seat(reader)
-
-	if not bool(info["ok"]):
-		return
-
-	var behaviour: PlaylotPlayerNet = _behaviours.get(int(info["player_id"]))
-
-	if behaviour == null or behaviour.player == null:
-		return
-
-	# The vehicle too, when this client has it, so the body sits facing the car's way.
-	var vehicle_net: PlaylotPropNet = _prop_nets.get(int(info["vehicle_net_id"]))
-	var vehicle_node: Node3D = null
-	if vehicle_net != null and is_instance_valid(vehicle_net.prop):
-		vehicle_node = vehicle_net.prop as Node3D
-	if int(info["vehicle_net_id"]) == 0:
-		# Vehicle 0 is a player held by a physics gun (PlaylotPickup): not predicted,
-		# not seated, and no seat_changed, because nobody got into anything.
-		behaviour.player.set_held(bool(info["seated"]))
-		return
-	behaviour.player.set_riding(bool(info["seated"]), vehicle_node)
-	seat_changed.emit(int(info["player_id"]), bool(info["seated"]))
 
 
 func _apply_prop_gone(reader: GSNetReader) -> void:

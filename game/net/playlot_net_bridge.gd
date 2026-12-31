@@ -78,16 +78,12 @@ func attach(p_game: Playlot, p_net: GSNetManager, link_parent: Node) -> GSResult
 		game.pickup.changed.connect(_on_pickup_changed)
 		game.held_changed.connect(_on_held_changed)
 		game.pane_broken.connect(_on_pane_broken)
-		game.prop_shattered.connect(func(at: Vector3, material: int) -> void:
-			_broadcast(PlaylotEvents.Kind.SHATTER, PlaylotEvents.write_shatter(at, material)))
-		game.movement_changed.connect(func() -> void:
-			_broadcast(PlaylotEvents.Kind.MOVEMENT, PlaylotEvents.write_movement(_movement_of_game())))
+		game.prop_shattered.connect(_on_shattered)
+		game.movement_changed.connect(_on_movement_changed)
 		game.addon_message.connect(func(addon: String, body: Dictionary) -> void:
 			_broadcast(PlaylotEvents.Kind.ADDON, PlaylotEvents.write_addon(addon, body)))
 		# To the one who hit, and nobody else: a confirmation is about what YOU did.
-		game.hit_landed.connect(func(id: StringName, victim: int, amount: float, point: Vector3, killed: bool, headshot: bool) -> void:
-			_tell(peer_for_player(session_of(id)), PlaylotEvents.Kind.HIT,
-				PlaylotEvents.write_hit(victim, amount, point, killed, headshot)))
+		game.hit_landed.connect(_on_hit_landed)
 		game.weapon_picked_up.connect(_on_weapon_picked_up)
 
 		_connect_projectiles()
@@ -320,55 +316,10 @@ func _on_event(message: GSNetMessage) -> void:
 			_apply_prop_gone(reader)
 		PlaylotEvents.Kind.WEAPON:
 			_apply_weapon(reader)
-		PlaylotEvents.Kind.PANE:
-			var pane := PlaylotEvents.read_pane(reader)
-			if bool(pane["ok"]):
-				game.break_pane(int(pane["index"]))
-		PlaylotEvents.Kind.SHATTER:
-			var burst := PlaylotEvents.read_shatter(reader)
-			if bool(burst["ok"]):
-				game.prop_shattered.emit(burst["at"], int(burst["material"]))
-		PlaylotEvents.Kind.MOVEMENT:
-			_adopt_movement(PlaylotEvents.read_movement(reader))
-		PlaylotEvents.Kind.HELD:
-			_apply_held(reader)
-		PlaylotEvents.Kind.NOTICE:
-			var notice := PlaylotEvents.read_notice(reader)
-			if bool(notice["ok"]):
-				notice_received.emit(int(notice["player_id"]), str(notice["text"]))
-		PlaylotEvents.Kind.SEAT:
-			_apply_seat(reader)
 		PlaylotEvents.Kind.CHAT:
 			var wire := PlaylotEvents.read_chat(reader)
 			if bool(wire["ok"]):
 				chat_received.emit(wire)
-		PlaylotEvents.Kind.COMBAT:
-			var hit := PlaylotEvents.read_combat(reader)
-			if bool(hit["ok"]):
-				combat_received.emit(hit)
-		PlaylotEvents.Kind.MATCH:
-			var clock := PlaylotEvents.read_match(reader)
-			if bool(clock["ok"]):
-				match_received.emit(clock)
-		PlaylotEvents.Kind.PROGRESS:
-			var earned := PlaylotEvents.read_progress(reader)
-			if bool(earned["ok"]):
-				progress_received.emit(earned)
-		PlaylotEvents.Kind.VOTE:
-			var cue := PlaylotEvents.read_vote_cue(reader)
-			if bool(cue["ok"]):
-				vote_cue_received.emit(cue)
-		PlaylotEvents.Kind.CLOCK:
-			var clock := PlaylotEvents.read_clock(reader)
-
-			if bool(clock["ok"]):
-				clock_view.adopt(clock, Time.get_ticks_msec() / 1000.0)
-				clock_received.emit(clock)
-		PlaylotEvents.Kind.INVENTORY:
-			if inventory_net != null:
-				inventory_net.on_tell(reader)
-		PlaylotEvents.Kind.PROJECTILE:
-			_apply_projectile(reader)
 		PlaylotEvents.Kind.BUILDS:
 			var listed := PlaylotEvents.read_builds(reader)
 			if bool(listed["ok"]):
@@ -377,11 +328,6 @@ func _on_event(message: GSNetMessage) -> void:
 			var picked := PlaylotEvents.read_selection(reader)
 			if bool(picked["ok"]):
 				selection_received.emit(picked)
-		PlaylotEvents.Kind.HIT:
-			var hit := PlaylotEvents.read_hit(reader)
-			if bool(hit["ok"]):
-				hit_received.emit(int(hit["victim"]), float(hit["amount"]), hit["point"],
-					bool(hit["killed"]), bool(hit["headshot"]))
 		_:
 			var _weapon := weapon_net.apply(event.kind, reader, game.weapon_layer)
 

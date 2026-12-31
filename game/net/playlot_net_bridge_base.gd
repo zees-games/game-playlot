@@ -1,6 +1,8 @@
 extends GSSimPlaylotNet
 
 const _io_result := GSResult
+const Death := GSPlayerDeath
+const Spawn := GSWeaponSpawn
 var net: GSNetManager = null
 var link: Node = null
 var rtt_source: Callable = Callable()
