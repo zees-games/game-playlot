@@ -83,40 +83,6 @@ func set_fighting(fighting: bool) -> void:
 		})
 
 
-func _participants() -> PackedStringArray:
-	var out := PackedStringArray()
-	var ids: Array = game.players.keys()
-	ids.sort()
-	for id: Variant in ids:
-		out.append(String(id))
-	return out
-
-
-## The side they are actually on: gs-spectate reads 0 as "no team", and the stack is
-## built before anything can spectate.
-func _team_of(key: String) -> int:
-	return game.player_stack.team_index_of(key) if game.player_stack != null else 0
-
-
-func _is_alive(key: String) -> bool:
-	if arena == null or not arena.enabled:
-		return true
-	var health := arena.health_of(StringName(key))
-	return health == null or health.alive
-
-
-func _pose_of(key: String) -> Transform3D:
-	var player: PlaylotPlayer = game.players.get(StringName(key), null)
-	if player == null or player.controller == null:
-		return Transform3D.IDENTITY
-	var state := player.controller.state
-	return eye_pose(state.position, state.pitch, state.yaw)
-
-
-func _current_tick() -> int:
-	return game.current_tick()
-
-
 func tick(_delta: float) -> void:
 	advance_live()
 
