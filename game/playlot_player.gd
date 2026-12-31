@@ -118,46 +118,6 @@ func build_view_switch() -> bool:
 	return true
 # --- The tick --------------------------------------------------------------
 
-## Advances this player by one simulated tick.
-##
-## Called by [Playlot], not by the controller: see the note in [method _ready]
-## about who owns the loop.
-func simulate(tick: int, delta: float) -> void:
-	if sampler != null:
-		controller.apply_command(sampler.sample(delta))
-
-	# A rider's movement is TURNED OFF, not ignored, and the sample above still happens.
-	#
-	# Off, because a controller simulating a player who is parented into a moving vehicle
-	# writes its own answer into the state every tick while the vehicle carries the node
-	# somewhere else — two authorities over one transform, which reads as the car shaking
-	# itself apart at speed. Sampled anyway, because those same keys are what the car is
-	# being driven with: `GSSimPlaylotTick.drive_vehicles` reads the pending command and turns
-	# it into throttle and steering.
-	if riding:
-		return
-
-	step_controller(tick, delta)
-
-
-## The motor's tick at the weapon's ADS pace while the rig says it is aimed. The server, offline and a predicting client all come through here
-## and read the same rig rule, so the prediction agrees. The top speed is scaled for the one tick and put back (the tunables are shared).
-## The game's own tick walks everybody at once instead ([PlaylotRows]), at the same pace.
-func step_controller(tick: int, delta: float) -> void:
-	var rig: Variant = zee_rig if PlaylotZee.is_rig(zee_rig) else null
-	var tunables := controller.tunables
-	var scale: float = rig.ads_move_scale() if rig != null else 1.0
-
-	if tunables == null or scale >= 1.0:
-		controller.simulate_tick(tick, delta)
-		return
-
-	var kept := tunables.max_speed
-	tunables.max_speed = kept * clampf(scale, 0.05, 1.0)
-	controller.simulate_tick(tick, delta)
-	tunables.max_speed = kept
-
-
 ## Called once per simulated tick, by the controller, after the move.
 ##
 ## [b]After the move, and that ordering is the point.[/b] What runs here changes where

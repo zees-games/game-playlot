@@ -1,4 +1,4 @@
-extends CharacterBody3D
+extends GSSimPlaylotPlayer
 
 const PlaylotFaces := preload("playlot_faces.gd")
 const PlaylotPlayers := preload("playlot_players_native.gd")
