@@ -324,7 +324,7 @@ func _build_spectate() -> void:
 	# No rounds on a timer server, so nothing is ever "mid-round" and the end-of-round
 	# relaxation is permanently on. Said explicitly rather than left to the default,
 	# because the default is the cautious one and would be wrong here.
-	spectate.round_live_fn = func() -> bool: return false
+	spectate.round_live = false
 
 	add_child(spectate)
 

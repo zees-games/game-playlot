@@ -242,7 +242,7 @@ func add_player(id: StringName, display_name: String, p_record_key: StringName =
 	add_child(player)
 
 	player.carry = carry
-	player.carry_enabled_fn = func() -> bool: return config == null or config.prop_surfing
+	player.carry_enabled_fn = Callable(config, &"get").bind(&"prop_surfing")
 	# The map's toys: the trampolines and pads that throw them, the roundabout that carries
 	# them. Both ends; the box is the current map's (see [method _build_toys]).
 	player.toys = toys

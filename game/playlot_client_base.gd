@@ -243,8 +243,7 @@ func _build_gate() -> void:
 	platform.use_settings = false
 	platform.use_console = false
 	platform.escape_releases_pointer = true
-	platform.pointer_fn = func() -> bool:
-		return screens == null or not screens.any_open()
+	platform.pointer_fn = menu_pointer()
 	platform.scoreboard_action = &""
 	platform.spawned_fn = func() -> bool:
 		return player != null and camera != null and camera.is_inside_tree()
