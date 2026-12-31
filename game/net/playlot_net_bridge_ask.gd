@@ -181,37 +181,6 @@ func _toy_result(session_id: int, id: StringName, toy: PlaylotWeapon, res: GSRes
 			PlaylotEvents.write_notice(session_id, paid.error.message))
 
 
-## One chat line to one peer. Server side, and what [member GSChatRouter.send_fn] points at.
-## Peer by peer, never a broadcast: the router has already worked out who may hear a line
-## (everybody, a radius, a whisper) and a broadcast would throw that away.
-func send_chat(peer_id: int, wire: Dictionary) -> void:
-	_tell(peer_id, PlaylotEvents.Kind.CHAT, PlaylotEvents.write_chat(wire))
-
-
-## Client side: say something.
-func say(channel_id: StringName, text: String) -> void:
-	if net == null or net.is_server or text.strip_edges() == "":
-		return
-
-	_ask(PlaylotEvents.Ask.SAY, PlaylotEvents.write_say(channel_id, text))
-
-
-## Client side: rock the vote, nominate, or cast one.
-func vote(token: String) -> void:
-	if net == null or net.is_server or token.strip_edges() == "":
-		return
-
-	_ask(PlaylotEvents.Ask.VOTE, PlaylotEvents.write_vote(token))
-
-
-## Client side: publish what to spawn with.
-func publish_loadout(pairs: Array) -> void:
-	if net == null or net.is_server:
-		return
-
-	_ask(PlaylotEvents.Ask.LOADOUT, PlaylotEvents.write_loadout(pairs))
-
-
 ## Everybody who has said they can receive. Server side. The set chat and voice are addressed
 ## against, not [method GSServer.sessions]: a session exists from the moment a socket connects,
 ## a ready peer has built its scene and can be sent to.

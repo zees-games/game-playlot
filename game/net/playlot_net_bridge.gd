@@ -157,84 +157,6 @@ func _on_grab_pressed(
 			PlaylotEvents.write_notice(session_id, grabbed.error.message))
 
 
-# --- The client tick -------------------------------------------------------
-
-func _on_request(message: GSNetMessage) -> void:
-	var ask := message as PlaylotRequest
-	if ask == null or net == null or not net.is_server:
-		return
-
-	var peer_id := ask.sender_peer_id
-	# Before the seat check: a READY can come before the seat (see `_ready_unseated`), and
-	# `_admit` keeps it rather than drop it.
-	if ask.kind == PlaylotEvents.Ask.READY:
-		_admit(peer_id)
-		return
-
-	var session_id := player_for_peer(peer_id)
-	if session_id == 0:
-		return
-
-	var id := _player_key(session_id)
-	var reader := ask.reader()
-	match ask.kind:
-		PlaylotEvents.Ask.SPAWN_PROP:
-			_spawn_for(id, PlaylotEvents.read_id(reader))
-		PlaylotEvents.Ask.GIVE_WEAPON:
-			_give_weapon(session_id, id, PlaylotEvents.read_id(reader))
-		PlaylotEvents.Ask.SELECT_TOOL:
-			_select_tool(session_id, id, PlaylotEvents.read_id(reader))
-		PlaylotEvents.Ask.ARM_PROP:
-			var arm := PlaylotEvents.read_arm(reader)
-			if bool(arm["ok"]):
-				_on_arm(peer_id, session_id, id, arm)
-		PlaylotEvents.Ask.UNDO:
-			game.undo(id)
-		PlaylotEvents.Ask.CLEAR_MINE:
-			game.props.clear_player(id)
-		PlaylotEvents.Ask.RESTART:
-			game.spawn_player(id)
-		PlaylotEvents.Ask.CHECKPOINT:
-			# A run timer's practice checkpoints; nothing to do without one.
-			var action := PlaylotEvents.read_index(reader)
-			if game.run_timer != null:
-				game.run_timer.call("checkpoint", id, action)
-		PlaylotEvents.Ask.RTV:
-			game.rock_the_vote(id)
-		PlaylotEvents.Ask.SAY:
-			var said := PlaylotEvents.read_say(reader)
-
-			if bool(said["ok"]):
-				# Emitted rather than acted on. Everything about what a line means is
-				# [GSChatRouter]'s, and the router is [PlaylotModule]'s.
-				say_requested.emit(
-					peer_id, StringName(str(said["channel"])), str(said["text"])
-				)
-		PlaylotEvents.Ask.VOTE:
-			vote_requested.emit(peer_id, PlaylotEvents.read_vote(reader))
-		PlaylotEvents.Ask.LOADOUT:
-			var wanted := PlaylotEvents.read_loadout(reader)
-
-			if bool(wanted["ok"]):
-				loadout_requested.emit(peer_id, wanted["pairs"])
-		PlaylotEvents.Ask.USE_VEHICLE:
-			var used := game.use_vehicle(id)
-
-			# A refusal goes back to the one player who asked. "There is nowhere to
-			# stand" is the single most confusing thing this system can do silently: the
-			# player presses the key, nothing happens, and there is no way to tell it
-			# from a key that is not bound.
-			if not used.ok:
-				_tell(peer_id, PlaylotEvents.Kind.NOTICE,
-					PlaylotEvents.write_notice(session_id, used.error.message))
-		PlaylotEvents.Ask.STYLE:
-			if game.set_player_style(id, _style_id(PlaylotEvents.read_index(reader))):
-				_broadcast(PlaylotEvents.Kind.JOIN, _join_body(session_id))
-		PlaylotEvents.Ask.INVENTORY:
-			if inventory_net != null:
-				inventory_net.on_ask(peer_id, session_id, reader)
-
-
 ## One ARM_PROP ask: which tool mode, NPC weapon, spawned weapon, build or addon item the player armed.
 func _on_arm(peer_id: int, session_id: int, id: StringName, arm: Dictionary) -> void:
 	match int(arm["sub"]):
@@ -316,10 +238,6 @@ func _on_event(message: GSNetMessage) -> void:
 			_apply_prop_gone(reader)
 		PlaylotEvents.Kind.WEAPON:
 			_apply_weapon(reader)
-		PlaylotEvents.Kind.CHAT:
-			var wire := PlaylotEvents.read_chat(reader)
-			if bool(wire["ok"]):
-				chat_received.emit(wire)
 		PlaylotEvents.Kind.BUILDS:
 			var listed := PlaylotEvents.read_builds(reader)
 			if bool(listed["ok"]):
@@ -328,8 +246,6 @@ func _on_event(message: GSNetMessage) -> void:
 			var picked := PlaylotEvents.read_selection(reader)
 			if bool(picked["ok"]):
 				selection_received.emit(picked)
-		_:
-			var _weapon := weapon_net.apply(event.kind, reader, game.weapon_layer)
 
 
 func _apply_join(reader: GSNetReader) -> void:

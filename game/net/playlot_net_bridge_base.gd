@@ -1,6 +1,7 @@
 extends GSSimPlaylotNet
 
 const _io_result := GSResult
+const CHAT_KINDS := GSChatMessage.KIND_NAMES
 const Death := GSPlayerDeath
 const Spawn := GSWeaponSpawn
 var net: GSNetManager = null
@@ -447,77 +448,6 @@ func toy_count() -> int:
 	return n
 
 
-func ask_ready() -> void:
-	_ask(PlaylotEvents.Ask.READY, PackedByteArray())
-
-
-func ask_spawn_prop(prop_id: StringName) -> void:
-	_ask(PlaylotEvents.Ask.SPAWN_PROP, PlaylotEvents.write_id(prop_id))
-
-
-func ask_weapon(weapon_id: StringName) -> void:
-	_ask(PlaylotEvents.Ask.GIVE_WEAPON, PlaylotEvents.write_id(weapon_id))
-
-
-## What the toy in hand should throw. See [constant PlaylotEvents.Ask.ARM_PROP].
-func ask_arm(prop_id: StringName) -> void:
-	_ask(PlaylotEvents.Ask.ARM_PROP, PlaylotEvents.write_id(prop_id))
-
-
-## Switch the flashlight. The server owns on/off and answers in the player's replicated state.
-func ask_flashlight() -> void:
-	_ask(PlaylotEvents.Ask.ARM_PROP, PlaylotEvents.write_arm(PlaylotEvents.ARM_FLASHLIGHT, &""))
-
-
-## Switch the multi-tool to a mode. The server validates it. Client side.
-func ask_multi_mode(mode: StringName) -> void:
-	_ask(PlaylotEvents.Ask.ARM_PROP, PlaylotEvents.write_arm(PlaylotEvents.ARM_MULTI_MODE, mode))
-
-
-## What the multi-tool's spawn mode puts down: [param kind] is one of `PlaylotMultitool.PICK_KINDS`.
-func ask_multi_spawn(kind: String, item_id: StringName) -> void:
-	_ask(PlaylotEvents.Ask.ARM_PROP, PlaylotEvents.write_arm(PlaylotEvents.ARM_MULTI_SPAWN, item_id, kind))
-
-
-## The multi-tool's arm goes up or down (the selector). Client side.
-func ask_multi_raise(raised: bool) -> void:
-	_ask(PlaylotEvents.Ask.ARM_PROP, PlaylotEvents.write_arm(
-		PlaylotEvents.ARM_MULTI_RAISE, &"", "1" if raised else "0"
-	))
-
-
-func ask_drop_weapon() -> void:
-	_ask(PlaylotEvents.Ask.ARM_PROP, PlaylotEvents.write_arm(PlaylotEvents.ARM_DROP_WEAPON, &""))
-
-
-func ask_tool(tool_id: StringName) -> void:
-	_ask(PlaylotEvents.Ask.SELECT_TOOL, PlaylotEvents.write_id(tool_id))
-
-
-func ask_undo() -> void:
-	_ask(PlaylotEvents.Ask.UNDO, PackedByteArray())
-
-
-func ask_clear_mine() -> void:
-	_ask(PlaylotEvents.Ask.CLEAR_MINE, PackedByteArray())
-
-
-func ask_restart() -> void:
-	_ask(PlaylotEvents.Ask.RESTART, PackedByteArray())
-
-
-func ask_checkpoint(action: int) -> void:
-	_ask(PlaylotEvents.Ask.CHECKPOINT, PlaylotEvents.write_index(action))
-
-
-func ask_use_vehicle() -> void:
-	_ask(PlaylotEvents.Ask.USE_VEHICLE, PackedByteArray())
-
-
-func ask_rtv() -> void:
-	_ask(PlaylotEvents.Ask.RTV, PackedByteArray())
-
-
 ## Buys one of [param item_id] into this client's bag. Client side.
 func ask_buy(item_id: StringName) -> void:
 	if inventory_net != null and not net.is_server:
@@ -569,31 +499,3 @@ func _restore_tool_mode(session_id: int, toy: PlaylotWeapon) -> void:
 	var saved: Variant = _tool_settings_of.get(session_id)
 	if saved is Array and toy.has_method("set_mode"):
 		var _set: GSResult = toy.call("set_mode", saved[0], saved[1])
-
-
-## Asks for the tool gun's mode and settings. Client side.
-func ask_tool_mode(mode: StringName, settings: Dictionary) -> void:
-	_ask(PlaylotEvents.Ask.ARM_PROP, PlaylotEvents.write_arm(
-		PlaylotEvents.ARM_TOOL, mode, JSON.stringify(settings)
-	))
-
-
-## Says what this player's NPCs should carry. Client side.
-func ask_npc_weapon(weapon_id: StringName) -> void:
-	_ask(PlaylotEvents.Ask.ARM_PROP, PlaylotEvents.write_arm(
-		PlaylotEvents.ARM_NPC_WEAPON, weapon_id
-	))
-
-
-## Puts a weapon on the ground in front of this player. Client side.
-func ask_spawn_weapon(weapon_id: StringName) -> void:
-	_ask(PlaylotEvents.Ask.ARM_PROP, PlaylotEvents.write_arm(
-		PlaylotEvents.ARM_SPAWN_WEAPON, weapon_id
-	))
-
-
-## Asks for this player's saved builds; [signal builds_received] answers. Client side.
-func ask_builds() -> void:
-	_ask(PlaylotEvents.Ask.ARM_PROP, PlaylotEvents.write_arm(
-		PlaylotEvents.ARM_BUILDS, &""
-	))

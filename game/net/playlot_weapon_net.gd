@@ -1,4 +1,4 @@
-extends RefCounted
+extends GSSimPlaylotWeaponNet
 
 ## Carries the weapon layer over the link: drop events out, a joiner's snapshot, a client's events
 ## into the mirror, and the server's hand-over of a gun. Lives beside the bridge to keep it under
@@ -40,45 +40,6 @@ func send_snapshot(peer_id: int, layer: Node) -> void:
 			_drop_body(entry["state"], int(entry["id"]), entry["at"], Vector3.ZERO, float(entry["life"]), bool(entry["rest"])))
 
 
-## Client: whether [param kind] was a weapon-drop event, applied to the layer's mirror.
-func apply(kind: int, reader: GSNetReader, layer: Node) -> bool:
-	if kind < PlaylotEvents.Kind.WEAPON_DROP or kind > PlaylotEvents.Kind.WEAPON_GONE:
-		return false
-	var drops: GSWeaponDrops = layer.drops if layer != null else null
-	if drops == null:
-		return true
-	match kind:
-		PlaylotEvents.Kind.WEAPON_DROP:
-			var d := read_drop(reader)
-			if bool(d["ok"]):
-				drops.mirror_drop(int(d["id"]), {"id": StringName(d["weapon"]),
-					"magazine": int(d["magazine"]), "reserve": int(d["reserve"])},
-					d["at"], d["velocity"], float(d["seconds"]), bool(d["rest"]))
-		PlaylotEvents.Kind.WEAPON_SETTLED:
-			var s := read_settled(reader)
-			if bool(s["ok"]):
-				drops.mirror_settled(int(s["id"]), s["at"])
-		_:
-			var gone := read_gone(reader)
-			if bool(gone["ok"]):
-				drops.mirror_removed(int(gone["id"]))
-	return true
-
-
-func _on_dropped(id: int, state: Dictionary, at: Transform3D, velocity: Vector3, _owner: int) -> void:
-	_bridge._broadcast(PlaylotEvents.Kind.WEAPON_DROP, _drop_body(state, id, at, velocity, _watched.rules.lifetime, false))
-
-
-func _on_settled(id: int, at: Transform3D) -> void:
-	_bridge._broadcast(PlaylotEvents.Kind.WEAPON_SETTLED, write_settled(id, at))
-
-
-func _on_removed(id: int, _taker: int) -> void:
-	var w := GSNetWriter.new()
-	w.write_varint(id)
-	_bridge._broadcast(PlaylotEvents.Kind.WEAPON_GONE, w.to_bytes())
-
-
 ## The gun left the hands: the player is on the physics gun again, as on any unequip.
 func _on_thrown(player_id: StringName) -> void:
 	_bridge._select_tool(_bridge.session_of(player_id), player_id, &"phys")
@@ -101,19 +62,6 @@ func _on_picked(player_id: StringName, state: Dictionary) -> void:
 	rig.arsenal.apply_dropped(state)
 	_bridge._tool_of[session] = def.id
 	_bridge._broadcast(PlaylotEvents.Kind.WEAPON, PlaylotEvents.write_weapon(session, def.id))
-
-
-func _drop_body(state: Dictionary, id: int, at: Transform3D, velocity: Vector3, seconds: float, rest: bool) -> PackedByteArray:
-	var w := GSNetWriter.new()
-	w.write_varint(id)
-	w.write_string(String(state["id"]), PlaylotEvents.ID_BYTES)
-	w.write_varint(maxi(0, int(state.get("magazine", 0))))
-	w.write_varint(maxi(0, int(state.get("reserve", 0))))
-	_write_pose(w, at)
-	w.write_vector3_range(velocity, -64.0, 64.0, 12)
-	w.write_varint(ceili(maxf(seconds, 0.0)))
-	w.write_bool(rest)
-	return w.to_bytes()
 
 
 static func write_settled(id: int, at: Transform3D) -> PackedByteArray:
