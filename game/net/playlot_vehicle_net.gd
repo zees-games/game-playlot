@@ -34,24 +34,3 @@ var net_speed: int = 0
 var net_steering: int = 0
 var net_health: int = 100
 var net_occupancy: int = 0
-
-
-## Declared from the addon's own table, exactly as [PlaylotPlayerNet] is.
-##
-## [b]The type is resolved from a STRING, and that is the whole reason the table is
-## written the way it is.[/b] `GSVehicleNetSync` never mentions a gs-net `class_name`,
-## because a script naming a class the project does not have fails to parse and takes
-## every script that references it down with it — so a game without gs-net could still
-## use gs-vehicle. Resolving `GSNetVar.Type[spec.type]` is the game's half of that
-## bargain and it can only be done here.
-func _register_net_vars() -> void:
-	_setup_mirror(&"wheeled", "playlot_vehicle_net.gd")
-
-	for spec in GSVehicleNetSync.specs():
-		var declaration := replicate(spec["property"], GSNetVar.Type[spec["type"]])
-
-		if int(spec["bits"]) > 0:
-			declaration.bits(int(spec["bits"]))
-
-		if bool(spec["interpolated"]):
-			declaration.interpolated()

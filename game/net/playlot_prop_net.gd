@@ -74,31 +74,6 @@ var _applied_scale: float = 1.0
 var _applied_tint: int = 0
 
 
-func _register_net_vars() -> void:
-	_setup_mirror(&"playlot_prop", "playlot_prop_net.gd")
-
-	replicate(&"net_position", GSNetVar.Type.VECTOR3_POSITION).interpolated()
-	# Smallest-three, nine bits an element. A prop's orientation does not need more:
-	# the error is under a degree and nobody aligns a barrel to a degree.
-	replicate(&"net_rotation", GSNetVar.Type.QUATERNION).bits(9).interpolated()
-	replicate(&"net_frozen", GSNetVar.Type.BOOL)
-	replicate(&"net_scale", GSNetVar.Type.FLOAT_RANGE).range_of(0.25, 4.0).bits(10)
-	replicate(&"net_tint", GSNetVar.Type.UINT).bits(32)
-	for slot: String in ROPE_FIELDS:
-		replicate(StringName(slot + "_peer"), GSNetVar.Type.INT).bits(32)
-		replicate(StringName(slot + "_a"), GSNetVar.Type.VECTOR3_RANGE).range_of(-16.0, 16.0).bits(12)
-		replicate(StringName(slot + "_b"), GSNetVar.Type.VECTOR3_POSITION)
-		replicate(StringName(slot + "_length"), GSNetVar.Type.FLOAT_RANGE).range_of(0.0, 64.0).bits(10)
-
-
-## Authority only: where the physics server left the prop, its look and its ropes, into the replicated fields. The bridge
-## has every one read at once each tick; this is for a script that extends this one.
-# native-twin: GSSimBodyMirror.pull
-func pull() -> void:
-	if mirror != null:
-		mirror.pull(self)
-
-
 ## `func() -> float`: seconds per server tick, for the `mirror_velocity` meta gs-sim keeps on the node, which whoever
 ## stands on the mirror moves with (from two snapshots, never a clock). Set by a client's
 ## bridge on every mirror; unset, a mirror reports no velocity.
