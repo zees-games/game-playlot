@@ -471,7 +471,7 @@ func _test_loading_cover() -> void:
 	var _late := arena.hurt(&"", key, 10.0, 0.0)
 	_check(health.health < after_lift, "and the same hit now lands", "%s -> %s" % [after_lift, health.health])
 
-	_check(not roster.is_loading(99999) and not bool(arena.loading_fn.call(&"u99999")),
+	_check(not roster.is_loading(99999) and not bool(arena.loading_fn.call(99999)),
 		"a seat the roster does not hold is always harmable")
 
 	link.disconnect_from_server("done")

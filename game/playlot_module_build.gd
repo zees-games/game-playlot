@@ -39,8 +39,7 @@ func _build_loading() -> void:
 	loading.server = server
 
 	if arena != null:
-		arena.loading_fn = func(key: StringName) -> bool:
-			return loading != null and loading.is_loading(String(key).trim_prefix("u").to_int())
+		arena.loading_fn = loading.is_loading
 
 	if server == null or not ("envelope" in server):
 		return
@@ -123,10 +122,9 @@ func _attach_stats_board() -> void:
 	_board_feed.player_key_fn = func(session: GSClientSession) -> String:
 		return PlaylotPlatform.key_for_session(server, session)
 	# An unfollowed roster: no store, so no lifetime baseline to wait for.
-	var board := GSGameStatsBoard.attach(_board_feed, GSGameRoster.new())
-	server.set(&"scoreboard_fields", func(session: Object) -> Dictionary:
-		return board.fields(session as GSClientSession) if session is GSClientSession else {})
-	server.set(&"scoreboard_extra", func() -> Dictionary: return board.extra())
+	_board = GSGameStatsBoard.attach(_board_feed, GSGameRoster.new())
+	server.set(&"scoreboard_fields", Callable(_board, &"fields"))
+	server.set(&"scoreboard_extra", Callable(_board, &"extra"))
 
 
 func _module_unload() -> void:
@@ -136,6 +134,7 @@ func _module_unload() -> void:
 		server.set(&"scoreboard_fields", Callable())
 		server.set(&"scoreboard_extra", Callable())
 	_board_feed = null
+	_board = null
 	if map_config != null:
 		map_config.restore()
 		map_config = null

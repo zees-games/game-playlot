@@ -146,7 +146,7 @@ var map_config: GSGameMapConfig = null
 
 ## Who is still behind their loading cover, from gs-game's roster used for that alone (this module is
 ## not on GSGameModule). Loading runs from the spawn event until the cover lifts, again per map change.
-## The arena asks it by player key (`u<userid>`); a bot is never seated, so never loading.
+## The arena asks it by userid; a bot is never seated, so never loading.
 var loading: GSGameRoster = null
 var _handles_cover: bool = false
 
@@ -157,6 +157,8 @@ var _loaded_platform := false
 
 
 var _board_feed: GSGameStatsFeed = null
+## The Tab board's stats rows. Held here: the callables GameSpice Server keeps do not keep it alive.
+var _board: GSGameStatsBoard = null
 
 
 ## Somebody said something through gs-server's own chat path. Cancelled, not watched, so [GSChatRouter]'s rules are the only path.

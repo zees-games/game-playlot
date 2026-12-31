@@ -85,7 +85,7 @@ var game: Node3D = null
 ## Whether the fight is on. Off is a sandbox.
 var enabled: bool = false
 
-## Whether a player's client is still behind its loading cover: `func(player_key: StringName) -> bool`.
+## Whether a player's client is still behind its loading cover: `func(userid: int) -> bool`.
 ## The server module fills it from its [GSGameRoster]; unset (offline, a suite, a bot) nobody is
 ## loading, so every offline suite is unchanged. See [method hurt].
 var loading_fn: Callable = Callable()
@@ -567,7 +567,8 @@ func hurt(
 	# ends at. A refused damage is returned rather than null: null reads as "the arena is off"
 	# and lava would then send the player to the spawn instead. An [param admin] call (slay,
 	# slap) is the operator's and passes.
-	if not admin and loading_fn.is_valid() and bool(loading_fn.call(victim)):
+	var victim_key := String(victim)
+	if not admin and victim_key.begins_with("u") and loading_fn.is_valid() and bool(loading_fn.call(victim_key.substr(1).to_int())):
 		var refused := GSDamage.make(
 			entity_id_of(attacker), entity_id_of(victim), amount, combat.damage_type(DAMAGE_ID)
 		)
