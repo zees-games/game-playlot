@@ -1,4 +1,4 @@
-extends Node
+extends GSSimPlaylotDownsNode
 
 const Playlot := preload("playlot.gd")
 const PlaylotArena := preload("playlot_arena.gd")
@@ -40,7 +40,6 @@ var arena: PlaylotArena = null
 
 var effects: GSEffectManager = null
 
-static var _crowd: RefCounted = GSNativeHooks.make(&"GSSimPlaylotCrowd", "nobody is drawn or held downed")
 
 ## Whether being downed happens at all.
 var enabled: bool = false
@@ -171,39 +170,6 @@ func cancel_revive(player_id: StringName) -> void:
 func stand_up(player_id: StringName, reset_incaps: bool = false) -> void:
 	if effects != null:
 		effects.stand_up(_entity_of(player_id), reset_incaps)
-
-
-func tick(_delta: float) -> void:
-	if effects == null:
-		return
-
-	effects.advance(game.current_tick())
-
-	# Who is down, on every player, so it reaches the drawing: `PlaylotPlayerNet`
-	# replicates it and the figure crawls. Every tick rather than at each transition, so a
-	# revive, a bleed-out, a stand-up and the mode switched off all clear it the same way.
-	# One native call for the whole table; it names the ones on the ground.
-	if _crowd == null:
-		return
-	var on_the_ground: Array[StringName] = _crowd.mark_downed(
-		game.players, effects if enabled else null, game.entity_table
-	)
-
-	# A downed player cannot move, and the enforcement is here rather than in the
-	# controller because the controller is predicted on a client and this is not:
-	# a client that decided for itself when it was incapacitated is a client that
-	# decided it was not.
-	for player_id in on_the_ground:
-		var player: PlaylotPlayer = game.players[player_id]
-		if player == null or player.controller == null:
-			continue
-		player.controller.state.velocity = Vector3.ZERO
-
-		var state := state_of(player_id)
-		if state != null and state.state == GSDowned.State.REVIVING:
-			reviving.emit(
-				player_id, _player_of(state.reviver), state.revive_fraction(effects.rules)
-			)
 
 
 func _position_of(entity: int) -> Vector3:

@@ -1,9 +1,8 @@
-extends Node
+extends GSSimPlaylotArenaNode
 
 const PlaylotZee := preload("playlot_zee.gd")
 
 const PlaylotPlayer := preload("playlot_player.gd")
-const HealthBatch := preload("res://addons/gs_combat/core/gs_health_batch.gd")
 const PlaylotWeaponDef := preload("weapons/playlot_weapon_def.gd")
 
 ## The fight, when an operator turns one on: health, weapons that hurt, and a round.
@@ -520,24 +519,6 @@ func player_for_entity(entity_id: int) -> StringName:
 ## rewinds to is where everybody was on a tick — so the origin it is told about has to be
 ## the one the movement has just produced. Ticking it first would rewind to a frame that
 ## never existed.
-func tick(current_tick: int, delta: float) -> void:
-	_tick = current_tick
-
-	if not enabled:
-		return
-
-	HealthBatch.tick_players(_health, game.players, combat, game.entity_table, current_tick, delta)
-	combat.tick(current_tick, delta)
-	match_node.tick(current_tick)
-
-	# The clock, once a second. [b]A mirroring client's match never runs[/b] — nothing
-	# ticks it, so `seconds_remaining()` is derived from a tick that is still zero. A
-	# number produced correctly on the server and never sent is this family's most
-	# repeated bug, and game-fatal-contact shipped exactly it.
-	if current_tick % maxi(game.tick_rate, 1) == 0:
-		_announce_clock()
-
-
 func _announce_clock() -> void:
 	clock_changed.emit(
 		int(match_node.state),

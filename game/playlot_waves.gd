@@ -1,4 +1,4 @@
-extends Node
+extends GSSimPlaylotWavesNode
 
 const PlaylotPaths := preload("playlot_paths.gd")
 const PlaylotFigure := preload("playlot_figure.gd")
@@ -50,6 +50,7 @@ const PLAYER_PREFIX := "p:"
 
 ## The players as the wave NPCs see them, refilled every tick.
 var _candidate_rows: Array[Variant] = []
+var _candidate_type: Script = GSNpcSenses.Candidate
 
 ## How far a shot is heard by a wave NPC of alertness 1, in metres.
 const GUNFIRE_RADIUS := 30.0
@@ -265,42 +266,11 @@ func count() -> int:
 
 # --- The tick --------------------------------------------------------------
 
-## One authoritative step, from the game's own tick.
-func tick(current_tick: int, delta: float) -> void:
-	_tick = current_tick
-
-	if not is_enabled() or game == null:
-		return
-
-	# [b]The candidate list and the spawn points are rebuilt before the NPCs run.[/b] Once
-	# per tick and not once per NPC, because forty NPCs each building their own list of
-	# eight players is three hundred allocations a tick for a list that does not differ
-	# between them — and *before* rather than after, because a list built at the end of a
-	# tick is a list of where everybody was.
-	game.tick_native().wave_candidates(_candidate_rows, game.players, PLAYER_PREFIX)
-	spawner.set_candidates(_candidate_rows)
-	_learn(delta, _report_players())
-
-	if director.spawn_points.is_empty():
-		_seed_spawn_points()
-
-	spawner.tick(delta)
-	squads.prune()
-	director.tick(delta)
-
-
 func _exit_tree() -> void:
 	# The last minutes of learning, on the way out. The keeper saves every two minutes; a
 	# server stopped between two saves would otherwise lose up to that much.
 	if spawner != null:
 		heat.save(spawner.now())
-
-
-## Samples where the players are into this map's heat. Before the spawner thinks, so a
-## wave NPC patrols what was learned up to this tick.
-func _learn(delta: float, positions: PackedVector3Array) -> void:
-	var map_id: StringName = game.maps.current.id if game.maps != null and game.maps.current != null else &""
-	heat.tick(delta, map_id, Array(positions), spawner.now(), spawner)
 
 
 ## A player fired. Every wave NPC in earshot hears it and knows who. Called by the module
@@ -314,26 +284,6 @@ func note_fire(player_id: StringName, origin: Vector3) -> void:
 		GSNpcAiSounds.Kind.COMBAT, origin, GUNFIRE_RADIUS, spawner.now(), 0.5,
 		StringName("%s%s" % [PLAYER_PREFIX, player_id])
 	)
-
-
-## What the director measures its phases against.
-##
-## [b]The stress is being chased, and it is expressed as the "health" the director
-## understands.[/b] Its own model is damage plus proximity to a threat; a sandbox with the
-## arena off has no damage at all, so what is reported is the half that is always true —
-## how close the nearest wave NPC is. With the arena on, health is real and is used.
-# native-twin: GSSimDirectorStress.gather_report
-func _report_players() -> PackedVector3Array:
-	if _gather == null:
-		_gather = ClassDB.instantiate(&"GSSimDirectorStress")
-
-		if _gather == null:
-			push_error("playlot: gs-sim's director stress is missing; players are not reported")
-			return PackedVector3Array()
-
-	var found: Array[Variant] = _gather.gather_report(director, game.players, PLAYER_PREFIX, _names, health_fn)
-	_names = found[0]
-	return found[1]
 
 
 ## Where a player's health comes from, when there is any.

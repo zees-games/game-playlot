@@ -30,54 +30,7 @@ func _report_points(player_id: StringName, event_key: String, vs_bot: bool) -> v
 	var _filed: Variant = (load(POINTS_SCRIPT) as GDScript).call(&"report", _points, session, event_key, 1, meta)  # perf-lint: allow dynamic_call by path, once a kill or finish with points on
 
 
-func _physics_process(_delta: float) -> void:
-	if not loaded or bridge == null:
-		return
-
-	_tick += 1
-	if loading != null:
-		loading.poll_loading()
-	_follow_npc_lod(waves.spawner if waves != null else null, _delta)
-	var _t_bridge_server_tick := GSFrameCost.now()
-	bridge.server_tick(_tick)
-	GSFrameCost.add(&"mod.bridge_server_tick", _t_bridge_server_tick)
-
-	# [b]After the world has ticked, and that is the ordering that matters.[/b] gs-combat
-	# rewinds to resolve a shot and the waves read where everybody is, and both have to
-	# work on positions the movement has just produced — a list built before the tick is a
-	# list of where everybody WAS, which is the one-tick lag this family has documented
-	# three times now.
-	var step := 1.0 / float(maxi(game.tick_rate, 1))
-
-	var _t_arena := GSFrameCost.now()
-	if arena != null:
-		arena.tick(_tick, step)
-	GSFrameCost.add(&"mod.arena", _t_arena)
-
-	var _t_shop := GSFrameCost.now()
-	if shop != null:
-		shop.tick(step)
-	GSFrameCost.add(&"mod.shop", _t_shop)
-
-	var _t_spectate := GSFrameCost.now()
-	if spectate != null:
-		spectate.tick(step)
-	GSFrameCost.add(&"mod.spectate", _t_spectate)
-
-	var _t_downs := GSFrameCost.now()
-	if downs != null:
-		downs.tick(step)
-	GSFrameCost.add(&"mod.downs", _t_downs)
-
-	var _t_waves := GSFrameCost.now()
-	if waves != null:
-		waves.tick(_tick, step)
-	GSFrameCost.add(&"mod.waves", _t_waves)
-
-	var _t_vote := GSFrameCost.now()
-	if vote != null:
-		vote.advance(step)
-	GSFrameCost.add(&"mod.vote", _t_vote)
+var _module_clock := GSSimPlaylotModuleNode.new()
 
 
 # --- Sessions --------------------------------------------------------------
@@ -357,12 +310,10 @@ func _resolve_shot(player_id: StringName, shot: GSShot) -> void:
 var _npc_lod: GSGameNpcLod = null
 
 
-func _follow_npc_lod(spawner: Object, delta: float) -> void:
+func _attach_npc_lod(spawner: Object) -> void:
 	if spawner == null or (server.console if server != null else null) == null:
 		return
 	if _npc_lod == null or _npc_lod.spawner != spawner:
 		if _npc_lod != null:
 			_npc_lod.release()
 		_npc_lod = GSGameNpcLod.attach(self, (server.console if server != null else null), spawner, server.config if server != null else null)
-	if _npc_lod != null:
-		_npc_lod.follow(delta)

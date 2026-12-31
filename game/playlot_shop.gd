@@ -1,4 +1,4 @@
-extends Node
+extends GSSimPlaylotShopNode
 
 const Playlot := preload("playlot.gd")
 
@@ -226,28 +226,6 @@ func on_arena_kill(killer: StringName, victim: StringName) -> void:
 		return
 	var _paid := economy.on_kill(String(killer), String(victim), &"")
 
-
-func tick(_delta: float) -> void:
-	if economy == null:
-		return
-
-	economy.advance(game.current_tick())
-
-	if not enabled:
-		return
-
-	_stipend_ticks += 1
-
-	if _stipend_ticks < 60 * game.tick_rate:
-		return
-
-	_stipend_ticks = 0
-
-	# Everybody, including the player who has spent the last minute building a bridge.
-	# A shop that only pays for violence is a shop that has decided what the sandbox is
-	# for.
-	for id: Variant in game.players.keys():
-		var _paid := award(StringName(id), STIPEND, &"stipend")
 
 
 func describe() -> Dictionary:

@@ -54,6 +54,8 @@ func _module_load() -> GSResult:
 			"No Playlot is registered. Create one before loading this module."
 		)
 
+	if _module_clock.get_parent() == null:
+		add_child(_module_clock)
 	game.noclip_policy = _session_may_noclip
 	# GameSpice Game's switches for the addons' native fast paths that still have one.
 	var _native := GSGameNativeCvars.register(add_cvar)
