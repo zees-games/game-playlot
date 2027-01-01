@@ -372,29 +372,6 @@ func _dress_view_arms() -> void:
 	view_arms.call("build", look, player.body_height())
 
 
-## Somebody's health changed, or they died. Drawn, never decided.
-func _on_combat(state: Dictionary) -> void:
-	# Anybody's body: down the way the server picked, up again with their health.
-	var key := PlaylotNetBridge._player_key(int(state["player_id"]))
-	if bool(state["died"]):
-		var _fell := fall(key, state.get("death"))
-	elif int(state["health"]) > 0:
-		rise(key)
-
-	if int(state["player_id"]) != bridge.local_player_id:
-		return
-
-	if int(state["health"]) < health:
-		platform.note_hit(float(health - int(state["health"])))
-	health = int(state["health"])
-	armour = int(state["armour"])
-	if hud != null:
-		hud.set_alive(health > 0)
-
-	if bool(state["died"]) and hud != null:
-		hud.notice("You were killed.")
-
-
 ## Where the dead lie: gs-player-char's ragdolls under the server's rules. Connected only:
 ## a solo sandbox has no arena and nobody dies.
 var ragdolls: GSPlayerRagdolls = null
