@@ -125,7 +125,7 @@ func _print_stuck() -> void:
 
 
 func _stub_load(_peer: int, _info: Dictionary, c: Client) -> void:
-	c.link.send_kind(GSEnvelope.LOADED)
+	c.link.call(&"send_kind", GSEnvelope.LOADED)
 	c.link._enter_playing()
 
 func _playing() -> int:

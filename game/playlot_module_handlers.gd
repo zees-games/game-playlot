@@ -116,7 +116,7 @@ func _on_peer_admitted(peer_id: int, _player_id: int = 0) -> void:
 		return
 	if profile_link != null:
 		profile_link.peer_joined(peer_id)
-	_welcome(session)
+	call(&"_welcome", session)
 
 
 ## What somebody is told once they are in: the backlog, and the clock. After the admission only: earlier lands on a node that does not exist.

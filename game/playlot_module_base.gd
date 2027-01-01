@@ -170,7 +170,7 @@ func _on_player_chat(event: GSEvent) -> void:
 	if session == null or services == null or services.chat == null:
 		return
 
-	_on_say_requested(
+	call(&"_on_say_requested", 
 		session.peer_id, PlaylotServices.CHANNEL_ALL, event.get_string("text")
 	)
 
