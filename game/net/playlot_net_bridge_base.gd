@@ -5,6 +5,8 @@ const CHAT_KINDS := GSChatMessage.KIND_NAMES
 const Death := GSPlayerDeath
 const Spawn := GSWeaponSpawn
 const Identity := GSNetIdentity
+## Read by gs-sim, which logs a player it could not replicate.
+const _log_type := GSLog
 const _reader_type := GSNetReader
 var net: GSNetManager = null
 var link: Node = null
