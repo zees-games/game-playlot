@@ -1,19 +1,20 @@
 {
   "format": 1,
   "addons": {
-    "gs_audio": 35,
+    "fc_weapons": 123,
+    "gs_audio": 43,
     "gs_cloud": 44,
     "gs_core": 58,
-    "gs_weapon": 75,
-    "gs_game": 100,
-    "gs_lighting": 11,
-    "gs_map": 53,
+    "gs_game": 106,
+    "gs_lighting": 12,
+    "gs_map": 77,
     "gs_menu": 32,
-    "gs_ui": 35,
-    "gs_net": 26,
     "gs_mobile": 1,
-    "gs_player_char": 34,
-    "gs_player_controller": 39,
-    "fc_weapons": 56
+    "gs_net": 57,
+    "gs_player_char": 200,
+    "gs_player_controller": 91,
+    "gs_sim": 1129,
+    "gs_ui": 35,
+    "gs_weapon": 108
   }
 }
