@@ -64,7 +64,7 @@ var _items: Dictionary = {}
 var _next_id: int = 1
 var _tick_native := PlaylotNativeTick.new()
 ## Whether a class that extends this one has a [method _hold_rope] of its own, which then gets every rope.
-var _own_hold := GSNativeHooks.overridden(self, load("res://game/playlot_constraints.gd") as Script, ["_hold_rope"], "playlot ropes")
+var _own_hold := GSNativeHooks.overridden(self, GSNativeHooks.stock(self, "playlot_constraints.gd"), ["_hold_rope"], "playlot ropes")
 
 ## Whether ropes are drawn here. Off on a server with no display, where nobody looks.
 var draw_ropes: bool = DisplayServer.get_name() != "headless"

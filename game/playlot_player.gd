@@ -45,8 +45,8 @@ func _ready() -> void:
 	add_child(controller)
 
 	# Straight to the library, a prediction replay's ticks included; a subclass with its own `_on_simulated` is asked instead.
-	# Loaded here, not preloaded: a script that preloads itself is never freed.
-	var stock := load("res://game/playlot_player.gd") as Script
+	# Found by name, not by path: a mounted pack has no res://game, and a script that preloads itself is never freed.
+	var stock := GSNativeHooks.stock(self, "playlot_player.gd")
 	if _after == null or GSNativeHooks.overridden(self, stock, ["_on_simulated"], "playlot after-move"):
 		var _own := controller.simulated.connect(_on_simulated)
 	else:
