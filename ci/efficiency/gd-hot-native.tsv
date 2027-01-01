@@ -622,10 +622,7 @@ game/playlot_multi_effects.gd::_facing::hot_gdscript	3
 game/playlot_multi_effects.gd::_part::hot_gdscript	14
 game/playlot_multi_effects.gd::_torus::hot_gdscript	6
 game/playlot_multi_effects.gd::hold::hot_gdscript	4
-game/playlot_multi_icons.gd::_box::hot_gdscript	2
-game/playlot_multi_icons.gd::_disc::hot_gdscript	1
 game/playlot_multi_icons.gd::_draw::hot_gdscript	16
-game/playlot_multi_icons.gd::_ring::hot_gdscript	1
 game/playlot_multi_icons.gd::_shape::hot_gdscript	30
 game/playlot_multi_icons.gd::texture::hot_gdscript	6
 game/playlot_multi_mount.gd::_fit::hot_gdscript	16
@@ -1039,8 +1036,6 @@ game/playlot_zee.gd::_learn_art::hot_gdscript	3
 game/playlot_zee.gd::_provider_answers::hot_gdscript	9
 game/playlot_zee.gd::add_provider_def::hot_gdscript	7
 game/playlot_zee.gd::arsenal_of::hot_gdscript	6
-game/playlot_zee.gd::available::hot_gdscript	5
-game/playlot_zee.gd::call_static::hot_gdscript	4
 game/playlot_zee.gd::catalogue::hot_gdscript	5
 game/playlot_zee.gd::catalogue_for::hot_gdscript	10
 game/playlot_zee.gd::command_for::hot_gdscript	9
@@ -1060,7 +1055,6 @@ game/playlot_zee.gd::net_specs::hot_gdscript	9
 game/playlot_zee.gd::npc_can_use::hot_gdscript	6
 game/playlot_zee.gd::pack_art::hot_gdscript	13
 game/playlot_zee.gd::pack_def::hot_gdscript	3
-game/playlot_zee.gd::pack_on::hot_gdscript	3
 game/playlot_zee.gd::refill::hot_gdscript	15
 game/playlot_zee.gd::rig_class::hot_gdscript	2
 game/playlot_zee.gd::rig_is_automatic::hot_gdscript	2
@@ -1073,7 +1067,6 @@ game/playlot_zee.gd::simulate::hot_gdscript	10
 game/playlot_zee.gd::slot_of::hot_gdscript	2
 game/playlot_zee.gd::top_up::hot_gdscript	8
 game/playlot_zee.gd::zee_id::hot_gdscript	1
-game/playlot_zee.gd::zee_script::hot_gdscript	11
 game/playlot_zee_art.gd::art_for::hot_gdscript	3
 game/playlot_zee_art.gd::art_root::hot_gdscript	9
 game/playlot_zee_art.gd::new_scope_overlay::hot_gdscript	1
