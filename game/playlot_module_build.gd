@@ -659,7 +659,7 @@ func _apply_stats_report(on: bool) -> GSResult:
 func _build_vote_stage() -> GSResult:
 	vote = PlaylotVote.new()
 	vote.name = "Vote"
-	vote.player_count_fn = func() -> int: return game.players.size()
+	vote.player_count_fn = GSSimStatic.of(&"GSSimVoteTick", &"players_of").bind(game.get_instance_id())
 	vote.commands_spec_fn = game.rotation_commands
 	vote.is_admin_fn = _voter_is_admin
 
