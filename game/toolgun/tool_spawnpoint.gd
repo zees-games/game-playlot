@@ -20,6 +20,7 @@ class Ctx extends RefCounted:
 	func caller_label() -> String:
 		return who
 
+	# hot-script: rules runs when the tool is used. Per-tick work here: WRITE IT IN RUST.
 	func reply(text: String) -> void:
 		said = text
 

@@ -315,6 +315,7 @@ func _resolve_shot(player_id: StringName, shot: GSShot) -> void:
 var _npc_lod: GSGameNpcLod = null
 
 
+# hot-script: rules built once, then cached. Per-tick work here: WRITE IT IN RUST.
 func _attach_npc_lod(spawner: Object) -> void:
 	if spawner == null or (server.console if server != null else null) == null:
 		return

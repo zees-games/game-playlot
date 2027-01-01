@@ -372,6 +372,7 @@ func set_enabled(on: bool) -> void:
 # --- Players ---------------------------------------------------------------
 
 ## Gives somebody health and puts them on the scoreboard.
+# hot-script: rules runs when a player is admitted. Per-tick work here: WRITE IT IN RUST.
 func admit(id: StringName, display_name: String) -> void:
 	if not enabled or _health.has(id):
 		return
@@ -471,6 +472,7 @@ func health_of(id: StringName) -> GSHealth:
 	return found as GSHealth if found is GSHealth else null
 
 
+# hot-script: hook asked only for a subclass that overrides it. Per-tick work here: WRITE IT IN RUST.
 func entity_id_of(id: StringName) -> int:
 	return game.entity_table.id_for_key(id) if game != null else 0
 
@@ -481,7 +483,7 @@ func entity_id_of(id: StringName) -> int:
 ## number that is stable, plausible and **not** the one the health, the hitboxes and the
 ## kill feed use, so a player who is down in one system was up in the other. Both
 ## directions are the game's table now and neither layer can answer differently.
-func player_for_entity(entity_id: int) -> StringName:
+func player_for_entity(entity_id: int) -> StringName:  # hot-script: hook for scripts; no caller in the tree. Per-tick work here: WRITE IT IN RUST.
 	return game.entity_table.key_for_id(entity_id) if game != null else &""
 
 
@@ -567,7 +569,7 @@ func _on_killed(entity_id: int, damage: GSDamage) -> void:
 ## weapon's def (the sniper and the launcher always throw the body). The push is the shot's,
 ## or away from the killer. [param named] is a reaction asked for outright, for a death that is
 ## not a weapon's: a downed player bleeding out crumples where they lay.
-func decide_death(victim: StringName, damage: GSDamage, named: StringName = &"") -> GSPlayerDeath:
+func decide_death(victim: StringName, damage: GSDamage, named: StringName = &"") -> GSPlayerDeath:  # hot-script: rules runs on a death. Per-tick work here: WRITE IT IN RUST.
 	if _weapon_defs.is_empty():
 		_weapon_defs = PlaylotZee.Art.weapon_table()
 	var player: PlaylotPlayer = game.players.get(victim, null)

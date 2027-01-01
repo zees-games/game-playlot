@@ -107,6 +107,7 @@ static func art_for(id: StringName) -> Resource:
 
 
 ## Zee's whole weapon table (id -> art), or {}.
+# hot-script: rules built once, then cached. Per-tick work here: WRITE IT IN RUST.
 static func weapon_table() -> Dictionary:
 	var table: Variant = PlaylotZee.call_static("content/zee_weapon_pack.gd", &"table", [], {})
 	return table if table is Dictionary else {}
