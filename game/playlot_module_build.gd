@@ -491,12 +491,9 @@ func _build_arena_stage() -> GSResult:
 
 	_build_loading()
 
-	arena.health_changed.connect(_on_health_changed)
+	arena.health_changed.connect(bridge.on_health_changed)
 	arena.player_killed.connect(_on_player_killed)
-	arena.damage_landed.connect(func(attacker: StringName, victim: StringName, damage: GSDamage) -> void:
-		if progress != null:
-			progress.report_hit(attacker, victim, damage)
-	)
+	arena.damage_landed.connect(GSSimPlaylotArenaNode.file_hit.bind(self))
 
 	_wire_arena_hooks()
 	arena.clock_changed.connect(bridge.broadcast_match)

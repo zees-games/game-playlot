@@ -361,8 +361,6 @@ game/playlot_addons.gd::send::untyped_array	2
 game/playlot_ambience.gd::cvar_types::alloc	1
 game/playlot_ambience.gd::cvar_types::untyped_array	2
 game/playlot_arena.gd::<members>::untyped_array	2
-game/playlot_arena.gd::_adjust_damage::alloc	2
-game/playlot_arena.gd::_adjust_damage::string_build	4
 game/playlot_arena.gd::admit::alloc	1
 game/playlot_arena.gd::admit::string_build	1
 game/playlot_arena.gd::item_catalogue::alloc	2

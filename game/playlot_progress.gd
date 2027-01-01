@@ -319,14 +319,6 @@ func _key_of(player_id: StringName) -> String:
 	return str(key_for.call(player_id)) if key_for.is_valid() else String(player_id)
 
 
-## A landed hit by body zone; a trace that met no hitbox has no zone.
-func report_hit(attacker: StringName, victim: StringName, damage: GSDamage) -> void:
-	if feed == null or damage.hit_group == GSHitGroup.GENERIC:
-		return
-	var side := StringName(str(damage.context.get(GSHitzone.CONTEXT_SIDE, "")))
-	var _ok := feed.report_hit(attacker, victim, String(damage.weapon_id), damage.hit_group, damage.health_lost, damage.lethal, side)
-
-
 ## Files a kill for the head-to-head table.
 func report_kill(killer: StringName, victim: StringName) -> void:
 	if feed != null:

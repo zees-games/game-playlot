@@ -249,39 +249,15 @@ func _build_combat() -> GSResult:
 	# `_on_respawn_due` and drained every tick, which until now nothing ever asked.
 	# A veto applied at the damage sites instead is one applied at the sites somebody
 	# remembered.
+	#
+	# Also refuses a hit to or from a creative builder. `_adjust_damage` and `_on_damage` are the base class's, in Rust
+	# (`playlot_port/damage.rs`). A class may still declare its own.
 	combat.resolver.adjust = _adjust_damage
 
 	combat.damage_applied.connect(_on_damage)
 	combat.entity_killed.connect(_on_killed)
 
 	return GSResult.success(null)
-
-
-## Refuses a hit on somebody inside their spawn window.
-##
-## Self damage and world damage are not blocked, and neither decision is made here:
-## [GSSpawnProtection.blocks] answers about the pair so that a protected player who
-## falls into a pit still dies in it.
-func _adjust_damage(damage: GSDamage) -> void:
-	if damage == null or game == null or game.player_stack == null:
-		return
-
-	# Creative mode, both ways: a builder is out of the fight. A fall or a pit still reaches
-	# them, or a player could make themselves unkillable and stand in a kill zone.
-	if not damage.is_world_damage() and damage.attacker != damage.victim:
-		var attacker_id := StringName(str(game.entity_table.key_for_id(damage.attacker)))
-		var victim_id := StringName(str(game.entity_table.key_for_id(damage.victim)))
-		if game.is_creative(victim_id) or game.is_creative(attacker_id):
-			damage.refuse("creative mode")
-			return
-
-	if game.player_stack.blocks_damage(
-		str(game.entity_table.key_for_id(damage.attacker)),
-		str(game.entity_table.key_for_id(damage.victim)),
-		damage.tick,
-		damage.is_world_damage()
-	):
-		damage.refuse("spawn protection")
 
 
 func _build_match() -> GSResult:
@@ -550,42 +526,6 @@ func _state_label() -> String:
 
 ## A damage event between two players, for the stats layer.
 signal damage_landed(attacker: StringName, victim: StringName, damage: GSDamage)
-
-
-func _on_damage(damage: GSDamage) -> void:
-	var victim := game.entity_table.key_for_id(damage.victim) as StringName
-
-	if victim == &"":
-		return
-
-	var health := health_of(victim)
-
-	if health == null:
-		return
-
-	health_changed.emit(
-		victim,
-		health.health,
-		health.armour,
-		game.entity_table.key_for_id(damage.attacker) as StringName
-	)
-
-	match_node.report_damage(
-		String(game.entity_table.key_for_id(damage.attacker)),
-		String(victim),
-		damage.health_lost
-	)
-
-	# The shooter's hit marker and number: a player's damage to somebody else, as applied.
-	var attacker := game.entity_table.key_for_id(damage.attacker) as StringName
-	if attacker != victim and not damage.refused:
-		damage_landed.emit(attacker, victim, damage)
-		var player: PlaylotPlayer = game.players.get(victim, null)
-		var at := damage.point
-		if at == Vector3.ZERO and player != null:
-			at = player.controller.state.position + Vector3.UP * 1.5
-		game.confirm_hit(attacker, damage.victim, damage.health_lost, at, damage.lethal,
-			damage.hit_group == GSHitGroup.HEAD)
 
 
 func _on_killed(entity_id: int, damage: GSDamage) -> void:

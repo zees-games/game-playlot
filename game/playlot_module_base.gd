@@ -285,14 +285,6 @@ func _on_loadout_requested(peer_id: int, pairs: Array) -> void:
 		)
 
 
-func _on_health_changed(
-	player_id: StringName, health: float, armour: float, by: StringName
-) -> void:
-	bridge.broadcast_combat(
-		_session_of(player_id), int(health), int(armour), _session_of(by), false
-	)
-
-
 func _on_player_killed(victim: StringName, killer: StringName) -> void:
 	var fallen: PlaylotPlayer = game.players.get(victim, null)
 	bridge.broadcast_combat(

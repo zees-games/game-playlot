@@ -453,7 +453,6 @@ game/playlot_addons.gd::scan_providers::hot_gdscript	28
 game/playlot_addons.gd::send::hot_gdscript	4
 game/playlot_addons.gd::skipped::hot_gdscript	1
 game/playlot_ambience.gd::cvar_types::hot_gdscript	6
-game/playlot_arena.gd::_adjust_damage::hot_gdscript	15
 game/playlot_arena.gd::_announce_clock::hot_gdscript	6
 game/playlot_arena.gd::_default_weapon::hot_gdscript	4
 game/playlot_arena.gd::_forget::hot_gdscript	6

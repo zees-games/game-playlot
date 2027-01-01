@@ -172,15 +172,6 @@ func stand_up(player_id: StringName, reset_incaps: bool = false) -> void:
 		effects.stand_up(_entity_of(player_id), reset_incaps)
 
 
-func _on_damaged(entity: int, amount: float, _type: StringName, _source: int) -> void:
-	if arena == null:
-		return
-	var health := arena.health_of(_player_of(entity))
-	if health == null:
-		return
-	var _took := health.heal(-amount)
-
-
 ## A player's entity id. One answer, whatever else is switched on.
 ##
 ## [b]This used to have two answers and knew it.[/b] The arena layer minted the ids,
