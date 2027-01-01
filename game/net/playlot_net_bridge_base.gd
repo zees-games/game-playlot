@@ -2,9 +2,9 @@ extends GSSimPlaylotNet
 
 var _io_result: Variant = GSResult
 const CHAT_KINDS := GSChatMessage.KIND_NAMES
-const Death := GSPlayerDeath
-const Spawn := GSWeaponSpawn
-const Identity := GSNetIdentity
+var Death: Variant = GSPlayerDeath
+var Spawn: Variant = GSWeaponSpawn
+var Identity: Variant = GSNetIdentity
 ## Read by gs-sim, which logs a player it could not replicate.
 var _log_type: Variant = GSLog
 var _reader_type: Variant = GSNetReader

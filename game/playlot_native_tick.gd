@@ -6,7 +6,7 @@ const PlaylotEntity := preload("entities/playlot_entity.gd")
 ## stage of the tick. There is no script twin, so the library is required.
 
 const Candidate := GSNpcSenses.Candidate
-const VehicleCommand := GSVehicleCommand
+var VehicleCommand: Variant = GSVehicleCommand
 const Cleanup := GSPropSpawner.REASON_CLEANUP
 const NATIVE := &"GSSimPlaylot"
 const TICKS := &"GSSimPlaylotTick"
