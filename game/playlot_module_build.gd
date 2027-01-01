@@ -494,7 +494,7 @@ func _build_arena_stage() -> GSResult:
 
 	arena.health_changed.connect(bridge.on_health_changed)
 	arena.player_killed.connect(_on_player_killed)
-	arena.damage_landed.connect(GSSimPlaylotArenaNode.file_hit.bind(self))
+	arena.damage_landed.connect(GSSimStatic.of(&"GSSimPlaylotArenaNode", &"file_hit").bind(self))
 
 	_wire_arena_hooks()
 	arena.clock_changed.connect(bridge.broadcast_match)

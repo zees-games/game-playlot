@@ -574,7 +574,7 @@ func _guard_rig() -> void:
 	if layout != null:
 		rig.arm.collision_mask = layout.mask_of([&"world", &"prop"])
 	if rig.fade != null:
-		rig.fade.bodies_fn = GSSimSides.fade_bodies.bind(self)
+		rig.fade.bodies_fn = GSSimStatic.of(&"GSSimSides", &"fade_bodies").bind(self)
 
 
 ## Solo: [param id] now. A client does not change the map when connected: one client loading
