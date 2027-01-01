@@ -119,8 +119,7 @@ func _attach_stats_board() -> void:
 	_board_feed = GSGameStatsFeed.new()
 	_board_feed.tracker = progress.stats
 	_board_feed.open_sessions = false
-	_board_feed.player_key_fn = func(session: GSClientSession) -> String:
-		return PlaylotPlatform.key_for_session(server, session)
+	_board_feed.player_key_fn = GSSimStatic.of(&"GSSimBoardKey", &"platform_key").bind(server.get_instance_id())
 	# An unfollowed roster: no store, so no lifetime baseline to wait for.
 	_board = GSGameStatsBoard.attach(_board_feed, GSGameRoster.new())
 	server.set(&"scoreboard_fields", Callable(_board, &"fields"))
