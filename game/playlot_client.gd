@@ -282,8 +282,7 @@ func _build_netcode() -> GSResult:
 
 	# Nothing in gs-net writes an RTT sample; without one the clock believes the link is instant.
 	if link.has_method("ping_ms"):
-		bridge.rtt_source = func() -> float:
-			return float(maxi(0, int(link.call("ping_ms"))))
+		bridge.rtt_source = GSSimStatic.of(&"GSSimLinkRtt", &"heartbeat").bind(link)
 
 	return net.start()
 
