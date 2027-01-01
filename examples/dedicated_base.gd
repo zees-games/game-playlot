@@ -437,8 +437,8 @@ func _test_waves() -> void:
 		"its spawner is a 3D one"
 	)
 	_check(
-		PlaylotWaves.shared_catalogue().size() == 3,
-		"with three kinds (%d)" % PlaylotWaves.shared_catalogue().size()
+		PlaylotWaves.shared_catalogue().kind_count() == 3,
+		"with three kinds (%d)" % PlaylotWaves.shared_catalogue().kind_count()
 	)
 
 	# [b]Line of sight is ON here and off in the other two games, and that is the point of
