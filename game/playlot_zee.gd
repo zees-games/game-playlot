@@ -93,6 +93,7 @@ static var _probe: Script = null
 # Presence
 
 ## Whether zee-gs-weapons is installed here (linked, built in, or overlaid from the Workshop).
+# hot-script: rules runs once at load or setup: catalogue, art table and addon presence cache. Per-tick work here: WRITE IT IN RUST.
 static func available() -> bool:
 	if force_absent or not pack_on():
 		return false
@@ -102,6 +103,7 @@ static func available() -> bool:
 
 
 ## Whether the player has the weapons pack on: not uninstalled in the Workshop and not started with [constant WEAPONS_ARG].
+# hot-script: rules runs once at load or setup: catalogue, art table and addon presence cache. Per-tick work here: WRITE IT IN RUST.
 static func pack_on() -> bool:
 	if _switch < 0:
 		# A gs_cloud older than 44 has no pack switch: the pack is then simply on.
@@ -126,6 +128,7 @@ static func reset() -> void:
 
 
 ## Zee's script at [param rel] under [constant ZEE_DIR], or null without zee.
+# hot-script: rules runs once at load or setup: catalogue, art table and addon presence cache. Per-tick work here: WRITE IT IN RUST.
 static func zee_script(rel: String) -> Script:
 	if not available():
 		return null
@@ -141,6 +144,7 @@ static func zee_script(rel: String) -> Script:
 
 
 ## [param method] on zee's script [param rel] with [param args], or [param fallback] without zee.
+# hot-script: rules runs once at load or setup: catalogue, art table and addon presence cache. Per-tick work here: WRITE IT IN RUST.
 static func call_static(rel: String, method: StringName, args: Array = [], fallback: Variant = null) -> Variant:
 	var s := zee_script(rel)
 	if s == null:

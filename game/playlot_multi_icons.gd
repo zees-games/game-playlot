@@ -78,14 +78,17 @@ static func _shape(mode: StringName, p: Vector2) -> float:
 	return 0.0
 
 
+# hot-script: rules runs once at load or setup: one cached icon per mode. Per-tick work here: WRITE IT IN RUST.
 static func _disc(r: float, radius: float) -> float:
 	return 1.0 - smoothstep(radius - 0.04, radius + 0.04, r)
 
 
+# hot-script: rules runs once at load or setup: one cached icon per mode. Per-tick work here: WRITE IT IN RUST.
 static func _ring(r: float, radius: float, half_width: float) -> float:
 	return 1.0 - smoothstep(half_width - 0.04, half_width + 0.04, absf(r - radius))
 
 
+# hot-script: rules runs once at load or setup: one cached icon per mode. Per-tick work here: WRITE IT IN RUST.
 static func _box(p: Vector2, half: Vector2) -> float:
 	var d := maxf(absf(p.x) - half.x, absf(p.y) - half.y)
 	return 1.0 - smoothstep(-0.04, 0.04, d)
