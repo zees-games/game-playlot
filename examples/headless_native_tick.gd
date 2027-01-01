@@ -59,7 +59,7 @@ func _run() -> void:
 func _section_library() -> bool:
 	_entered += 1
 	print("the library has the tick")
-	if not GSSim.has(NativeTick.MODULE):
+	if not GSSim.has(&"playlot"):
 		print("  gs-sim's playlot module is not loaded: the native half is skipped")
 		_check(OS.get_environment("GS_SIM_REQUIRE_NATIVE") != "1", "the library is loaded (GS_SIM_REQUIRE_NATIVE=1)")
 		_finished += 1
