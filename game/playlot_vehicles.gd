@@ -186,6 +186,7 @@ static func _skiff() -> GSVehicleDef:
 ## tried first for the driver and right for the passenger, so two people getting out of
 ## the same car do not race for the same patch of ground; the roof is last, because
 ## standing on the car is silly but it is not inside a wall.
+# hot-script: rules runs on a player, entity or button event. Per-tick work here: WRITE IT IN RUST.
 static func _seat(
 	id: StringName, display: String, drives: bool, offset: Vector3
 ) -> GSVehicleSeat:

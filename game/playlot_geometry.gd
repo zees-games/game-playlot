@@ -57,6 +57,7 @@ const GRID_METRES := 2.0
 ## [param size] is the full extent, and [param at] is its centre — the same
 ## convention [AABB] and [BoxShape3D] use, and deliberately not "a corner", because
 ## every zone in this file is placed relative to a box's middle.
+# hot-script: rules for tools, surveys and map building. Per-tick work here: WRITE IT IN RUST.
 static func box(
 	parent: Node3D,
 	at: Vector3,
@@ -99,6 +100,7 @@ static func _see_through_casts_no_shadow(mesh: MeshInstance3D, colour: Color) ->
 ## For what a map shows without being ground: a gate's frame and its pane. Not a
 ## `StaticBody3D`, so `PlaylotMapSurvey` (which reads bodies) never sees one and a
 ## player passes through it.
+# hot-script: rules for tools, surveys and map building. Per-tick work here: WRITE IT IN RUST.
 static func panel(
 	parent: Node3D, at: Vector3, size: Vector3, colour: Color = COLOUR_FLOOR
 ) -> MeshInstance3D:
@@ -211,6 +213,7 @@ static func _load(path: String) -> Texture2D:
 ## The tilt is applied to the box rather than to a plane, so the ramp has a back and
 ## an end — which is what makes a surf map a place rather than an infinite slope, and
 ## is the difference between this and [code]GSFpsFlatBody.add_ramp[/code].
+# hot-script: rules for tools, surveys and map building. Per-tick work here: WRITE IT IN RUST.
 static func ramp(
 	parent: Node3D,
 	at: Vector3,

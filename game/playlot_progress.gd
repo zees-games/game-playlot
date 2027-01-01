@@ -149,6 +149,7 @@ static func catalogue() -> GSAchievementCatalogue:
 	return out
 
 
+# hot-script: rules runs on a scoring event. Per-tick work here: WRITE IT IN RUST.
 static func _counter(
 	id: StringName,
 	name: String,
@@ -169,6 +170,7 @@ static func _counter(
 	return out
 
 
+# hot-script: rules runs on a scoring event. Per-tick work here: WRITE IT IN RUST.
 static func _rule(
 	stat: StringName, target: float, merge: GSAchievementRule.Merge
 ) -> GSAchievementRule:

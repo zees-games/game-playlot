@@ -140,6 +140,7 @@ func may_pick_up(holder: PlaylotPlayer, target: PlaylotPlayer) -> GSResult:
 
 ## The player [param holder] is looking at, within [member reach] and with nothing solid
 ## in front of them, or null. [param space] may be null in a test with no world.
+# hot-script: rules runs on a player, entity or button event. Per-tick work here: WRITE IT IN RUST.
 func player_in_beam(
 	players: Dictionary, holder: PlaylotPlayer, space: Variant, origin: Vector3, aim: Vector3
 ) -> PlaylotPlayer:

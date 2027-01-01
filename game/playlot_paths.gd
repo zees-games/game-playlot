@@ -4,5 +4,6 @@ extends RefCounted
 const _SELF := preload("playlot_paths.gd")
 # hot-script: rules runs once at load or setup. Per-tick work here: WRITE IT IN RUST.
 static func root() -> String: return GSGamePaths.root_of(_SELF)
+# hot-script: rules runs when maps are listed, built, baked or loaded. Per-tick work here: WRITE IT IN RUST.
 static func rebase(path: String) -> String: return GSGamePaths.rebase_onto(path, root())
 static func rebase_onto(path: String, here: String) -> String: return GSGamePaths.rebase_onto(path, here)

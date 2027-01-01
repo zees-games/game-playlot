@@ -429,6 +429,7 @@ func choose_start(id: StringName, track: int = 0) -> GSResult:
 ##
 ## Only ever true while the arena layer is on: a sandbox has nothing to be protected
 ## from, and [method refresh_spawn_rules] leaves the window shut until there is.
+# hot-script: hook the native tick asks it only where a game overrides it. Per-tick work here: WRITE IT IN RUST.
 func blocks_damage(
 	attacker_key: String, victim_key: String, tick: int, world_damage: bool = false
 ) -> bool:

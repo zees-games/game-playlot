@@ -615,6 +615,7 @@ var _started_msec: int = Time.get_ticks_msec()
 ## What a frame draws that a tick does not: the netcode's interpolation, then every player's body
 ## turned the way they look. Per frame, not per tick, or remote players step at the snapshot rate.
 ## [param alpha] is how far through the tick the frame is (-1 asks the engine). Returns the body count.
+# hot-script: hook the native tick asks it only where a game overrides it. Per-tick work here: WRITE IT IN RUST.
 static func present_frame(
 	p_net: GSNetManager, p_game: Playlot, alpha: float = -1.0, own: PlaylotPlayer = null
 ) -> int:

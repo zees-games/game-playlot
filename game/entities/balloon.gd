@@ -9,6 +9,7 @@ extends "playlot_entity.gd"
 var lift: float = 400.0
 
 
+# hot-script: rules runs on a player, entity or button event. Per-tick work here: WRITE IT IN RUST.
 func _entity_ready() -> void:
 	lift = tune(&"lift", lift)
 	# The script arrives after the body is in the tree, so physics processing is not switched on

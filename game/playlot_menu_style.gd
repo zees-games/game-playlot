@@ -92,6 +92,7 @@ static func bold(weight: float = 0.45) -> FontVariation:
 
 
 ## A rounded box. [param pad] is the content margin, x then y.
+# hot-script: menu runs when a screen is built or refreshed. Per-tick work here: WRITE IT IN RUST.
 static func box(
 	fill: Color, radius: float, line: Color = Color.TRANSPARENT, line_width: int = 0, pad: Vector2 = Vector2(10, 6)
 ) -> StyleBoxFlat:

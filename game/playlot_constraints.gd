@@ -125,6 +125,7 @@ func nocollide(owner: StringName, a: RigidBody3D, b: RigidBody3D) -> GSResult:
 ## Ties [param a] at [param a_at] to [param b] at [param b_at] — or to the world point
 ## [param b_at] when [param b] is null — with [param slack] metres more than the distance
 ## between them.
+# hot-script: rules runs when one is added, not per tick. Per-tick work here: WRITE IT IN RUST.
 func rope(
 	owner: StringName, a: RigidBody3D, a_at: Vector3, b: RigidBody3D, b_at: Vector3,
 	slack: float = 0.0, counted: bool = true
@@ -141,6 +142,7 @@ func rope(
 	return GSResult.success(c)
 
 
+# hot-script: rules runs when one is added, not per tick. Per-tick work here: WRITE IT IN RUST.
 func _add(
 	kind: int, owner: StringName, a: RigidBody3D, b: RigidBody3D,
 	a_local: Vector3, b_local: Vector3, length: float

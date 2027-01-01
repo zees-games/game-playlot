@@ -40,6 +40,7 @@ var colour: Color = Color(0.62, 0.68, 0.78)
 var meta: Dictionary = {}
 
 
+# hot-script: rules runs when a weapon, its art or its effects are built, picked or used. Per-tick work here: WRITE IT IN RUST.
 static func make(
 	p_id: StringName, p_name: String, p_script: String
 ) -> PlaylotWeaponDef:

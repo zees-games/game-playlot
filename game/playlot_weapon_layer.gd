@@ -100,6 +100,7 @@ func _take_gun(player: Node) -> Dictionary:
 	return rig.arsenal.drop_current(empty)
 
 
+# hot-script: rules runs when a weapon, its art or its effects are built, picked or used. Per-tick work here: WRITE IT IN RUST.
 func _alive(player_id: StringName) -> bool:
 	if not is_instance_valid(arena):
 		return true

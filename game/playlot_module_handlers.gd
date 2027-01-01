@@ -121,6 +121,7 @@ func _on_peer_admitted(peer_id: int, _player_id: int = 0) -> void:
 
 ## What somebody is told once they are in: the backlog, and the clock. After the admission only: earlier lands on a node that does not exist.
 @warning_ignore("native_method_override")
+# hot-script: rules runs on an event: join, leave, prop or map change. Per-tick work here: WRITE IT IN RUST.
 func _welcome(session_object: Object) -> void:
 	var session := session_object as GSClientSession
 	if bridge == null or not bridge.peer_is_ready(session.peer_id):

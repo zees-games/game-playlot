@@ -267,6 +267,7 @@ func _model_def(char_def: GSPlayerCharDef) -> GSPlayerModelDef:
 	return def
 
 
+# hot-script: rules runs when a figure or look is built or changes. Per-tick work here: WRITE IT IN RUST.
 func _capsule(
 	part_name: String, radius: float, height: float, y: float, colour: Color
 ) -> void:
@@ -286,6 +287,7 @@ func _sphere(part_name: String, radius: float, y: float, colour: Color) -> void:
 	_add_mesh(part_name, mesh, y, colour)
 
 
+# hot-script: rules runs when a figure or look is built or changes. Per-tick work here: WRITE IT IN RUST.
 func _marker(
 	part_name: String, radius: float, y: float, z: float, colour: Color
 ) -> void:
@@ -299,6 +301,7 @@ func _marker(
 		node.position.z = z
 
 
+# hot-script: rules runs when a figure or look is built or changes. Per-tick work here: WRITE IT IN RUST.
 func _add_mesh(
 	part_name: String, mesh: Mesh, y: float, colour: Color
 ) -> MeshInstance3D:

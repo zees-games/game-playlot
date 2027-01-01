@@ -55,6 +55,7 @@ var _speed: float = 5.0
 var _mind: RefCounted = GSNativeHooks.make(&"GSSimPlaylotHunter", "a hunter stands still")
 
 
+# hot-script: rules runs on a player, entity or button event. Per-tick work here: WRITE IT IN RUST.
 func _entity_ready() -> void:
 	if _mind == null:
 		return
@@ -113,6 +114,7 @@ func _entity_ready() -> void:
 		})
 
 
+# hot-script: hook the native tick asks it only where a game overrides it. Per-tick work here: WRITE IT IN RUST.
 func _entity_tick(delta: float) -> void:
 	if game != null:
 		game.tick_native().brain_tick(self, delta)

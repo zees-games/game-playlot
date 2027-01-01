@@ -44,6 +44,7 @@ func _module_author() -> String:
 	return "dot"
 
 
+# hot-script: rules runs at setup, on a setting change or on a command. Per-tick work here: WRITE IT IN RUST.
 func _module_load() -> GSResult:
 	game = GSRegistry.get_node_service(Playlot.SERVICE) as Playlot
 

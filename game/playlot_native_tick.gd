@@ -88,20 +88,24 @@ func hold_rope(a: RigidBody3D, b: RigidBody3D, a_local: Vector3, b_local: Vector
 
 
 ## The stock tick of a wanderer, chaser or spinner, for a subclass that calls it.
+# hot-script: hook the native tick asks it only where a game overrides it. Per-tick work here: WRITE IT IN RUST.
 func brain_tick(entity: Node3D, step: float) -> void:
 	if _entities != null:
 		_entities.brain_tick(entity, step)
 
 
+# hot-script: hook the native tick asks it only where a game overrides it. Per-tick work here: WRITE IT IN RUST.
 func wanderer_reconsider(entity: Node3D, speed: float) -> void:
 	if _entities != null:
 		_entities.wanderer_reconsider(entity, speed)
 
 
+# hot-script: hook the native tick asks it only where a game overrides it. Per-tick work here: WRITE IT IN RUST.
 func wanderer_heading(entity: Node3D) -> Vector3:
 	return _entities.wanderer_heading(entity) if _entities != null else Vector3.FORWARD
 
 
+# hot-script: hook the native tick asks it only where a game overrides it. Per-tick work here: WRITE IT IN RUST.
 func target_of(entity: Node3D) -> Node3D:
 	return _entities.target_of(entity) if _entities != null else null
 
@@ -110,10 +114,12 @@ func on_ground(entity: Node3D, reach: float) -> bool:
 	return _entities != null and bool(_entities.on_ground(entity, reach))
 
 
+# hot-script: hook the native tick asks it only where a game overrides it. Per-tick work here: WRITE IT IN RUST.
 func hop(entity: Node3D, speed: float) -> bool:
 	return _entities != null and bool(_entities.hop(entity, speed))
 
 
+# hot-script: hook the native tick asks it only where a game overrides it. Per-tick work here: WRITE IT IN RUST.
 func soldier_damage(entity: Node3D, amount: float, by: StringName) -> void:
 	if _entities != null:
 		_entities.soldier_damage(entity, amount, by)

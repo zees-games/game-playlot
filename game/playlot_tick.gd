@@ -87,6 +87,7 @@ func _ready() -> void:
 
 
 ## Runs a menu entry an addon registered, as [param player_id] looking at [param at].
+# hot-script: rules runs on a player, entity or button event. Per-tick work here: WRITE IT IN RUST.
 func activate_addon_item(
 	key: String, player_id: int = 0, at: Vector3 = Vector3.ZERO, who: StringName = &""
 ) -> GSResult:

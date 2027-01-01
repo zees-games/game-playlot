@@ -29,6 +29,7 @@ func _secondary(_space: Variant, origin: Vector3, _aim: Vector3) -> GSResult:
 	return _blast(origin, -tune(&"pull_scale", 0.55))
 
 
+# hot-script: rules runs when a weapon, its art or its effects are built, picked or used. Per-tick work here: WRITE IT IN RUST.
 func _blast(origin: Vector3, sign_of: float) -> GSResult:
 	if spawner == null:
 		return GSResult.fail(GSError.CODE_STATE, "This weapon has no world.")

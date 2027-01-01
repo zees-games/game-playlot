@@ -121,6 +121,7 @@ class Menu:
 	## True where the game decides; a hook builds its server or client half from this.
 	var authoritative: bool = true
 
+	# hot-script: rules runs on a player, entity or button event. Per-tick work here: WRITE IT IN RUST.
 	func add_item(
 		id: String, label: String, callback: Callable, category: String = "", hint: String = ""
 	) -> GSResult:
@@ -634,6 +635,7 @@ func provider_count() -> int:
 	return _providers.size()
 
 
+# hot-script: rules runs on a player, entity or button event. Per-tick work here: WRITE IT IN RUST.
 func _add(
 	addon: String, id: String, label: String, callback: Callable, category: String, hint: String
 ) -> GSResult:

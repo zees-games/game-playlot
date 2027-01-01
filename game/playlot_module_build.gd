@@ -127,6 +127,7 @@ func _attach_stats_board() -> void:
 	server.set(&"scoreboard_extra", Callable(_board, &"extra"))
 
 
+# hot-script: rules runs at setup, on a setting change or on a command. Per-tick work here: WRITE IT IN RUST.
 func _module_unload() -> void:
 	if progress != null:
 		GSRegistry.unregister_instance(GSGameStatsFeed.SERVICE, progress.stats)

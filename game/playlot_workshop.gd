@@ -58,6 +58,7 @@ var _signature: String = ""
 
 ## Follows [param p_index] (default: the shared one), filling [param p_props] and
 ## [param p_weapons] in place so whatever holds those arrays keeps the same ones.
+# hot-script: rules runs on a player, entity or button event. Per-tick work here: WRITE IT IN RUST.
 func follow(
 	p_index: GSContentIndex, p_props: GSPropCatalogue, p_weapons: Array[PlaylotWeaponDef]
 ) -> void:
@@ -165,6 +166,7 @@ func sync() -> void:
 	changed.emit()
 
 
+# hot-script: rules runs on a player, entity or button event. Per-tick work here: WRITE IT IN RUST.
 func _row(
 	kind: StringName, id: StringName, p_name: String, pack: String, title: String,
 	category: String, icon: Texture2D, text: String, def: Object

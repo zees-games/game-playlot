@@ -51,6 +51,7 @@ extends "playlot_map_survey_base.gd"
 ## Returns `{cells, regions, slots, unreached, trapped, spawnless, void_falls}`, where
 ## `slots`, `unreached` and `trapped` are human-readable lines and `spawnless` lists the
 ## spawns that are not over standable ground.
+# hot-script: rules for tools, surveys and map building. Per-tick work here: WRITE IT IN RUST.
 static func survey(
 	map: Node3D, ways_out: Array, spawns: Array[Vector3], declared: Array
 ) -> Dictionary:
@@ -69,6 +70,7 @@ static func survey(
 ## in [param declared] is left out)}`. [param crouch_height] is the family hull a map is made for
 ## (`GSFpsTunables.crouch_height`), never a number of this survey's own: a player that cannot
 ## fit a passage is not a reason to reopen the passage.
+# hot-script: rules for tools, surveys and map building. Per-tick work here: WRITE IT IN RUST.
 static func crouch_cut_off(
 	map: Node3D, ways_out: Array, spawns: Array[Vector3], declared: Array, crouch_height: float
 ) -> Dictionary:
@@ -108,6 +110,7 @@ static func crouch_cut_off(
 
 
 ## Surveys a list of solids directly: for a fixture that is not a map.
+# hot-script: rules for tools, surveys and map building. Per-tick work here: WRITE IT IN RUST.
 static func survey_solids(
 	boxes: Array[Solid], ways_out: Array, spawns: Array[Vector3], declared: Array
 ) -> Dictionary:

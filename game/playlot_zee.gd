@@ -398,6 +398,7 @@ static func zee_id(def: PlaylotWeaponDef) -> StringName:
 ## into [param view_model]). [param authority] is false only on a connected client, whose rig
 ## animates the hands and decides nothing — the server's rig is the one whose shots land.
 ## [param ads_rules] is the game's zee ads rules (`Art.load_ads_rules()`; null keeps the art's own).
+# hot-script: rules runs when a weapon, its art or its effects are built, picked or used. Per-tick work here: WRITE IT IN RUST.
 static func arm(
 	player: Node3D,
 	def: PlaylotWeaponDef,

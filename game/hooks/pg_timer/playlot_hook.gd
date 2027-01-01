@@ -387,6 +387,7 @@ func _on_record_refused(key: StringName, refused: Object, reason: String) -> voi
 	_filed(id, float(refused.call("time")) if refused != null else -1.0, 0, reason)
 
 
+# hot-script: rules runs on a player, entity or button event. Per-tick work here: WRITE IT IN RUST.
 func _filed(id: StringName, time: float, rank: int, reason: String) -> void:
 	game.run_filed.emit(id, time, rank, reason)
 	if _send.is_valid():

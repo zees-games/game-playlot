@@ -436,6 +436,7 @@ func weapon_def(id: StringName) -> PlaylotWeaponDef:
 ## Whether a player may act on somebody else's props, from the configuration: asked of the game, not decided in a tool, so a gun and
 ## a remover cannot disagree. The physics gun's primary press: a player in the beam first, then a prop. A player refused (immune,
 ## already held) is an answer, not a miss, so the prop behind is not grabbed; a beam that meets nobody falls through to the gun.
+# hot-script: rules runs on a player, entity or button event. Per-tick work here: WRITE IT IN RUST.
 func phys_gun_grab(
 	player: PlaylotPlayer, space: Variant, origin: Vector3, aim: Vector3, view: Basis, may_touch: bool
 ) -> GSResult:
@@ -506,6 +507,7 @@ func toy_aimed(player: PlaylotPlayer) -> int:
 
 
 ## A player thrown by a toy: its count goes up, which every client hears. Server side.
+# hot-script: rules runs on a player, entity or button event. Per-tick work here: WRITE IT IN RUST.
 func _on_bounced(index: int) -> void:
 	if authoritative and toys != null:
 		toys.launched(index)
