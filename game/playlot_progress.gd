@@ -207,7 +207,7 @@ func setup(p_game: Playlot) -> GSResult:
 		{"stat": "falls", "weight": -0.1},
 	]
 	# Filed straight on the tracker: going through _record would republish the rank from inside its own publish.
-	rank.record_fn = func(who: Variant, stat: StringName, value: float) -> void:
+	rank.record_fn = func(who: Variant, stat: StringName, value: float) -> void:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		if stats != null and stats.has_player(StringName(str(who))):
 			var _filed := stats.record(StringName(str(who)), stat, value)
 

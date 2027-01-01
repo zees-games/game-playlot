@@ -137,7 +137,7 @@ var _applying_client := false
 var ask_fn: Callable = Callable()
 
 ## Milliseconds. A seam so a test can age an op without waiting three seconds.
-var now_fn: Callable = func() -> int: return Time.get_ticks_msec()
+var now_fn: Callable = func() -> int: return Time.get_ticks_msec()  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 
 var _bag_key: StringName = &""
 var _seq: int = 0

@@ -257,7 +257,7 @@ func load_hook(host: Node, authoritative: bool, addon: String, path: String) -> 
 	menu._addon = addon
 	menu.host = host
 	menu.authoritative = authoritative
-	menu.send_fn = func(body: Dictionary) -> void: message.emit(addon, body)
+	menu.send_fn = func(body: Dictionary) -> void: message.emit(addon, body)  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 	_hooks[addon] = hook
 	hook.call(register, menu)
 	return GSResult.success(addon)

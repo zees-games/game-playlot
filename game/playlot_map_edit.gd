@@ -48,8 +48,8 @@ static func make(game: Object, store: Object = null) -> Object:
 	var edit := GSGameMapEdit.new()
 	edit.points = (load(POINT_SET) as GDScript).new()
 	edit.store = _adapt(store if store != null else _default_store())
-	edit.map_fn = func() -> Dictionary: return map_of(game)
-	edit.pose_fn = func(ctx: Object) -> Dictionary: return feet_of(game, _who(ctx))
+	edit.map_fn = func() -> Dictionary: return map_of(game)  # hot-script: menu editor or admin tool, driven by input. Per-tick work here: WRITE IT IN RUST.
+	edit.pose_fn = func(ctx: Object) -> Dictionary: return feet_of(game, _who(ctx))  # hot-script: menu editor or admin tool, driven by input. Per-tick work here: WRITE IT IN RUST.
 	return edit
 
 

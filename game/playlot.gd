@@ -226,7 +226,7 @@ func _apply_movement_to(player: PlaylotPlayer) -> void:
 
 ## Adds a player and puts them on the current map's spawn. [param p_record_key] is the
 ## account uid the player's records are filed under; see [method record_key].
-func add_player(id: StringName, display_name: String, p_record_key: StringName = &"") -> PlaylotPlayer:
+func add_player(id: StringName, display_name: String, p_record_key: StringName = &"") -> PlaylotPlayer:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	if players.has(id):
 		return players[id]
 

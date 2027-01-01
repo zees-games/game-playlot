@@ -380,7 +380,7 @@ func _start_workbench(rt: GSProfileRuntime) -> void:
 	var admin_permit := Callable()
 	if server != null and server.admins != null:
 		admin_permit = server.admins.uid_has_permission
-	workbench.permit_fn = func(actor: Variant, flag: String) -> bool:
+	workbench.permit_fn = func(actor: Variant, flag: String) -> bool:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		return admin_permit.is_valid() and actor is String and bool(admin_permit.call(actor, flag))
 	PlaylotWorkbenchSets.add_sets(workbench, game, func() -> bool: return arena != null and arena.enabled)
 	var ambient_set := GSGameWorkbench.cvar_set(console, PlaylotAmbience.cvar_types(), AMBIENT_KIND)
@@ -673,7 +673,7 @@ func _build_vote_stage() -> GSResult:
 				&"", "", float(state.get("seconds", -1.0)), MAP_BALLOT_TOPIC, data
 			))
 
-	vote.people_fn = func(voter: StringName) -> Dictionary:
+	vote.people_fn = func(voter: StringName) -> Dictionary:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		var session := server.session_by_userid(String(voter).trim_prefix("u").to_int())
 
 		if session == null:

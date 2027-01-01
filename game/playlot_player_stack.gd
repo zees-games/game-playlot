@@ -239,7 +239,7 @@ func _build_classes() -> void:
 	# would put a sandbox's whole content model in a layer that cannot see it.
 	classes.catalogue = GSPlayerClassCatalogue.single(100.0)
 	classes.rules = GSPlayerClassRules.instant()
-	classes.team_fn = func(key: String) -> StringName: return teams.team_of(key)
+	classes.team_fn = func(key: String) -> StringName: return teams.team_of(key)  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 	classes.alive_fn = _alive_of_key
 	add_child(classes)
 

@@ -565,7 +565,7 @@ func _adopt_view_camera(mode: StringName) -> void:
 ## The third-person rig's boom stops at the level and props, never people, and its fade is
 ## handed the other players (they have no collider the fade's query would find while
 ## mp_solidplayers is 0).
-func _guard_rig() -> void:
+func _guard_rig() -> void:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	var rig: GSTpsCameraRig = player.tps.rig if player != null and player.tps != null else null
 	if rig == null or rig.arm == null:
 		return

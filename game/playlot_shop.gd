@@ -65,8 +65,8 @@ func setup(p_game: Playlot) -> GSResult:
 	# A sandbox has no sides, no buy zones and nobody dead for long. Every one of these
 	# would refuse a purchase for a reason that does not exist here, and gs-economy
 	# asks rather than assuming precisely so a game can say so.
-	economy.team_fn = func(_key: String) -> int: return 1
-	economy.alive_fn = func(_key: String) -> bool: return true
+	economy.team_fn = func(_key: String) -> int: return 1  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
+	economy.alive_fn = func(_key: String) -> bool: return true  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 	economy.in_buy_zone_fn = func(_key: String) -> bool: return true
 	add_child(economy)
 
