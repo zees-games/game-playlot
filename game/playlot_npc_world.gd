@@ -38,6 +38,7 @@ func all_npcs() -> Array[GSNpcInstance]:
 
 
 ## The game's `armed_npcs`, looked up once per game: the game edits that one array in place.
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func _armed_list() -> Array:  # perf-lint: allow untyped_array the game's own armed_npcs, untyped there
 	if _armed_of != game:
 		_armed_of = game
