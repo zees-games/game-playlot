@@ -352,7 +352,7 @@ func _player_named(text: String) -> StringName:
 		return &""
 
 	for session in server.sessions():
-		var name := session.display_name.to_lower()
+		var name: String = session.display_name.to_lower()
 		if name == wanted or name.begins_with(wanted):
 			return _player_id(session)
 
