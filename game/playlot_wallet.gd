@@ -36,6 +36,7 @@ func setup(p_shop: PlaylotShop, p_saver: Node) -> void:
 
 
 ## Whether this player's save is being read. A guest's never is.
+# hot-script: runs once per purchase or menu check, never per tick
 func is_waiting(player_id: StringName) -> bool:
 	var session: GSClientSession = _seats.get(String(player_id))
 	if session == null:
