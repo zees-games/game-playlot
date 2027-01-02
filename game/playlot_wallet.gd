@@ -36,14 +36,15 @@ func setup(p_shop: PlaylotShop, p_saver: Node) -> void:
 
 
 ## Whether this player's save is being read. A guest's never is.
-# hot-script: runs once per purchase or menu check, never per tick
+# hot-script: rules runs once per purchase or menu check, never per tick
 func is_waiting(player_id: StringName) -> bool:
 	var session: GSClientSession = _seats.get(String(player_id))
 	if session == null:
 		return false
-	var reading: Variant = saver.get(&"_keys")
-	return reading is Dictionary and (reading as Dictionary).has(session.userid) \
-			and not bool(saver.call(&"is_loaded", session))  # perf-lint: allow dynamic_call once per purchase
+	var reading: Variant = saver.get(&"_keys")  # perf-lint: allow dynamic_call once per purchase
+	if not (reading is Dictionary and (reading as Dictionary).has(session.userid)):
+		return false
+	return not bool(saver.call(&"is_loaded", session))  # perf-lint: allow dynamic_call once per purchase
 
 
 func join(player_id: StringName, session: GSClientSession) -> void:

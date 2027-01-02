@@ -168,7 +168,7 @@ func balance(player_id: StringName) -> int:
 ## layer a caller can consult unconditionally rather than a branch every call site has
 ## to remember. The spawn menu asks this to grey a card out; `Playlot` asks it before
 ## spawning; neither of them knows whether the shop is on.
-# hot-script: runs once per purchase or menu check, never per tick
+# hot-script: rules runs once per purchase or menu check, never per tick
 func may_have(player_id: StringName, id: StringName) -> GSResult:
 	if not enabled or economy == null:
 		return GSResult.success(null)
@@ -182,7 +182,7 @@ func may_have(player_id: StringName, id: StringName) -> GSResult:
 ## Ordered that way deliberately: charging first and spawning second means a spawn
 ## refused by the prop budget has already been paid for, and "it took my credits and
 ## nothing appeared" is the one bug report a shop must not produce.
-# hot-script: runs once per purchase or menu check, never per tick
+# hot-script: rules runs once per purchase or menu check, never per tick
 func charge(player_id: StringName, id: StringName) -> GSResult:
 	if not enabled or economy == null:
 		return GSResult.success(null)
@@ -198,7 +198,7 @@ func charge(player_id: StringName, id: StringName) -> GSResult:
 	return res
 
 
-# hot-script: runs once per purchase or menu check, never per tick
+# hot-script: rules runs once per purchase or menu check, never per tick
 func _waiting(player_id: StringName) -> bool:
 	return waiting_fn.is_valid() and bool(waiting_fn.call(player_id))  # perf-lint: allow dynamic_call once per purchase
 
