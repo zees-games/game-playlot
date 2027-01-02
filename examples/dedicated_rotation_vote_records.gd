@@ -629,12 +629,17 @@ class FakeSaver:
 	signal loaded(session: GSClientSession, payload: Dictionary)
 	var kept: Array[int] = []
 	var is_open := false
+	var _keys: Dictionary = {}
 
-	func join(_session: GSClientSession) -> void:
-		pass
+	func join(session: GSClientSession) -> void:
+		_keys[session.userid] = "saver"
 
-	func leave(_session: GSClientSession) -> void:
+	func leave(session: GSClientSession) -> void:
+		_keys.erase(session.userid)
 		is_open = false
+
+	func is_loaded(_session: GSClientSession) -> bool:
+		return is_open
 
 	func save(_session: GSClientSession, payload: Dictionary) -> bool:
 		if is_open:
@@ -657,6 +662,11 @@ func _test_wallet() -> void:
 	wallet.join(&"saver", seat)
 	var _early := shop.award(&"saver", 60, &"wave")
 	_check(saver.kept.is_empty(), "nothing is kept before the save has been read")
+	var shop_was := shop.enabled
+	shop.set_enabled(true)
+	var item: StringName = PlaylotShop.catalogue(shop.game)[0].id
+	_check(not shop.charge(&"saver", item).ok and shop.balance(&"saver") == start + 60, "nothing is sold before the save has been read")
+	shop.set_enabled(shop_was)
 	saver.is_open = true
 	saver.loaded.emit(seat, {"credits": 5000.0})
 	_check(shop.balance(&"saver") == 5060 and saver.kept == [5060], "the save arrives, with what was earned meanwhile", str(saver.kept))

@@ -52,6 +52,9 @@ var economy: GSEconomyManager = null
 ## Whether prices apply at all. `pg_shop`.
 var enabled: bool = false
 
+## Whether a player's credits are still on their way: nothing is sold to them until then.
+var waiting_fn: Callable
+
 var _stipend_ticks: int = 0
 
 
@@ -168,6 +171,8 @@ func balance(player_id: StringName) -> int:
 func may_have(player_id: StringName, id: StringName) -> GSResult:
 	if not enabled or economy == null:
 		return GSResult.success(null)
+	if _waiting(player_id):
+		return GSResult.fail(GSError.CODE_STATE, "Your credits are still being loaded.")
 	return economy.may_buy(String(player_id), id)
 
 
@@ -180,12 +185,19 @@ func charge(player_id: StringName, id: StringName) -> GSResult:
 	if not enabled or economy == null:
 		return GSResult.success(null)
 
+	if _waiting(player_id):
+		return GSResult.fail(GSError.CODE_STATE, "Your credits are still being loaded.")
+
 	var res := economy.buy(String(player_id), id)
 
 	if res.ok:
 		purchased.emit(player_id, id)
 
 	return res
+
+
+func _waiting(player_id: StringName) -> bool:
+	return waiting_fn.is_valid() and bool(waiting_fn.call(player_id))
 
 
 ## Give it back. What an undo is worth.

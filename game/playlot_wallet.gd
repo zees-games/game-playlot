@@ -32,6 +32,17 @@ func setup(p_shop: PlaylotShop, p_saver: Node) -> void:
 	saver = p_saver
 	saver.connect(&"loaded", _on_loaded)
 	shop.economy.balance_changed.connect(_on_balance_changed)
+	shop.waiting_fn = is_waiting
+
+
+## Whether this player's save is being read. A guest's never is.
+func is_waiting(player_id: StringName) -> bool:
+	var session: GSClientSession = _seats.get(String(player_id))
+	if session == null:
+		return false
+	var reading: Variant = saver.get(&"_keys")
+	return reading is Dictionary and (reading as Dictionary).has(session.userid) \
+			and not bool(saver.call(&"is_loaded", session))  # perf-lint: allow dynamic_call once per purchase
 
 
 func join(player_id: StringName, session: GSClientSession) -> void:
